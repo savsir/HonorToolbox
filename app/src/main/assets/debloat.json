@@ -75,9 +75,9 @@
     {
       "package": "com.hihonor.hiboard",
       "name": "Akıllı ekran (sol ekran)",
-      "risk": "safe",
+      "risk": "risky",
       "china": false,
-      "description": "Öneri ve haber kartları."
+      "description": "Öneri ve haber kartları. Launcher sol ekranı bu paket üzerinden açar; kapatılırsa sol ekrandaki Google Discover birkaç saniyede bir kendini kapatır."
     },
     {
       "package": "com.hihonor.hifolder",

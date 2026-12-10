@@ -121,9 +121,8 @@
       "category": "ads",
       "confidence": "unverified",
       "title": "Akıllı ekran / öneri kartları",
-      "description": "Ana ekranın solundaki öneri ve haber akışı.",
-      "package": "com.hihonor.hiboard",
-      "recommended": "off"
+      "description": "Ana ekranın solundaki öneri ve haber akışı. Kapatılırsa sol ekrandaki Google Discover da çalışmaz (birkaç saniyede bir kendini kapatır).",
+      "package": "com.hihonor.hiboard"
     },
     {
       "id": "ads.hifolder",
