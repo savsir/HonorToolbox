@@ -301,8 +301,8 @@ fun IconsScreen(nav: Navigator) {
             TechDetails {
                 InfoText(
                     "Telefondaki her uygulama için 192 px PNG çizilir ve \"${IconPack.TITLE}\" adlı bir .hnt ikon temasına " +
-                        "paketlenir (description.xml, preview/ ve içinde yalnızca uygulama PNG'leri olan \"icons\" zip'i; " +
-                        "klasör arka planlarına dokunulmaz). Dosya Shizuku ile şu klasöre kopyalanır:"
+                        "paketlenir (description.xml, preview/ ve uygulama PNG'leri, transparent_config.xml ve ikon şeklindeki icon_path.svg'yi taşıyan \"icons\" zip'i; " +
+                        "bunlar klasörleri buzlu camda tutar ve ikon arkasındaki camı ikonun şekline uydurur). Dosya Shizuku ile şu klasöre kopyalanır:"
                 )
                 Text(IconPack.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
                 InfoText(

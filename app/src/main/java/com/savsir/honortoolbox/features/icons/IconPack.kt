@@ -29,8 +29,11 @@ import java.util.zip.ZipOutputStream
  * - `preview/` (the directory entry itself is required: without it the theme is rejected with
  *   "zip file dir error"), `preview/icon_small.jpg`, `preview/preview_icons_0.jpg`.
  * - `icons`: a nested zip with one 192 px PNG per launcher activity, named `<package>.png` and
- *   `<activity class>.png`. Template masks/folder SVGs are intentionally omitted so launcher
- *   folders keep their native MagicOS frosted-glass background.
+ *   `<activity class>.png`, plus `transparent_config.xml`. Without that file the launcher gives
+ *   folders a flat, dark translucent background instead of the frosted-glass one; with
+ *   `transparent` and `highlight` on, folders stay glass as in stock themes. That also puts a
+ *   glass plate behind every icon, shaped by `icon_path.svg` / `icon_shortcut_mask.svg`, so both
+ *   carry the style's own outline.
  */
 object IconPack {
 
@@ -38,6 +41,14 @@ object IconPack {
     const val FILE_NAME = "HonorToolbox_Icons.hnt"
     const val THEME_MANAGER = "com.hihonor.android.thememanager"
     const val THEMES_DIR = "/sdcard/Android/data/$THEME_MANAGER/files/Download/Honor/Themes"
+
+    /** Keeps launcher folders frosted glass while the icon theme is applied. */
+    private const val TRANSPARENT_CONFIG = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<HnTheme>
+  <transparent>true</transparent>
+  <highlight>true</highlight>
+</HnTheme>
+"""
 
     /** One launcher entry and its original icon source. */
     data class App(val packageName: String, val className: String, val label: String, val info: LauncherActivityInfo)
@@ -60,6 +71,12 @@ object IconPack {
         val icons = ByteArrayOutputStream()
         val previewIcons = mutableListOf<Bitmap>()
         ZipOutputStream(icons).use { zip ->
+            zip.put("transparent_config.xml", TRANSPARENT_CONFIG.toByteArray())
+            // The glass plate the launcher draws behind each icon takes this outline; without it
+            // the stock rounded square shows past the corners of any other shape.
+            val outline = style.shape.svg(IconRenderer.SIZE, IconRenderer.MARGIN).toByteArray()
+            zip.put("icon_path.svg", outline)
+            zip.put("icon_shortcut_mask.svg", outline)
             val written = HashSet<String>()
             list.forEachIndexed { i, app ->
                 onProgress(i, list.size)

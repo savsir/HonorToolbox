@@ -76,11 +76,9 @@ enum class IconShape(val label: String, polygon: () -> RoundedPolygon) {
             d.append("C ${x(c.control0X)} ${y(c.control0Y)} ${x(c.control1X)} ${y(c.control1Y)} ${x(c.anchor1X)} ${y(c.anchor1Y)} ")
         }
         d.append("Z")
-        return """<?xml version="1.0" encoding="UTF-8" ?>
-<svg width="${size}pt" height="${size}pt" viewBox="0 0 $size $size" version="1.1" xmlns="http://www.w3.org/2000/svg">
-<g id="#000000ff">
-<path fill="#000000" opacity="1.00" d="$d" />
-</g>
+        // Plain pixel sizes and a black fill, as in the icon packs Theme Manager ships.
+        return """<svg width="$size" height="$size" viewBox="0 0 $size $size" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="$d" fill="black" style="fill:black;fill-opacity:1;"/>
 </svg>
 """
     }
