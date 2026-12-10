@@ -1,0 +1,80 @@
+# Honor Toolbox
+
+Tweaks for Honor phones running MagicOS (and older Magic UI / EMUI builds), in one Material 3
+Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): no root and no PC.
+
+## Features
+
+**Theme and look**
+- Live wallpaper on the lock screen, the home screen or both (from LockLive)
+- Theme creator: accent, card, page, bar and floating colours, plus control center tiles and
+  Settings icons, each with a light and a dark variant
+- Live preview of the Settings screen and the control center
+- Name, save, export and share themes as `.htbtheme` files (JSON)
+- System accent colour as a runtime overlay (`cmd overlay fabricate`, Android 12+)
+
+**Performance and display**
+- Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
+- Refresh rate lock (60 / 90 / 120 Hz) that reads every key back and reports the rate the display
+  really runs at
+
+**Hidden MagicOS keys**
+- Ads and recommendation switches
+- Setting hunter: snapshot the settings tables, change a setting in the system UI, see which key
+  changed
+- Key database: bundled, community (downloaded from `database/keys-community.json`) and your own
+- Compatibility scan: only what exists on this model and MagicOS version is shown
+
+**Debloat and privacy**
+- Honor packages in safe / medium / risky tiers; critical packages, the launcher and keyboard are
+  locked. Packages are disabled or removed for user 0 only, so everything can be restored
+- Telemetry and log upload services
+- System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
+  `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`
+- Shortcut to the personalised ads (OAID) switch:
+  `com.hihonor.id/.oaid.ui.IntelligentRecommendActivity` (verified on MagicOS 10)
+
+**China ROM**
+- China-only apps cleanup
+- VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
+
+**Calls**
+- Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
+
+**Infrastructure**
+- Shizuku setup and after-reboot assistant with MagicOS-specific steps
+- In-app update from GitHub releases; the APK is installed only if its SHA-256 matches
+
+## Confidence of keys
+
+Many MagicOS keys are undocumented and change between versions. Each database entry is marked
+**verified**, **community**, **unverified** (known from Huawei/EMUI or by name) or **mine** (found
+with the setting hunter). Unverified entries are shown only when the key or package exists on the
+phone. Every settings write is read back, and the command log (terminal icon) shows each command
+and its output.
+
+## Contributing keys
+
+Find a key with the setting hunter, add it to your database, export it from
+*Anahtar veritabanı > Benimkileri dışa aktar* and open a pull request that adds it to
+`database/keys-community.json`.
+
+## Releases
+
+The updater reads `releases/latest` of `savsir/HonorToolbox` (see `GITHUB_REPO` in
+`app/build.gradle.kts`). It takes the expected hash from the asset digest GitHub computes on
+upload, from a `<apk>.sha256` asset, or from a `SHA-256: <hex>` line in the release notes.
+
+## Building
+
+Open the project in Android Studio, or:
+
+```bash
+./gradlew assembleDebug
+```
+
+Release builds are signed with the keystore described in `keystore.properties` (see
+`keystore.properties.example`) or the `SIGNING_*` environment variables, and fall back to the debug
+key otherwise.
+
+Requirements: Android 8.0 (API 26) or newer; runtime overlays need Android 12.

@@ -1,0 +1,61 @@
+package com.savsir.honortoolbox.features.keys
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.data.Tweak
+import com.savsir.honortoolbox.data.TweakStatus
+import com.savsir.honortoolbox.ui.components.ConfidenceBadge
+import com.savsir.honortoolbox.ui.components.ToolSwitch
+import com.savsir.honortoolbox.ui.components.segmentColors
+
+/** One tweak with its badges, key or package, current value and an on/off switch. */
+@Composable
+fun TweakRow(
+    status: TweakStatus,
+    index: Int,
+    count: Int,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val t = status.tweak
+    SegmentedListItem(
+        onClick = { status.isOn?.let { onToggle(!it) } },
+        enabled = enabled && status.present,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        colors = segmentColors(),
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (t.description.isNotBlank()) Text(t.description)
+                val where = when (t) {
+                    is Tweak.Setting -> "${t.ref} = ${status.current ?: "yok"}  (açık ${t.onValue} / kapalı ${t.offValue})"
+                    is Tweak.Package -> "${t.packageName} · ${status.current?.lowercase() ?: "yok"}"
+                }
+                Text(where, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ConfidenceBadge(t.confidence)
+                    if (!status.matchesDevice) {
+                        com.savsir.honortoolbox.ui.components.Badge(
+                            "Başka telefon için bildirilmiş",
+                            MaterialTheme.colorScheme.errorContainer,
+                            MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
+        },
+        trailingContent = {
+            when (val on = status.isOn) {
+                null -> Text(if (status.present) "?" else "Bu telefonda yok", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> ToolSwitch(checked = on, enabled = enabled && status.present, onCheckedChange = onToggle)
+            }
+        },
+    ) { Text(t.title) }
+}

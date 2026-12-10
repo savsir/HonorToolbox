@@ -1,0 +1,245 @@
+package com.savsir.honortoolbox.data
+
+import android.content.Context
+import com.savsir.honortoolbox.core.DeviceInfo
+import com.savsir.honortoolbox.core.SettingRef
+import com.savsir.honortoolbox.core.SettingsTable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** How sure we are that a key does what its entry says. */
+enum class Confidence(val id: String, val label: String) {
+    /** Tested on a real device, for the devices the entry lists. */
+    VERIFIED("verified", "Test edildi"),
+    /** Reported by the community, not tested by this project. */
+    COMMUNITY("community", "Kullanıcı bildirimi"),
+    /** Known from Huawei/EMUI or guessed from naming; may not exist on MagicOS. */
+    UNVERIFIED("unverified", "Denenmedi"),
+    /** Found with the setting hunter on this phone. */
+    USER("user", "Benim bulduğum");
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id } ?: UNVERIFIED
+    }
+}
+
+enum class KeyCategory(val id: String, val label: String) {
+    ADS("ads", "Reklam ve öneriler"),
+    TELEMETRY("telemetry", "Veri toplama"),
+    DISPLAY("display", "Ekran"),
+    PERFORMANCE("performance", "Performans"),
+    NETWORK("network", "Ağ ve konum"),
+    CALL("call", "Arama"),
+    UI("ui", "Arayüz"),
+    OTHER("other", "Diğer");
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id } ?: OTHER
+    }
+}
+
+/** Which phones an entry applies to. Empty fields match everything. */
+data class DeviceMatch(
+    /** Regex on Build.MODEL, e.g. "^(PGT|BVL)-". */
+    val model: String? = null,
+    val magicOsMin: Int? = null,
+    val magicOsMax: Int? = null,
+    val brand: String? = null,
+) {
+    fun matches(d: DeviceInfo): Boolean {
+        if (brand != null && !d.brand.equals(brand, true)) return false
+        val pattern = model
+        if (pattern != null && runCatching { !Regex(pattern).containsMatchIn(d.model) }.getOrDefault(true)) return false
+        val v = d.magicOsMajor
+        if (magicOsMin != null && (v == null || v < magicOsMin)) return false
+        if (magicOsMax != null && (v == null || v > magicOsMax)) return false
+        return true
+    }
+
+    fun toJson() = JSONObject().apply {
+        model?.let { put("model", it) }
+        magicOsMin?.let { put("magicosMin", it) }
+        magicOsMax?.let { put("magicosMax", it) }
+        brand?.let { put("brand", it) }
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = DeviceMatch(
+            model = o.optStringOrNull("model"),
+            magicOsMin = if (o.has("magicosMin")) o.getInt("magicosMin") else null,
+            magicOsMax = if (o.has("magicosMax")) o.getInt("magicosMax") else null,
+            brand = o.optStringOrNull("brand"),
+        )
+    }
+}
+
+/**
+ * One tweak: a settings key with the value that turns a feature on and the one that turns it off,
+ * or a package that is disabled to turn the feature off.
+ */
+sealed interface Tweak {
+    val id: String
+    val title: String
+    val description: String
+    val category: KeyCategory
+    val confidence: Confidence
+    val devices: List<DeviceMatch>
+    /** "off" when the recommended state is the feature turned off (ads, telemetry). */
+    val recommended: String?
+
+    fun appliesTo(d: DeviceInfo) = devices.isEmpty() || devices.any { it.matches(d) }
+
+    data class Setting(
+        override val id: String,
+        override val title: String,
+        override val description: String,
+        override val category: KeyCategory,
+        override val confidence: Confidence,
+        override val devices: List<DeviceMatch>,
+        override val recommended: String?,
+        val ref: SettingRef,
+        val onValue: String,
+        val offValue: String,
+    ) : Tweak
+
+    data class Package(
+        override val id: String,
+        override val title: String,
+        override val description: String,
+        override val category: KeyCategory,
+        override val confidence: Confidence,
+        override val devices: List<DeviceMatch>,
+        override val recommended: String?,
+        val packageName: String,
+    ) : Tweak
+}
+
+/**
+ * The key database: entries bundled in assets/keys.json, the community file downloaded from
+ * GitHub and the keys this user found with the setting hunter. Later sources win on equal ids.
+ */
+class KeyDatabase(private val context: Context) {
+
+    private val communityFile get() = File(context.filesDir, "keys-community.json")
+    private val userFile get() = File(context.filesDir, "keys-user.json")
+
+    suspend fun load(): List<Tweak> = withContext(Dispatchers.IO) {
+        val merged = LinkedHashMap<String, Tweak>()
+        val bundled = context.assets.open("keys.json").bufferedReader().use { it.readText() }
+        parse(bundled).forEach { merged[it.id] = it }
+        runCatching { if (communityFile.exists()) parse(communityFile.readText()).forEach { merged[it.id] = it } }
+        userTweaks().forEach { merged[it.id] = it }
+        merged.values.toList()
+    }
+
+    fun userTweaks(): List<Tweak> =
+        runCatching { if (userFile.exists()) parse(userFile.readText()) else emptyList() }.getOrDefault(emptyList())
+
+    /** Version and entry count of the downloaded community file, if any. */
+    fun communityInfo(): Pair<Long, Int>? = runCatching {
+        if (!communityFile.exists()) null
+        else communityFile.lastModified() to parse(communityFile.readText()).size
+    }.getOrNull()
+
+    /** Downloads the community database. Returns the number of entries, or throws. */
+    suspend fun updateCommunity(): Int = withContext(Dispatchers.IO) {
+        val conn = (URL(COMMUNITY_URL).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            if (conn.responseCode != 200) error("HTTP ${conn.responseCode}")
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            val entries = parse(text) // validate before replacing the cached copy
+            communityFile.writeText(text)
+            entries.size
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun addUserTweak(tweak: Tweak) {
+        val list = userTweaks().filterNot { it.id == tweak.id } + tweak
+        userFile.writeText(serialize(list))
+    }
+
+    fun removeUserTweak(id: String) {
+        userFile.writeText(serialize(userTweaks().filterNot { it.id == id }))
+    }
+
+    /** The user's own keys as a database file to share or send upstream. */
+    fun exportUserTweaks(): String = serialize(userTweaks())
+
+    companion object {
+        const val COMMUNITY_URL =
+            "https://raw.githubusercontent.com/savsir/HonorToolbox/main/database/keys-community.json"
+
+        fun parse(text: String): List<Tweak> {
+            val root = JSONObject(text)
+            val arr = root.getJSONArray("entries")
+            return (0 until arr.length()).mapNotNull { i -> runCatching { parseEntry(arr.getJSONObject(i)) }.getOrNull() }
+        }
+
+        private fun parseEntry(o: JSONObject): Tweak {
+            val devices = o.optJSONArray("devices")?.let { a ->
+                (0 until a.length()).map { DeviceMatch.fromJson(a.getJSONObject(it)) }
+            } ?: emptyList()
+            val id = o.getString("id")
+            val title = o.getString("title")
+            val description = o.optString("description")
+            val category = KeyCategory.of(o.optString("category"))
+            val confidence = Confidence.of(o.optString("confidence"))
+            val recommended = o.optStringOrNull("recommended")
+            return when (o.optString("kind", "setting")) {
+                "package" -> Tweak.Package(
+                    id, title, description, category, confidence, devices, recommended,
+                    packageName = o.getString("package"),
+                )
+                else -> Tweak.Setting(
+                    id, title, description, category, confidence, devices, recommended,
+                    ref = SettingRef(SettingsTable.of(o.getString("table")), o.getString("key")),
+                    onValue = o.getString("on"),
+                    offValue = o.getString("off"),
+                )
+            }
+        }
+
+        fun serialize(list: List<Tweak>): String {
+            val arr = JSONArray()
+            list.forEach { t ->
+                arr.put(JSONObject().apply {
+                    put("id", t.id)
+                    put("title", t.title)
+                    put("description", t.description)
+                    put("category", t.category.id)
+                    put("confidence", t.confidence.id)
+                    t.recommended?.let { put("recommended", it) }
+                    if (t.devices.isNotEmpty()) put("devices", JSONArray(t.devices.map { it.toJson() }))
+                    when (t) {
+                        is Tweak.Setting -> {
+                            put("kind", "setting")
+                            put("table", t.ref.table.id)
+                            put("key", t.ref.key)
+                            put("on", t.onValue)
+                            put("off", t.offValue)
+                        }
+                        is Tweak.Package -> {
+                            put("kind", "package")
+                            put("package", t.packageName)
+                        }
+                    }
+                })
+            }
+            return JSONObject().put("version", 1).put("entries", arr).toString(2)
+        }
+    }
+}
+
+internal fun JSONObject.optStringOrNull(name: String): String? =
+    if (has(name) && !isNull(name)) getString(name).takeIf { it.isNotEmpty() } else null

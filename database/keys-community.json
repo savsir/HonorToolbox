@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "_comment": "Community key database, downloaded by the app from this path on the main branch. Same format as app/src/main/assets/keys.json. Add entries exported from the setting hunter (Anahtar veritabanı > Benimkileri dışa aktar) with the model and MagicOS version they were found on.",
+  "entries": []
+}

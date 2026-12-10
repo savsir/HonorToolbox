@@ -1,0 +1,220 @@
+@file:SuppressLint("RestrictedApi")
+
+package com.savsir.honortoolbox.features.theme
+
+import android.annotation.SuppressLint
+import android.app.WallpaperColors
+import android.app.WallpaperManager
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.google.android.material.color.utilities.DynamicColor
+import com.google.android.material.color.utilities.DynamicScheme
+import com.google.android.material.color.utilities.Hct
+import com.google.android.material.color.utilities.MaterialDynamicColors
+import com.google.android.material.color.utilities.SchemeExpressive
+import com.google.android.material.color.utilities.SchemeNeutral
+import com.google.android.material.color.utilities.SchemeTonalSpot
+import com.google.android.material.color.utilities.SchemeVibrant
+import com.google.android.material.color.utilities.Score
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.lsposed.hiddenapibypass.HiddenApiBypass
+
+/**
+ * Material You colours from the current wallpaper: the same steps Android 12+ uses for its own
+ * dynamic colour. Seed candidates come from [WallpaperColors] and are ranked with [Score]; each
+ * seed becomes a Tonal Spot scheme (the system default style) for the light and the dark theme.
+ */
+object WallpaperPalette {
+    /** [WallpaperManager.getWallpaperColors] exists from Android 8.1. */
+    val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
+
+    /** Material's fallback seed (Google blue), used when the wallpaper has no colourful area. */
+    private const val FALLBACK_SEED = 0xFF4285F4.toInt()
+    private const val MAX_SEEDS = 4
+
+    /** Up to four seed colours from the home-screen wallpaper, best first. Empty when unreadable. */
+    suspend fun seeds(context: Context): List<Int> = withContext(Dispatchers.IO) {
+        if (!isSupported) return@withContext emptyList()
+        val colors = runCatching {
+            WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        }.getOrNull() ?: return@withContext emptyList()
+
+        val main = listOfNotNull(colors.primaryColor, colors.secondaryColor, colors.tertiaryColor)
+            .map { it.toArgb() }
+        // Android 12+ keeps the whole quantized population; earlier releases only the three main colours.
+        val population: Map<Int, Int> = allColors(colors)?.takeIf { it.isNotEmpty() }
+            ?: main.withIndex().associate { (i, c) -> c to (main.size - i) }
+        if (population.isEmpty()) return@withContext emptyList()
+
+        val ranked = Score.score(population, MAX_SEEDS, FALLBACK_SEED, true)
+        // A grey wallpaper scores nothing but the fallback; still offer its own colours after it.
+        (ranked + main).distinct().take(MAX_SEEDS)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun allColors(colors: WallpaperColors): Map<Int, Int>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return runCatching {
+            HiddenApiBypass.invoke(WallpaperColors::class.java, colors, "getAllColors") as? Map<Int, Int>
+        }.getOrNull()
+    }
+
+    /** Tonal Spot colours of [seed] for every theme role. */
+    fun roleColors(seed: Int, dark: Boolean): Map<ThemeRole, Long> {
+        val scheme = SchemeTonalSpot(Hct.fromInt(seed), dark, 0.0)
+        val m = MaterialDynamicColors()
+        fun argb(c: DynamicColor): Long = c.getArgb(scheme).toLong() and 0xFFFFFFFF
+        val page = argb(if (dark) m.surface() else m.surfaceContainer())
+        return mapOf(
+            ThemeRole.ACCENT to argb(m.primary()),
+            ThemeRole.CARD to argb(if (dark) m.surfaceContainerHigh() else m.surfaceContainerLowest()),
+            ThemeRole.PAGE to page,
+            ThemeRole.BAR to page,
+            ThemeRole.FLOATING to argb(m.primaryContainer()),
+            ThemeRole.CONTROL_CENTER to argb(m.primary()),
+            ThemeRole.SETTINGS_ICON to argb(m.primary()),
+        )
+    }
+
+    /** Accent colour of [seed] for the light and the dark theme. */
+    fun accent(seed: Int): Pair<Long, Long> =
+        roleColors(seed, false).getValue(ThemeRole.ACCENT) to roleColors(seed, true).getValue(ThemeRole.ACCENT)
+
+    /** Background/foreground tone pairs Android's Material You themed icons use for a Monet seed. */
+    data class MonetIconTones(
+        val lightBg: Int,
+        val lightFg: Int,
+        val darkBg: Int,
+        val darkFg: Int,
+        val vividBg: Int,
+        val vividFg: Int,
+    )
+
+    /** Computes Material You icon tones from [seed] using [style]. */
+    fun monetIconTones(seed: Int, style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT): MonetIconTones {
+        val hct = Hct.fromInt(seed)
+        val scheme: DynamicScheme = when (style) {
+            MonetTheme.Style.TONAL_SPOT -> SchemeTonalSpot(hct, false, 0.0)
+            MonetTheme.Style.VIBRANT -> SchemeVibrant(hct, false, 0.0)
+            MonetTheme.Style.EXPRESSIVE -> SchemeExpressive(hct, false, 0.0)
+            MonetTheme.Style.SPRITZ -> SchemeNeutral(hct, false, 0.0)
+        }
+        val a100 = scheme.primaryPalette.tone(90)
+        val a300 = scheme.primaryPalette.tone(70)
+        val a700 = scheme.primaryPalette.tone(30)
+        val a900 = scheme.primaryPalette.tone(10)
+        val n800 = scheme.neutralVariantPalette.tone(20)
+        return MonetIconTones(
+            lightBg = a100,
+            lightFg = a700,
+            darkBg = n800,
+            darkFg = a100,
+            vividBg = a300,
+            vividFg = a900,
+        )
+    }
+}
+
+/** Every role of this theme, light and dark, taken from the Material You scheme of [seed]. */
+fun ThemeSpec.withWallpaperSeed(seed: Int): ThemeSpec = copy(
+    light = light + WallpaperPalette.roleColors(seed, dark = false),
+    dark = dark + WallpaperPalette.roleColors(seed, dark = true),
+)
+
+/**
+ * The wallpaper's Material You colour options as tappable circles. Each circle shows the light
+ * accent, its dark accent and a container tone, like the system's own wallpaper colour picker.
+ */
+@Composable
+fun WallpaperColorChooser(
+    onPick: (seed: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedSeed: Int? = null,
+) {
+    val context = LocalContext.current
+    var seeds by remember { mutableStateOf<List<Int>?>(null) }
+    var selected by remember { mutableStateOf(selectedSeed) }
+    var reloadTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(selectedSeed) { selected = selectedSeed }
+    LaunchedEffect(reloadTick) { seeds = WallpaperPalette.seeds(context) }
+
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Duvar kağıdından renk al", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Duvar kağıdınıza uyan renkler, Android'in Material You yöntemiyle hesaplanır. Birine dokunun.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val list = seeds
+        when {
+            !WallpaperPalette.isSupported ->
+                Text("Bu Android sürümü duvar kağıdı renklerini paylaşmıyor (Android 8.1 gerekir).")
+            list == null -> Unit
+            list.isEmpty() -> Text("Duvar kağıdının renkleri okunamadı. Hareketli duvar kağıtlarında bu olabilir.")
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                list.forEachIndexed { i, seed ->
+                    SeedSwatch(
+                        seed = seed,
+                        selected = seed == selected,
+                        description = "Duvar kağıdı rengi ${i + 1}",
+                        onClick = { selected = seed; onPick(seed) },
+                    )
+                }
+                TextButton(onClick = { reloadTick++ }) { Text("Yenile") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeedSwatch(seed: Int, selected: Boolean, description: String, onClick: () -> Unit) {
+    val light = remember(seed) { WallpaperPalette.roleColors(seed, false) }
+    val dark = remember(seed) { WallpaperPalette.roleColors(seed, true) }
+    val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
+    Box(
+        Modifier
+            .size(48.dp)
+            .border(3.dp, ring, CircleShape)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = description },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(Color(light.getValue(ThemeRole.ACCENT).toInt())))
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                Box(Modifier.fillMaxSize().weight(1f).background(Color(dark.getValue(ThemeRole.ACCENT).toInt())))
+                Box(Modifier.fillMaxSize().weight(1f).background(Color(light.getValue(ThemeRole.FLOATING).toInt())))
+            }
+        }
+    }
+}

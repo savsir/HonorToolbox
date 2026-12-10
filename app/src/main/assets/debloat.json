@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "_comment": "Packages are disabled per user (pm disable-user --user 0) or removed for user 0 (pm uninstall -k --user 0); both are reversible. Only packages present on the phone are shown.",
+  "packages": [
+    {
+      "package": "com.hihonor.tips",
+      "name": "İpuçları",
+      "risk": "safe",
+      "china": false,
+      "description": "Özellik tanıtımları ve ipucu bildirimleri."
+    },
+    {
+      "package": "com.hihonor.hnstartupguide",
+      "name": "Kurulum sihirbazı eklentisi",
+      "risk": "safe",
+      "china": false,
+      "description": "İlk kurulumdaki tanıtım ekranları."
+    },
+    {
+      "package": "com.hihonor.gamecenter",
+      "name": "Oyun Merkezi",
+      "risk": "safe",
+      "china": false,
+      "description": "Oyun mağazası ve öneriler."
+    },
+    {
+      "package": "com.hihonor.magichome",
+      "name": "Akıllı Ev (Honor Home)",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor akıllı ev cihazları uygulaması."
+    },
+    {
+      "package": "com.hihonor.health",
+      "name": "Sağlık",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor Sağlık. Saat/bileklik kullanıyorsanız kaldırmayın."
+    },
+    {
+      "package": "com.hihonor.browser",
+      "name": "Tarayıcı",
+      "risk": "safe",
+      "china": true,
+      "description": "Honor tarayıcısı."
+    },
+    {
+      "package": "com.hihonor.email",
+      "name": "E-posta",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor e-posta istemcisi."
+    },
+    {
+      "package": "com.hihonor.compass",
+      "name": "Pusula",
+      "risk": "safe",
+      "china": false,
+      "description": "Pusula uygulaması."
+    },
+    {
+      "package": "com.hihonor.hnoffice",
+      "name": "Honor Office / ekran yansıtma",
+      "risk": "safe",
+      "china": false,
+      "description": "PC ile işbirliği ve ofis yansıtma."
+    },
+    {
+      "package": "com.hihonor.phoneservice",
+      "name": "My Honor / Destek",
+      "risk": "safe",
+      "china": false,
+      "description": "Destek, servis ve kampanya uygulaması."
+    },
+    {
+      "package": "com.hihonor.hiboard",
+      "name": "Akıllı ekran (sol ekran)",
+      "risk": "safe",
+      "china": false,
+      "description": "Öneri ve haber kartları."
+    },
+    {
+      "package": "com.hihonor.hifolder",
+      "name": "Klasör önerileri",
+      "risk": "safe",
+      "china": false,
+      "description": "Klasörlerdeki 'Önerilen uygulamalar'."
+    },
+    {
+      "package": "com.hihonor.wallet",
+      "name": "Cüzdan",
+      "risk": "safe",
+      "china": true,
+      "description": "Honor Pay ve kartlar (Çin)."
+    },
+    {
+      "package": "com.hihonor.music",
+      "name": "Müzik",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor müzik çalar."
+    },
+    {
+      "package": "com.hihonor.video",
+      "name": "Video",
+      "risk": "safe",
+      "china": true,
+      "description": "Honor video uygulaması."
+    },
+    {
+      "package": "com.hihonor.calendar",
+      "name": "Takvim",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor takvimi. Başka takvim uygulamanız yoksa bırakın."
+    },
+    {
+      "package": "com.hihonor.notepad",
+      "name": "Not Defteri",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor notlar. Notlarınızı yedeklemeden kaldırmayın."
+    },
+    {
+      "package": "com.hihonor.search",
+      "name": "Global arama",
+      "risk": "medium",
+      "china": false,
+      "description": "Aşağı kaydırma araması ve öneriler."
+    },
+    {
+      "package": "com.hihonor.appmarket",
+      "name": "App Market",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor uygulama mağazası. Sistem uygulaması güncellemeleri buradan gelir."
+    },
+    {
+      "package": "com.hihonor.hncloud",
+      "name": "Honor Cloud",
+      "risk": "medium",
+      "china": false,
+      "description": "Bulut yedekleme ve senkronizasyon."
+    },
+    {
+      "package": "com.hihonor.findmydevice",
+      "name": "Cihazımı Bul",
+      "risk": "medium",
+      "china": false,
+      "description": "Kayıp cihaz bulma. Hırsızlık korumasını kaybedersiniz."
+    },
+    {
+      "package": "com.hihonor.dmsdp",
+      "name": "Cihazlar arası bağlantı",
+      "risk": "medium",
+      "china": false,
+      "description": "Çoklu cihaz işbirliği (DMSDP)."
+    },
+    {
+      "package": "com.hihonor.remotepassword",
+      "name": "Uzaktan parola",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor ID ile uzaktan şifre sıfırlama."
+    },
+    {
+      "package": "com.hihonor.ouc",
+      "name": "Sistem güncelleme",
+      "risk": "medium",
+      "china": false,
+      "description": "Kablosuz sistem güncellemesi. Engellerseniz güvenlik yamaları gelmez."
+    },
+    {
+      "package": "com.hihonor.pushservice",
+      "name": "Push servisi",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor bildirim kanalı. Bazı Honor uygulamalarının bildirimleri durur."
+    },
+    {
+      "package": "com.hihonor.bd",
+      "name": "Büyük veri toplama",
+      "risk": "medium",
+      "china": false,
+      "description": "Kullanım istatistiği servisi."
+    },
+    {
+      "package": "com.hihonor.hiview",
+      "name": "HiView log servisi",
+      "risk": "risky",
+      "china": false,
+      "description": "Arıza analizi. Kapatmak pil/ısı yönetimini etkileyebilir."
+    },
+    {
+      "package": "com.hihonor.id",
+      "name": "Honor ID",
+      "risk": "risky",
+      "china": false,
+      "description": "Honor hesabı. Bulut, Cihazımı Bul ve tema mağazası çalışmaz."
+    },
+    {
+      "package": "com.hihonor.android.thememanager",
+      "name": "Temalar",
+      "risk": "risky",
+      "china": false,
+      "description": "Tema mağazası ve duvar kağıdı ayarları."
+    },
+    {
+      "package": "com.hihonor.camera",
+      "name": "Kamera",
+      "risk": "risky",
+      "china": false,
+      "description": "Sistem kamerası. Başka bir kamera uygulaması yoksa kaldırmayın."
+    },
+    {
+      "package": "com.hihonor.contacts",
+      "name": "Kişiler / Telefon",
+      "risk": "risky",
+      "china": false,
+      "description": "Arama ve kişiler. Kaldırırsanız arama yapamayabilirsiniz."
+    },
+    {
+      "package": "com.hihonor.controlcenter",
+      "name": "Kontrol merkezi",
+      "risk": "risky",
+      "china": false,
+      "description": "Kontrol merkezi paneli. Kapatmak bildirim panelini bozar."
+    },
+    {
+      "package": "com.hihonor.yoyo",
+      "name": "YOYO asistan",
+      "risk": "safe",
+      "china": true,
+      "description": "Çin sürümündeki sesli asistan."
+    },
+    {
+      "package": "com.hihonor.hnaiengine",
+      "name": "YOYO öneri motoru",
+      "risk": "medium",
+      "china": true,
+      "description": "Akıllı öneriler motoru."
+    },
+    {
+      "package": "com.hihonor.android.pushagent",
+      "name": "Honor push ajanı",
+      "risk": "medium",
+      "china": false,
+      "description": "Bazı sürümlerde push servisinin adı."
+    },
+    {
+      "package": "com.huawei.android.hwouc",
+      "name": "Sistem güncelleme (eski)",
+      "risk": "medium",
+      "china": false,
+      "description": "Eski Honor/Huawei sürümlerinde güncelleme servisi."
+    },
+    {
+      "package": "com.huawei.bd",
+      "name": "HwBigData (eski)",
+      "risk": "medium",
+      "china": false,
+      "description": "Eski sürümlerde kullanım istatistiği."
+    },
+    {
+      "package": "com.huawei.android.tips",
+      "name": "İpuçları (eski)",
+      "risk": "safe",
+      "china": false,
+      "description": "Eski EMUI/Magic UI ipuçları."
+    },
+    {
+      "package": "com.huawei.hifolder",
+      "name": "Klasör önerileri (eski)",
+      "risk": "safe",
+      "china": false,
+      "description": "Eski sürümlerde klasör önerileri."
+    },
+    {
+      "package": "com.huawei.intelligent",
+      "name": "Akıllı ekran (eski)",
+      "risk": "safe",
+      "china": false,
+      "description": "HiBoard / HiTouch."
+    }
+  ]
+}

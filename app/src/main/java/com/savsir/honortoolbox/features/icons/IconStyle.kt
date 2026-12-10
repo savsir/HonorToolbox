@@ -1,0 +1,198 @@
+package com.savsir.honortoolbox.features.icons
+
+import android.content.Context
+import android.graphics.Matrix
+import android.graphics.Path
+import android.os.Build
+import androidx.compose.material3.MaterialShapes
+import androidx.core.content.edit
+import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.rectangle
+import androidx.graphics.shapes.toPath
+import com.savsir.honortoolbox.features.theme.MonetTheme
+import com.savsir.honortoolbox.features.theme.WallpaperPalette
+
+/** Outline of every generated icon. */
+enum class IconShape(val label: String, polygon: () -> RoundedPolygon) {
+    SQUIRCLE("Squircle", { RoundedPolygon.rectangle(2f, 2f, rounding = CornerRounding(0.62f, smoothing = 1f)).normalized() }),
+    CIRCLE("Daire", { MaterialShapes.Circle }),
+    ROUNDED_SQUARE("Yuvarlak kare", { RoundedPolygon.rectangle(2f, 2f, rounding = CornerRounding(0.42f, smoothing = 0.6f)).normalized() }),
+    COOKIE_4("Kurabiye 4", { MaterialShapes.Cookie4Sided }),
+    COOKIE_6("Kurabiye 6", { MaterialShapes.Cookie6Sided }),
+    COOKIE_7("Kurabiye 7", { MaterialShapes.Cookie7Sided }),
+    COOKIE_9("Kurabiye 9", { MaterialShapes.Cookie9Sided }),
+    COOKIE_12("Kurabiye 12", { MaterialShapes.Cookie12Sided }),
+    CLOVER_4("Yonca 4", { MaterialShapes.Clover4Leaf }),
+    CLOVER_8("Yonca 8", { MaterialShapes.Clover8Leaf }),
+    SUNNY("Güneş", { MaterialShapes.Sunny }),
+    VERY_SUNNY("Parlak güneş", { MaterialShapes.VerySunny }),
+    SOFT_BURST("Yumuşak patlama", { MaterialShapes.SoftBurst }),
+    FLOWER("Çiçek", { MaterialShapes.Flower }),
+    PUFFY("Kabarık", { MaterialShapes.Puffy }),
+    PUFFY_DIAMOND("Kabarık elmas", { MaterialShapes.PuffyDiamond }),
+    PENTAGON("Beşgen", { MaterialShapes.Pentagon }),
+    GEM("Mücevher", { MaterialShapes.Gem }),
+    ARCH("Kemer", { MaterialShapes.Arch }),
+    GHOSTISH("Hayalet", { MaterialShapes.Ghostish });
+
+    val polygon: RoundedPolygon by lazy(polygon)
+
+    /** Normalized width and height fractions in (0..1] for fitting glyphs inside non-square shapes (e.g. PUFFY). */
+    val safeSpan: Pair<Float, Float> by lazy {
+        val b = this.polygon.calculateBounds()
+        val bw = (b[2] - b[0]).coerceAtLeast(1e-4f)
+        val bh = (b[3] - b[1]).coerceAtLeast(1e-4f)
+        val m = maxOf(bw, bh)
+        (bw / m) to (bh / m)
+    }
+
+    /** The outline filling a [size]×[size] square, inset by [margin] on every side. */
+    fun path(size: Float, margin: Float = 0f): Path {
+        val p = polygon.toPath()
+        val b = polygon.calculateBounds()
+        val inner = size - 2 * margin
+        val scale = inner / maxOf(b[2] - b[0], b[3] - b[1])
+        val m = Matrix()
+        m.setTranslate(-(b[0] + b[2]) / 2f, -(b[1] + b[3]) / 2f)
+        m.postScale(scale, scale)
+        m.postTranslate(size / 2f, size / 2f)
+        p.transform(m)
+        return p
+    }
+
+    /** The same outline as an SVG document, which MagicOS's launcher reads as `icon_path.svg`. */
+    fun svg(size: Int, margin: Float): String {
+        val b = polygon.calculateBounds()
+        val inner = size - 2 * margin
+        val scale = inner / maxOf(b[2] - b[0], b[3] - b[1])
+        val cx = (b[0] + b[2]) / 2f
+        val cy = (b[1] + b[3]) / 2f
+        fun x(v: Float) = "%.2f".format(java.util.Locale.US, (v - cx) * scale + size / 2f)
+        fun y(v: Float) = "%.2f".format(java.util.Locale.US, (v - cy) * scale + size / 2f)
+        val d = StringBuilder()
+        polygon.cubics.forEachIndexed { i, c ->
+            if (i == 0) d.append("M ${x(c.anchor0X)} ${y(c.anchor0Y)} ")
+            d.append("C ${x(c.control0X)} ${y(c.control0Y)} ${x(c.control1X)} ${y(c.control1Y)} ${x(c.anchor1X)} ${y(c.anchor1Y)} ")
+        }
+        d.append("Z")
+        return """<?xml version="1.0" encoding="UTF-8" ?>
+<svg width="${size}pt" height="${size}pt" viewBox="0 0 $size $size" version="1.1" xmlns="http://www.w3.org/2000/svg">
+<g id="#000000ff">
+<path fill="#000000" opacity="1.00" d="$d" />
+</g>
+</svg>
+"""
+    }
+
+    companion object {
+        fun of(name: String?) = entries.firstOrNull { it.name == name } ?: SQUIRCLE
+    }
+}
+
+/** Where the two icon colours come from. */
+enum class IconPalette(val label: String) {
+    LIGHT("Açık"),
+    DARK("Koyu"),
+    VIVID("Canlı"),
+    CUSTOM("Özel");
+
+    companion object {
+        fun of(name: String?) = entries.firstOrNull { it.name == name } ?: LIGHT
+    }
+}
+
+/** Everything that decides how the generated icons look. Colours are ARGB. */
+data class IconStyle(
+    val shape: IconShape = IconShape.SQUIRCLE,
+    val palette: IconPalette = IconPalette.LIGHT,
+    val customBackground: Long = 0xFFD8E2FF,
+    val customForeground: Long = 0xFF2B4BC8,
+    /** Use the app's own themed (monochrome) icon when it has one, as Pixel does. */
+    val useAppMonochrome: Boolean = true,
+    /** Size of the drawn glyph relative to the icon, for glyphs this app extracts itself. */
+    val glyphScale: Float = 1.0f,
+    /** Optional Monet seed colour (ARGB); null uses the phone's current system palette. */
+    val monetSeed: Int? = null,
+    val monetStyle: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
+) {
+    /** Background and foreground colours (ARGB ints) for this style on this phone. */
+    fun colors(context: Context): Pair<Int, Int> {
+        if (palette == IconPalette.CUSTOM) return customBackground.toInt() to customForeground.toInt()
+        monetSeed?.let { seed ->
+            val tones = WallpaperPalette.monetIconTones(seed, monetStyle)
+            return when (palette) {
+                IconPalette.LIGHT -> tones.lightBg to tones.lightFg
+                IconPalette.DARK -> tones.darkBg to tones.darkFg
+                else -> tones.vividBg to tones.vividFg
+            }
+        }
+        // The Material You palette the system generated (also from a seed this app set).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            fun c(id: Int) = context.getColor(id)
+            return when (palette) {
+                IconPalette.LIGHT -> c(android.R.color.system_accent1_100) to c(android.R.color.system_accent1_700)
+                IconPalette.DARK -> c(android.R.color.system_neutral2_800) to c(android.R.color.system_accent1_100)
+                else -> c(android.R.color.system_accent1_300) to c(android.R.color.system_accent1_900)
+            }
+        }
+        return when (palette) {
+            IconPalette.LIGHT -> 0xFFDCE1FF.toInt() to 0xFF2B4BC8.toInt()
+            IconPalette.DARK -> 0xFF2E3038.toInt() to 0xFFDCE1FF.toInt()
+            else -> 0xFF9AA8FF.toInt() to 0xFF00105C.toInt()
+        }
+    }
+
+    fun save(context: Context) = prefs(context).edit {
+        putString("shape", shape.name)
+        putString("palette", palette.name)
+        putLong("bg", customBackground)
+        putLong("fg", customForeground)
+        putBoolean("mono", useAppMonochrome)
+        putFloat("scale", glyphScale)
+        putInt("scale_ver", SCALE_VERSION)
+        if (monetSeed != null) {
+            putBoolean("has_monet_seed", true)
+            putInt("monet_seed", monetSeed)
+        } else {
+            putBoolean("has_monet_seed", false)
+        }
+        putString("monet_style", monetStyle.id)
+    }
+
+    companion object {
+        const val MIN_GLYPH_SCALE = 0.75f
+        const val MAX_GLYPH_SCALE = 1.25f
+        private const val SCALE_VERSION = 3
+
+        private fun prefs(context: Context) = context.getSharedPreferences("icons", Context.MODE_PRIVATE)
+
+        fun load(context: Context): IconStyle {
+            val p = prefs(context)
+            val d = IconStyle()
+            val savedScale = p.getFloat("scale", d.glyphScale)
+            val scale = if (p.getInt("scale_ver", 1) < SCALE_VERSION) {
+                d.glyphScale
+            } else {
+                savedScale.coerceIn(MIN_GLYPH_SCALE, MAX_GLYPH_SCALE)
+            }
+            val monetSeed = if (p.getBoolean("has_monet_seed", false)) {
+                p.getInt("monet_seed", 0xFF4285F4.toInt())
+            } else {
+                null
+            }
+            val monetStyleId = p.getString("monet_style", null)
+            val monetStyle = MonetTheme.Style.entries.firstOrNull { it.id == monetStyleId } ?: MonetTheme.Style.TONAL_SPOT
+            return IconStyle(
+                shape = IconShape.of(p.getString("shape", null)),
+                palette = IconPalette.of(p.getString("palette", null)),
+                customBackground = p.getLong("bg", d.customBackground),
+                customForeground = p.getLong("fg", d.customForeground),
+                useAppMonochrome = p.getBoolean("mono", d.useAppMonochrome),
+                glyphScale = scale,
+                monetSeed = monetSeed,
+                monetStyle = monetStyle,
+            )
+        }
+    }
+}

@@ -1,0 +1,161 @@
+package com.savsir.honortoolbox.features.theme
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** The colour roles a theme sets. Each has a light and a dark variant. */
+enum class ThemeRole(val id: String, val label: String) {
+    ACCENT("accent", "Ana renk"),
+    CARD("card", "Kartlar"),
+    PAGE("page", "Arka plan"),
+    BAR("bar", "Üst/alt çubuk"),
+    FLOATING("floating", "Kayan düğmeler"),
+    CONTROL_CENTER("controlCenter", "Kontrol merkezi"),
+    SETTINGS_ICON("settingsIcon", "Ayarlar ikonları");
+
+    companion object {
+        fun of(id: String) = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** Which variant of a role an overlay target receives. */
+enum class Variant(val id: String) {
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun of(id: String) = entries.firstOrNull { it.id == id } ?: LIGHT
+    }
+}
+
+/**
+ * One resource an overlay recolours: [resource] in `package:color/name` form, e.g.
+ * `android:color/accent_device_default_light`, inside [targetPackage].
+ */
+data class OverlayTarget(
+    val role: ThemeRole,
+    val variant: Variant,
+    val targetPackage: String,
+    val resource: String,
+) {
+    fun toJson() = JSONObject()
+        .put("role", role.id)
+        .put("variant", variant.id)
+        .put("target", targetPackage)
+        .put("resource", resource)
+
+    companion object {
+        fun fromJson(o: JSONObject): OverlayTarget? {
+            val role = ThemeRole.of(o.getString("role")) ?: return null
+            return OverlayTarget(role, Variant.of(o.getString("variant")), o.getString("target"), o.getString("resource"))
+        }
+    }
+}
+
+/** A named theme: ARGB colours per role and variant, plus where to apply them. */
+data class ThemeSpec(
+    val name: String,
+    val light: Map<ThemeRole, Long>,
+    val dark: Map<ThemeRole, Long>,
+    val targets: List<OverlayTarget> = DEFAULT_TARGETS,
+    val author: String = "",
+) {
+    fun color(role: ThemeRole, variant: Variant): Long =
+        (if (variant == Variant.DARK) dark else light)[role] ?: DEFAULT_LIGHT.getValue(role)
+
+    fun with(role: ThemeRole, variant: Variant, argb: Long): ThemeSpec = when (variant) {
+        Variant.LIGHT -> copy(light = light + (role to argb))
+        Variant.DARK -> copy(dark = dark + (role to argb))
+    }
+
+    fun toJson(): String = JSONObject()
+        .put("format", FORMAT)
+        .put("version", 1)
+        .put("name", name)
+        .put("author", author)
+        .put("light", colorsJson(light))
+        .put("dark", colorsJson(dark))
+        .put("targets", JSONArray(targets.map { it.toJson() }))
+        .toString(2)
+
+    companion object {
+        /** Marks a JSON file as a Honor Toolbox theme. */
+        const val FORMAT = "honortoolbox.theme"
+        const val FILE_EXTENSION = "htbtheme"
+
+        val DEFAULT_LIGHT: Map<ThemeRole, Long> = mapOf(
+            ThemeRole.ACCENT to 0xFF2B4BC8,
+            ThemeRole.CARD to 0xFFFFFFFF,
+            ThemeRole.PAGE to 0xFFF1F3FA,
+            ThemeRole.BAR to 0xFFF1F3FA,
+            ThemeRole.FLOATING to 0xFF2B4BC8,
+            ThemeRole.CONTROL_CENTER to 0xFF2B4BC8,
+            ThemeRole.SETTINGS_ICON to 0xFF2B4BC8,
+        )
+        val DEFAULT_DARK: Map<ThemeRole, Long> = mapOf(
+            ThemeRole.ACCENT to 0xFFB7C4FF,
+            ThemeRole.CARD to 0xFF1E2029,
+            ThemeRole.PAGE to 0xFF111318,
+            ThemeRole.BAR to 0xFF111318,
+            ThemeRole.FLOATING to 0xFFB7C4FF,
+            ThemeRole.CONTROL_CENTER to 0xFFB7C4FF,
+            ThemeRole.SETTINGS_ICON to 0xFFB7C4FF,
+        )
+
+        /**
+         * Framework resources AOSP defines on every build. Honor's own apps (Settings, the control
+         * center) use resources of their own; add those in the overlay map after checking them
+         * with "Doğrula" (cmd overlay lookup), since their names differ between MagicOS versions.
+         */
+        val DEFAULT_TARGETS: List<OverlayTarget> = listOf(
+            OverlayTarget(ThemeRole.ACCENT, Variant.LIGHT, "android", "android:color/accent_device_default_light"),
+            OverlayTarget(ThemeRole.ACCENT, Variant.DARK, "android", "android:color/accent_device_default_dark"),
+            OverlayTarget(ThemeRole.ACCENT, Variant.LIGHT, "android", "android:color/system_accent1_600"),
+            OverlayTarget(ThemeRole.ACCENT, Variant.DARK, "android", "android:color/system_accent1_200"),
+            OverlayTarget(ThemeRole.PAGE, Variant.LIGHT, "android", "android:color/background_device_default_light"),
+            OverlayTarget(ThemeRole.PAGE, Variant.DARK, "android", "android:color/background_device_default_dark"),
+        )
+
+        fun default(name: String = "Yeni tema") = ThemeSpec(name, DEFAULT_LIGHT, DEFAULT_DARK)
+
+        fun fromJson(text: String): ThemeSpec {
+            val o = JSONObject(text)
+            require(o.optString("format") == FORMAT) { "Bu dosya bir Honor Toolbox teması değil" }
+            val targets = o.optJSONArray("targets")?.let { a ->
+                (0 until a.length()).mapNotNull { OverlayTarget.fromJson(a.getJSONObject(it)) }
+            } ?: DEFAULT_TARGETS
+            return ThemeSpec(
+                name = o.getString("name"),
+                light = DEFAULT_LIGHT + parseColors(o.optJSONObject("light")),
+                dark = DEFAULT_DARK + parseColors(o.optJSONObject("dark")),
+                targets = targets,
+                author = o.optString("author"),
+            )
+        }
+
+        private fun colorsJson(map: Map<ThemeRole, Long>) = JSONObject().apply {
+            map.forEach { (role, argb) -> put(role.id, toHex(argb)) }
+        }
+
+        private fun parseColors(o: JSONObject?): Map<ThemeRole, Long> {
+            if (o == null) return emptyMap()
+            return o.keys().asSequence().mapNotNull { k ->
+                val role = ThemeRole.of(k) ?: return@mapNotNull null
+                parseHex(o.getString(k))?.let { role to it }
+            }.toMap()
+        }
+
+        fun toHex(argb: Long): String = "#%08X".format(argb and 0xFFFFFFFF)
+
+        /** Parses #RRGGBB or #AARRGGBB. */
+        fun parseHex(text: String): Long? {
+            val h = text.trim().removePrefix("#")
+            val v = h.toLongOrNull(16) ?: return null
+            return when (h.length) {
+                6 -> 0xFF000000 or v
+                8 -> v
+                else -> null
+            }
+        }
+    }
+}

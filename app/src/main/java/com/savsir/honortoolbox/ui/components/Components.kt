@@ -1,0 +1,424 @@
+package com.savsir.honortoolbox.ui.components
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.core.ShellResult
+import com.savsir.honortoolbox.data.Confidence
+import com.savsir.honortoolbox.data.Risk
+import androidx.graphics.shapes.RoundedPolygon
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/* ---------- App-wide locals ---------- */
+
+/** Shows a short message in the app's snackbar. */
+class Messenger(private val host: SnackbarHostState, private val scope: CoroutineScope) {
+    fun show(text: String) {
+        scope.launch {
+            host.currentSnackbarData?.dismiss()
+            host.showSnackbar(text)
+        }
+    }
+
+    /** "Done" or the command's error, whichever applies. */
+    fun result(r: ShellResult, success: String = "Uygulandı") {
+        show(if (r.isSuccess) success else "Hata: ${r.output.ifBlank { "kod ${r.exitCode}" }.take(160)}")
+    }
+}
+
+val LocalMessenger = compositionLocalOf<Messenger> { error("Messenger not provided") }
+
+/** Opens the command log sheet. */
+val LocalOpenCommandLog = compositionLocalOf<() -> Unit> { {} }
+
+/* ---------- Colours ---------- */
+
+val pageColor: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer
+
+val segmentColor: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceBright
+
+fun contentColorOn(background: Color): Color =
+    if (background.luminance() > 0.179f) Color.Black else Color.White
+
+/* ---------- Scaffold ---------- */
+
+/**
+ * The frame of every screen: a large flexible top bar that collapses into a small one on scroll,
+ * on the page colour, with the content as a lazy list of segments.
+ */
+@Composable
+fun ToolScaffold(
+    title: String,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val openLog = LocalOpenCommandLog.current
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = pageColor,
+        floatingActionButton = floatingActionButton,
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Geri")
+                        }
+                    }
+                },
+                actions = {
+                    actions()
+                    IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
+                        Icon(Icons.Rounded.Terminal, contentDescription = "Komut günlüğü")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = pageColor,
+                    scrolledContainerColor = pageColor,
+                ),
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding() + 4.dp,
+                bottom = padding.calculateBottomPadding() + 96.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content,
+        )
+    }
+}
+
+/* ---------- Building blocks ---------- */
+
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp),
+    )
+}
+
+/** Resting shape of item [index] in a segmented group of [count]. */
+@Composable
+fun segmentShape(index: Int, count: Int): Shape = ListItemDefaults.segmentedShapes(index, count).shape
+
+@Composable
+fun segmentColors(): ListItemColors = ListItemDefaults.segmentedColors(containerColor = segmentColor)
+
+/** Non-interactive segment holding free-form content. */
+@Composable
+fun SegmentCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = segmentShape(0, 1),
+    color: Color = segmentColor,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    }
+}
+
+/** Icon inside one of the expressive Material shapes. */
+@Composable
+fun ShapedIcon(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    polygon: RoundedPolygon = MaterialShapes.Cookie4Sided,
+    container: Color = MaterialTheme.colorScheme.secondaryContainer,
+    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    size: Dp = 40.dp,
+) {
+    Box(
+        modifier = modifier.size(size).background(container, polygon.toShape()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+/** Single choice as a connected button group. */
+@Composable
+fun <T> ConnectedChoiceRow(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    label: (T) -> String,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        options.forEachIndexed { i, option ->
+            ToggleButton(
+                checked = option == selected,
+                onCheckedChange = { onSelect(option) },
+                enabled = enabled,
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Switch with a check or cross in the thumb. */
+@Composable
+fun ToolSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: ((Boolean) -> Unit)?) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        thumbContent = {
+            Icon(
+                if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
+    )
+}
+
+/** Small pill label, e.g. "Doğrulandı" or "Riskli". */
+@Composable
+fun Badge(text: String, container: Color, content: Color, modifier: Modifier = Modifier) {
+    Surface(shape = CircleShape, color = container, contentColor = content, modifier = modifier) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+fun ConfidenceBadge(confidence: Confidence) {
+    val cs = MaterialTheme.colorScheme
+    val (bg, fg) = when (confidence) {
+        Confidence.VERIFIED -> cs.primaryContainer to cs.onPrimaryContainer
+        Confidence.COMMUNITY -> cs.secondaryContainer to cs.onSecondaryContainer
+        Confidence.UNVERIFIED -> cs.surfaceContainerHighest to cs.onSurfaceVariant
+        Confidence.USER -> cs.tertiaryContainer to cs.onTertiaryContainer
+    }
+    Badge(confidence.label, bg, fg)
+}
+
+@Composable
+fun RiskBadge(risk: Risk) {
+    val cs = MaterialTheme.colorScheme
+    val (bg, fg) = when (risk) {
+        Risk.SAFE -> cs.primaryContainer to cs.onPrimaryContainer
+        Risk.MEDIUM -> cs.tertiaryContainer to cs.onTertiaryContainer
+        Risk.RISKY -> cs.errorContainer to cs.onErrorContainer
+    }
+    Badge(risk.label, bg, fg)
+}
+
+/** Amber notice card for warnings that must be read before acting. */
+@Composable
+fun WarningCard(title: String, text: String, modifier: Modifier = Modifier) {
+    SegmentCard(modifier = modifier, color = MaterialTheme.colorScheme.errorContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(Modifier.width(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+    }
+}
+
+/** Plain explanatory text inside a list. */
+@Composable
+fun InfoText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    destructive: Boolean = false,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onConfirm() }) {
+                Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+    )
+}
+
+/** A row of tonal buttons that wraps onto the segment's width. */
+@Composable
+fun ActionRow(vararg actions: Pair<String, () -> Any?>, enabled: Boolean = true) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        actions.forEach { (label, onClick) ->
+            FilledTonalButton(onClick = { onClick() }, enabled = enabled, modifier = Modifier.weight(1f)) {
+                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+fun Visible(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(visible) { content() }
+}
+
+/** Starts [intent], or reports that nothing on the phone handles it. */
+@Composable
+fun rememberLauncher(): (Intent) -> Boolean {
+    val context = LocalContext.current
+    val messenger = LocalMessenger.current
+    return { intent ->
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: ActivityNotFoundException) {
+            messenger.show("Bu ekran bu cihazda bulunamadı")
+            false
+        } catch (_: SecurityException) {
+            messenger.show("Bu ekran dışarıdan açılamıyor")
+            false
+        }
+    }
+}
+
+fun urlIntent(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+
+/** Centered expressive loading indicator as a list item. */
+@Composable
+fun LoadingBlock(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.LoadingIndicator()
+    }
+}
+
+/**
+ * Collapsed-by-default card for technical details (setting keys, shell commands, package names)
+ * so everyday users see plain language first and curious users can still look under the hood.
+ */
+@Composable
+fun TechDetails(
+    modifier: Modifier = Modifier,
+    shape: Shape = segmentShape(0, 1),
+    title: String = "Teknik ayrıntılar",
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    SegmentCard(modifier = modifier, shape = shape) {
+        TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                (if (open) "▾ " else "▸ ") + title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AnimatedVisibility(open) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
+    }
+}

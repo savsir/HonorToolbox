@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "_comment": "Bundled key database. confidence: verified | community | unverified. Entries that are 'unverified' come from Huawei/EMUI or from naming and are shown only when the key or package exists on the phone. Help verify them with the setting hunter and send the result upstream.",
+  "entries": [
+    {
+      "id": "perf.smart_mode",
+      "kind": "setting",
+      "category": "performance",
+      "confidence": "community",
+      "title": "Performans modu (SmartModeStatus)",
+      "description": "MagicOS/EMUI performans modu anahtarı. Değerler sürüme göre değişebilir; Ayar avcısı ile cihazınızda doğrulayın.",
+      "table": "system",
+      "key": "SmartModeStatus",
+      "on": "3",
+      "off": "1"
+    },
+    {
+      "id": "display.peak_refresh_rate",
+      "kind": "setting",
+      "category": "display",
+      "confidence": "verified",
+      "title": "En yüksek yenileme hızı (AOSP)",
+      "description": "Android'in standart üst sınır anahtarı.",
+      "table": "system",
+      "key": "peak_refresh_rate",
+      "on": "120.0",
+      "off": "60.0"
+    },
+    {
+      "id": "display.min_refresh_rate",
+      "kind": "setting",
+      "category": "display",
+      "confidence": "verified",
+      "title": "En düşük yenileme hızı (AOSP)",
+      "description": "Android'in standart alt sınır anahtarı. Üst sınırla eşitlenince hız kilitlenir.",
+      "table": "system",
+      "key": "min_refresh_rate",
+      "on": "120.0",
+      "off": "0.0"
+    },
+    {
+      "id": "display.user_refresh_rate",
+      "kind": "setting",
+      "category": "display",
+      "confidence": "unverified",
+      "title": "Kullanıcı yenileme hızı (Honor)",
+      "description": "Bazı Honor/Huawei sürümlerinde Ekran ayarındaki seçimi tutan anahtar.",
+      "table": "system",
+      "key": "user_refresh_rate",
+      "on": "120",
+      "off": "60"
+    },
+    {
+      "id": "call.auto_record",
+      "kind": "setting",
+      "category": "call",
+      "confidence": "community",
+      "title": "Honor arama kaydedici",
+      "description": "Honor arama uygulamasının kendi kayıt düğmesini ve otomatik kaydı açar.",
+      "table": "system",
+      "key": "enable_record_auto_key",
+      "on": "1",
+      "off": "0"
+    },
+    {
+      "id": "telemetry.user_experience",
+      "kind": "setting",
+      "category": "telemetry",
+      "confidence": "unverified",
+      "title": "Kullanıcı deneyimi geliştirme programı",
+      "description": "Kullanım verilerinin Honor'a gönderilmesi (EMUI'den gelen anahtar adı).",
+      "table": "secure",
+      "key": "user_experience_involved",
+      "on": "1",
+      "off": "0",
+      "recommended": "off"
+    },
+    {
+      "id": "telemetry.bigdata",
+      "kind": "package",
+      "category": "telemetry",
+      "confidence": "unverified",
+      "title": "Büyük veri toplama servisi",
+      "description": "Kullanım istatistiklerini toplayıp yükleyen servis (Huawei'deki com.huawei.bd karşılığı).",
+      "package": "com.hihonor.bd",
+      "recommended": "off"
+    },
+    {
+      "id": "telemetry.bigdata_huawei",
+      "kind": "package",
+      "category": "telemetry",
+      "confidence": "community",
+      "title": "HwBigData (Huawei)",
+      "description": "Eski Honor/Huawei cihazlarda kullanım istatistiği servisi.",
+      "package": "com.huawei.bd",
+      "recommended": "off"
+    },
+    {
+      "id": "telemetry.logupload",
+      "kind": "package",
+      "category": "telemetry",
+      "confidence": "unverified",
+      "title": "Log yükleme servisi",
+      "description": "Hata ve sistem loglarını sunucuya yükleyen servis.",
+      "package": "com.hihonor.hnlogupload",
+      "recommended": "off"
+    },
+    {
+      "id": "telemetry.hiview",
+      "kind": "package",
+      "category": "telemetry",
+      "confidence": "unverified",
+      "title": "HiView log servisi",
+      "description": "Arıza analizi ve log toplama. Kapatmak bazı sorun giderme özelliklerini bozabilir.",
+      "package": "com.hihonor.hiview",
+      "recommended": "off"
+    },
+    {
+      "id": "ads.hiboard",
+      "kind": "package",
+      "category": "ads",
+      "confidence": "unverified",
+      "title": "Akıllı ekran / öneri kartları",
+      "description": "Ana ekranın solundaki öneri ve haber akışı.",
+      "package": "com.hihonor.hiboard",
+      "recommended": "off"
+    },
+    {
+      "id": "ads.hifolder",
+      "kind": "package",
+      "category": "ads",
+      "confidence": "unverified",
+      "title": "Klasör uygulama önerileri",
+      "description": "Klasörlerde 'Önerilen uygulamalar' satırını gösteren servis (Huawei'de com.huawei.hifolder).",
+      "package": "com.hihonor.hifolder",
+      "recommended": "off"
+    },
+    {
+      "id": "ads.tips",
+      "kind": "package",
+      "category": "ads",
+      "confidence": "unverified",
+      "title": "İpuçları bildirimleri",
+      "description": "Tips uygulamasının tanıtım bildirimleri.",
+      "package": "com.hihonor.tips",
+      "recommended": "off"
+    },
+    {
+      "id": "ads.search_suggestions",
+      "kind": "package",
+      "category": "ads",
+      "confidence": "unverified",
+      "title": "Global arama önerileri",
+      "description": "Aşağı kaydırınca açılan aramada uygulama ve içerik önerileri.",
+      "package": "com.hihonor.search",
+      "recommended": "off"
+    },
+    {
+      "id": "ads.appmarket_push",
+      "kind": "package",
+      "category": "ads",
+      "confidence": "unverified",
+      "title": "Uygulama mağazası önerileri",
+      "description": "App Market'in kurulumda ve bildirimlerde uygulama önermesi. Kapatınca mağazadan güncelleme alınamaz.",
+      "package": "com.hihonor.appmarket",
+      "recommended": "off"
+    },
+    {
+      "id": "network.assisted_gps",
+      "kind": "setting",
+      "category": "network",
+      "confidence": "verified",
+      "title": "Yardımlı GPS (A-GPS / SUPL)",
+      "description": "Konumu daha hızlı bulmak için SUPL sunucusundan uydu verisi alır.",
+      "table": "global",
+      "key": "assisted_gps_enabled",
+      "on": "1",
+      "off": "0"
+    },
+    {
+      "id": "network.volte",
+      "kind": "setting",
+      "category": "network",
+      "confidence": "community",
+      "title": "VoLTE (Gelişmiş 4G)",
+      "description": "AOSP'nin eski VoLTE anahtarı. Yeni sürümlerde abonelik başına tutulur; operatör desteği gerekir.",
+      "table": "global",
+      "key": "volte_vt_enabled",
+      "on": "1",
+      "off": "0"
+    }
+  ]
+}
