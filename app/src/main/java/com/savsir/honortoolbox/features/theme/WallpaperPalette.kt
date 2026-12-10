@@ -89,9 +89,23 @@ object WallpaperPalette {
         }.getOrNull()
     }
 
-    /** Tonal Spot colours of [seed] for every theme role. */
-    fun roleColors(seed: Int, dark: Boolean): Map<ThemeRole, Long> {
-        val scheme = SchemeTonalSpot(Hct.fromInt(seed), dark, 0.0)
+    private fun schemeFor(seed: Int, dark: Boolean, style: MonetTheme.Style): DynamicScheme {
+        val hct = Hct.fromInt(seed)
+        return when (style) {
+            MonetTheme.Style.TONAL_SPOT -> SchemeTonalSpot(hct, dark, 0.0)
+            MonetTheme.Style.VIBRANT -> SchemeVibrant(hct, dark, 0.0)
+            MonetTheme.Style.EXPRESSIVE -> SchemeExpressive(hct, dark, 0.0)
+            MonetTheme.Style.SPRITZ -> SchemeNeutral(hct, dark, 0.0)
+        }
+    }
+
+    /** Material You colours of [seed] for every theme role in [style]. */
+    fun roleColors(
+        seed: Int,
+        dark: Boolean,
+        style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
+    ): Map<ThemeRole, Long> {
+        val scheme = schemeFor(seed, dark, style)
         val m = MaterialDynamicColors()
         fun argb(c: DynamicColor): Long = c.getArgb(scheme).toLong() and 0xFFFFFFFF
         val page = argb(if (dark) m.surface() else m.surfaceContainer())
@@ -107,8 +121,9 @@ object WallpaperPalette {
     }
 
     /** Accent colour of [seed] for the light and the dark theme. */
-    fun accent(seed: Int): Pair<Long, Long> =
-        roleColors(seed, false).getValue(ThemeRole.ACCENT) to roleColors(seed, true).getValue(ThemeRole.ACCENT)
+    fun accent(seed: Int, style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT): Pair<Long, Long> =
+        roleColors(seed, false, style).getValue(ThemeRole.ACCENT) to
+            roleColors(seed, true, style).getValue(ThemeRole.ACCENT)
 
     /** Background/foreground tone pairs Android's Material You themed icons use for a Monet seed. */
     data class MonetIconTones(
@@ -122,13 +137,7 @@ object WallpaperPalette {
 
     /** Computes Material You icon tones from [seed] using [style]. */
     fun monetIconTones(seed: Int, style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT): MonetIconTones {
-        val hct = Hct.fromInt(seed)
-        val scheme: DynamicScheme = when (style) {
-            MonetTheme.Style.TONAL_SPOT -> SchemeTonalSpot(hct, false, 0.0)
-            MonetTheme.Style.VIBRANT -> SchemeVibrant(hct, false, 0.0)
-            MonetTheme.Style.EXPRESSIVE -> SchemeExpressive(hct, false, 0.0)
-            MonetTheme.Style.SPRITZ -> SchemeNeutral(hct, false, 0.0)
-        }
+        val scheme = schemeFor(seed, false, style)
         val a100 = scheme.primaryPalette.tone(90)
         val a300 = scheme.primaryPalette.tone(70)
         val a700 = scheme.primaryPalette.tone(30)
@@ -145,10 +154,11 @@ object WallpaperPalette {
     }
 }
 
-/** Every role of this theme, light and dark, taken from the Material You scheme of [seed]. */
-fun ThemeSpec.withWallpaperSeed(seed: Int): ThemeSpec = copy(
-    light = light + WallpaperPalette.roleColors(seed, dark = false),
-    dark = dark + WallpaperPalette.roleColors(seed, dark = true),
+/** Every role of this theme, light and dark, taken from the Material You scheme of [seed] in [style]. */
+fun ThemeSpec.withWallpaperSeed(seed: Int, style: MonetTheme.Style = this.style): ThemeSpec = copy(
+    light = light + WallpaperPalette.roleColors(seed, dark = false, style = style),
+    dark = dark + WallpaperPalette.roleColors(seed, dark = true, style = style),
+    style = style,
 )
 
 /**

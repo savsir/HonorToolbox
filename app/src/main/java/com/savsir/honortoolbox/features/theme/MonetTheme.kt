@@ -42,7 +42,11 @@ object MonetTheme {
         TONAL_SPOT("TONAL_SPOT", "Dengeli"),
         VIBRANT("VIBRANT", "Canlı"),
         EXPRESSIVE("EXPRESSIVE", "Renkli"),
-        SPRITZ("SPRITZ", "Sade"),
+        SPRITZ("SPRITZ", "Sade");
+
+        companion object {
+            fun of(id: String): Style? = entries.firstOrNull { it.id == id }
+        }
     }
 
     /** Dynamic colour (and this setting) exists from Android 12. */
@@ -65,10 +69,7 @@ object MonetTheme {
     }
 
     /** The palette style currently set, or null when the system default is used. */
-    suspend fun currentStyle(): Style? {
-        val id = read().optString(KEY_THEME_STYLE)
-        return Style.entries.firstOrNull { it.id == id }
-    }
+    suspend fun currentStyle(): Style? = Style.of(read().optString(KEY_THEME_STYLE))
 
     /** Makes [argb] the seed of the system palette, in [style]. The original setting is kept for [reset]. */
     suspend fun applySeed(context: Context, argb: Long, style: Style): List<OverlayApplier.Step> {

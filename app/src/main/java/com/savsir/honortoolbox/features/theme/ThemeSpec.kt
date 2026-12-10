@@ -59,6 +59,7 @@ data class ThemeSpec(
     val dark: Map<ThemeRole, Long>,
     val targets: List<OverlayTarget> = DEFAULT_TARGETS,
     val author: String = "",
+    val style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
 ) {
     fun color(role: ThemeRole, variant: Variant): Long =
         (if (variant == Variant.DARK) dark else light)[role] ?: DEFAULT_LIGHT.getValue(role)
@@ -73,6 +74,7 @@ data class ThemeSpec(
         .put("version", 1)
         .put("name", name)
         .put("author", author)
+        .put("style", style.id)
         .put("light", colorsJson(light))
         .put("dark", colorsJson(dark))
         .put("targets", JSONArray(targets.map { it.toJson() }))
@@ -116,7 +118,10 @@ data class ThemeSpec(
             OverlayTarget(ThemeRole.PAGE, Variant.DARK, "android", "android:color/background_device_default_dark"),
         )
 
-        fun default(name: String = "Yeni tema") = ThemeSpec(name, DEFAULT_LIGHT, DEFAULT_DARK)
+        fun default(
+            name: String = "Yeni tema",
+            style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
+        ) = ThemeSpec(name, DEFAULT_LIGHT, DEFAULT_DARK, style = style)
 
         fun fromJson(text: String): ThemeSpec {
             val o = JSONObject(text)
@@ -130,6 +135,7 @@ data class ThemeSpec(
                 dark = DEFAULT_DARK + parseColors(o.optJSONObject("dark")),
                 targets = targets,
                 author = o.optString("author"),
+                style = MonetTheme.Style.of(o.optString("style")) ?: MonetTheme.Style.TONAL_SPOT,
             )
         }
 

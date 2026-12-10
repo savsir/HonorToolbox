@@ -17,7 +17,6 @@ enum class Screen {
     WALLPAPER,
     THEMES,
     THEME_EDITOR,
-    ACCENT_OVERLAY,
     ICONS,
     PERFORMANCE,
     REFRESH_RATE,
@@ -74,8 +73,10 @@ fun rememberNavigator(): Navigator {
                 mutableStateListOf<Route>().apply {
                     saved.forEach { s ->
                         val (name, arg) = s.split('|', limit = 2)
-                        add(Route(Screen.valueOf(name), arg.ifEmpty { null }))
+                        val screen = Screen.entries.firstOrNull { it.name == name }
+                        if (screen != null) add(Route(screen, arg.ifEmpty { null }))
                     }
+                    if (isEmpty()) add(Route(Screen.HOME))
                 }
             },
         ),

@@ -173,7 +173,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                             scope.launch {
                                 try {
                                     steps = MonetTheme.applySeed(
-                                        context, t.color(ThemeRole.ACCENT, Variant.LIGHT), MonetTheme.Style.TONAL_SPOT,
+                                        context, t.color(ThemeRole.ACCENT, Variant.LIGHT), t.style,
                                     )
                                 } finally { applying = false }
                             }
@@ -184,8 +184,8 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                 ) { Text("Telefona uygula") }
                 if (status.isReady && !MonetTheme.overlaysPossible) {
                     Text(
-                        "Root olmadan telefona yalnızca ana renk uygulanabilir; sistem açık ve koyu tema için diğer tonları " +
-                            "bu renkten kendisi üretir. Diğer renkleri birebir uygulamak için Shizuku'nun root ile çalışması gerekir.",
+                        "Root olmadan telefona ana renk ve seçili renk tonu (${t.style.label}) uygulanır; sistem açık ve koyu tema için " +
+                            "diğer tonları bu renkten kendisi üretir. Diğer renkleri birebir uygulamak için Shizuku'nun root ile çalışması gerekir.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -208,8 +208,12 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         item { SectionHeader("Otomatik renk") }
         item {
             SegmentCard {
+                Text("Renk tonu", style = MaterialTheme.typography.titleSmall)
+                ConnectedChoiceRow(
+                    MonetTheme.Style.entries, t.style, { theme = t.copy(style = it) },
+                ) { it.label }
                 WallpaperColorChooser(onPick = { seed ->
-                    theme = t.withWallpaperSeed(seed)
+                    theme = t.withWallpaperSeed(seed, t.style)
                     messenger.show("Açık ve koyu temanın tüm renkleri duvar kağıdından alındı")
                 })
             }

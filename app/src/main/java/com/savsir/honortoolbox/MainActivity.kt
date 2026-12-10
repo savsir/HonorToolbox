@@ -49,7 +49,6 @@ import com.savsir.honortoolbox.features.keys.TweakListScreen
 import com.savsir.honortoolbox.features.performance.PerformanceScreen
 import com.savsir.honortoolbox.features.performance.RefreshRateScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
-import com.savsir.honortoolbox.features.theme.AccentOverlayScreen
 import com.savsir.honortoolbox.features.icons.IconsScreen
 import com.savsir.honortoolbox.features.theme.ThemeEditorScreen
 import com.savsir.honortoolbox.features.theme.ThemesScreen
@@ -156,7 +155,6 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.WALLPAPER -> WallpaperScreen(nav)
         Screen.THEMES -> ThemesScreen(nav)
         Screen.THEME_EDITOR -> ThemeEditorScreen(nav, route.arg)
-        Screen.ACCENT_OVERLAY -> AccentOverlayScreen(nav)
         Screen.ICONS -> IconsScreen(nav)
         Screen.PERFORMANCE -> PerformanceScreen(nav)
         Screen.REFRESH_RATE -> RefreshRateScreen(nav)
