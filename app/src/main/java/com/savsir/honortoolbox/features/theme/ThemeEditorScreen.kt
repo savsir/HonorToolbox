@@ -88,6 +88,10 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
     var steps by remember { mutableStateOf<List<OverlayApplier.Step>?>(null) }
     var applying by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var honorDialog by remember { mutableStateOf(false) }
+    var honorBuilding by remember { mutableStateOf(false) }
+    var honorInstalled by remember { mutableStateOf(false) }
+    val hasThemeManager = remember { ThemeManagerFiles.isInstalled(context) }
 
     LaunchedEffect(name) {
         theme = name?.let { n -> repo.list().firstOrNull { it.name == n } } ?: ThemeSpec.default()
@@ -189,6 +193,40 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+
+        item { SectionHeader("Honor uygulamaları") }
+        item {
+            SegmentCard {
+                Text("Honor teması (Tema yöneticisi)", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Ayarlar, kontrol merkezi ve Honor'un kendi uygulamaları sistem vurgu rengini dinlemez; renklerini Tema " +
+                        "yöneticisinde uygulanan temadan alır. Bu temanın Ana renk ve Kontrol merkezi renkleriyle bir Honor " +
+                        "teması oluşturulur; hızlı ayarlar, anahtarlar ve alt sekme çubuğu ayrı ayrı seçilebilir.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { honorDialog = true },
+                        enabled = status.isReady && hasThemeManager && !honorBuilding,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Honor teması oluştur") }
+                    if (honorInstalled) {
+                        OutlinedButton(
+                            onClick = { if (!ThemeManagerFiles.open(context)) messenger.show("Tema yöneticisi açılamadı") },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Tema yöneticisini aç") }
+                    }
+                }
+                Text(
+                    if (!hasThemeManager) "Bu telefonda Honor Tema yöneticisi bulunamadı."
+                    else "Tema yöneticisinde \"${HonorColorPack.TITLE}\" temasını uygulayın. Tam tema olarak uygulamak ikonları ve " +
+                        "duvar kağıdını varsayılana döndürebilir; Karma bölümünden yalnızca uygulama stilini seçebilir veya ardından " +
+                        "ikon temanızı yeniden uygulayabilirsiniz.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -303,6 +341,26 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         )
     }
     if (applying) ApplyingDialog()
+    if (honorBuilding) ApplyingDialog("Honor teması hazırlanıyor…")
+    if (honorDialog && t != null) {
+        HonorPackDialog(
+            theme = t,
+            onDismiss = { honorDialog = false },
+            onBuild = { groups ->
+                honorDialog = false
+                honorBuilding = true
+                scope.launch {
+                    try {
+                        val r = runCatching { ThemeManagerFiles.install(HonorColorPack.build(context, t, groups)) }
+                        r.onSuccess { res ->
+                            honorInstalled = res.isSuccess
+                            messenger.result(res, "\"${HonorColorPack.TITLE}\" Tema yöneticisine eklendi")
+                        }.onFailure { messenger.show("Tema oluşturulamadı: ${it.message}") }
+                    } finally { honorBuilding = false }
+                }
+            },
+        )
+    }
     steps?.let { s -> StepsDialog(s) { steps = null } }
     if (confirmDelete) {
         ConfirmDialog(
@@ -342,6 +400,45 @@ private fun AddTargetCard(shapeIndex: Int, count: Int, onAdd: (OverlayTarget) ->
             TextButton(onClick = onReset) { Text("Varsayılanlara dön") }
         }
     }
+}
+
+@Composable
+private fun HonorPackDialog(theme: ThemeSpec, onDismiss: () -> Unit, onBuild: (Set<HonorColorPack.Group>) -> Unit) {
+    var groups by remember { mutableStateOf(HonorColorPack.Group.entries.toSet()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Neler boyansın?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HonorColorPack.Group.entries.forEach { g ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = g in groups, onCheckedChange = { groups = if (it) groups + g else groups - g })
+                        Column(Modifier.weight(1f)) {
+                            Text(g.label)
+                            Text(
+                                "${g.description} · ${g.role.label}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Variant.entries.forEach { v ->
+                            Box(
+                                Modifier.padding(start = 4.dp).size(20.dp)
+                                    .background(Color(theme.color(g.role, v).toInt()), CircleShape)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "Anahtarlar genel vurgu rengine bağlı olduğundan düğme gibi bazı öğeler de bu renge geçebilir. " +
+                        "Daireler açık ve koyu temadaki rengi gösterir.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onBuild(groups) }, enabled = groups.isNotEmpty()) { Text("Oluştur") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+    )
 }
 
 @Composable

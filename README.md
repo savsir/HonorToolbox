@@ -12,6 +12,10 @@ Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): n
 - Live preview of the Settings screen and the control center
 - Name, save, export and share themes as `.htbtheme` files (JSON)
 - System accent colour as a runtime overlay (`cmd overlay fabricate`, Android 12+)
+- Honor theme (.hnt) for Honor's own apps, which ignore Monet: quick settings tiles, switches and
+  progress bars, the bottom tab bar and other blue accents, each optional, in the theme's colours.
+  Colour names come from `app/src/main/assets/hnt_colors.json`, made from a known-good theme with
+  `tools/extract_hnt_colors.py`; the theme is copied to Theme Manager's folder to apply there
 
 **System**
 - Performance and display on one screen: performance mode (`system/SmartModeStatus`) with a Quick

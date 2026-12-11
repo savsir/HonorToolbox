@@ -1,7 +1,6 @@
 package com.savsir.honortoolbox.features.icons
 
 import android.content.Context
-import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
@@ -10,14 +9,15 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Process
-import com.savsir.honortoolbox.core.Shell
-import com.savsir.honortoolbox.core.ShellResult
+import com.savsir.honortoolbox.features.theme.putDirectory
+import com.savsir.honortoolbox.features.theme.putEntry
+import com.savsir.honortoolbox.features.theme.putStoredEntry
+import com.savsir.honortoolbox.features.theme.toJpgAndRecycle
+import com.savsir.honortoolbox.features.theme.toPng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.zip.CRC32
-import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
@@ -39,8 +39,6 @@ object IconPack {
 
     const val TITLE = "HonorToolbox Icons"
     const val FILE_NAME = "HonorToolbox_Icons.hnt"
-    const val THEME_MANAGER = "com.hihonor.android.thememanager"
-    const val THEMES_DIR = "/sdcard/Android/data/$THEME_MANAGER/files/Download/Honor/Themes"
 
     /** Keeps launcher folders frosted glass while the icon theme is applied. */
     private const val TRANSPARENT_CONFIG = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -71,12 +69,12 @@ object IconPack {
         val icons = ByteArrayOutputStream()
         val previewIcons = mutableListOf<Bitmap>()
         ZipOutputStream(icons).use { zip ->
-            zip.put("transparent_config.xml", TRANSPARENT_CONFIG.toByteArray())
+            zip.putEntry("transparent_config.xml", TRANSPARENT_CONFIG.toByteArray())
             // The glass plate the launcher draws behind each icon takes this outline; without it
             // the stock rounded square shows past the corners of any other shape.
             val outline = style.shape.svg(IconRenderer.SIZE, IconRenderer.MARGIN).toByteArray()
-            zip.put("icon_path.svg", outline)
-            zip.put("icon_shortcut_mask.svg", outline)
+            zip.putEntry("icon_path.svg", outline)
+            zip.putEntry("icon_shortcut_mask.svg", outline)
             val written = HashSet<String>()
             list.forEachIndexed { i, app ->
                 onProgress(i, list.size)
@@ -84,10 +82,10 @@ object IconPack {
                 val bmp = runCatching {
                     IconRenderer.render(drawable, style, bg, fg, packageName = app.packageName, context = context)
                 }.getOrNull() ?: return@forEachIndexed
-                val png = bmp.png()
+                val png = bmp.toPng()
                 // The package name covers its main entry; the class name each launcher entry.
                 for (name in listOf("${app.packageName}.png", "${app.className}.png")) {
-                    if (written.add(name)) zip.put(name, png)
+                    if (written.add(name)) zip.putEntry(name, png)
                 }
                 if (previewIcons.size < 24) previewIcons += bmp else bmp.recycle()
             }
@@ -96,40 +94,15 @@ object IconPack {
 
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
-            zip.put("description.xml", description(style).toByteArray())
-            zip.putNextEntry(ZipEntry("preview/"))
-            zip.closeEntry()
-            zip.put("preview/icon_small.jpg", preview(previewIcons, bg, fg, 951, 633, 6).jpg())
-            zip.put("preview/preview_icons_0.jpg", preview(previewIcons, bg, fg, 1280, 2405, 4).jpg())
-            zip.putStored("icons", icons.toByteArray())
+            zip.putEntry("description.xml", description(style).toByteArray())
+            zip.putDirectory("preview/")
+            zip.putEntry("preview/icon_small.jpg", preview(previewIcons, bg, fg, 951, 633, 6).toJpgAndRecycle())
+            zip.putEntry("preview/preview_icons_0.jpg", preview(previewIcons, bg, fg, 1280, 2405, 4).toJpgAndRecycle())
+            zip.putStoredEntry("icons", icons.toByteArray())
         }
         previewIcons.forEach { it.recycle() }
         file
     }
-
-    /**
-     * Copies [file] into Theme Manager's folder of local themes. Theme Manager is stopped first and
-     * its unpacked copy of an earlier version removed, or it would keep showing the old icons.
-     */
-    suspend fun install(file: File): ShellResult {
-        val dest = "$THEMES_DIR/$FILE_NAME"
-        return Shell.run(
-            "am force-stop $THEME_MANAGER; " +
-                "mkdir -p ${Shell.quote(THEMES_DIR)} && " +
-                "rm -rf ${Shell.quote("$THEMES_DIR/.cache/$FILE_NAME")} && " +
-                "cp ${Shell.quote(file.absolutePath)} ${Shell.quote(dest)} && " +
-                "chmod 666 ${Shell.quote(dest)}"
-        )
-    }
-
-    /** Opens Theme Manager, where the user applies the theme. */
-    fun openThemeManager(context: Context): Boolean {
-        val intent = context.packageManager.getLaunchIntentForPackage(THEME_MANAGER) ?: return false
-        return runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
-    }
-
-    fun isThemeManagerInstalled(context: Context): Boolean =
-        runCatching { context.packageManager.getPackageInfo(THEME_MANAGER, 0); true }.getOrDefault(false)
 
     private fun description(style: IconStyle): String {
         val version = System.currentTimeMillis() / 1000
@@ -173,27 +146,5 @@ object IconPack {
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 
-    private fun Bitmap.png(): ByteArray = ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-
-    private fun Bitmap.jpg(): ByteArray = ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, 88, it) }.toByteArray()
-        .also { recycle() }
-
-    private fun ZipOutputStream.put(name: String, data: ByteArray) {
-        putNextEntry(ZipEntry(name))
-        write(data)
-        closeEntry()
-    }
-
-    /** Theme packs store the nested `icons` zip uncompressed. */
-    private fun ZipOutputStream.putStored(name: String, data: ByteArray) {
-        val crc = CRC32().apply { update(data) }
-        putNextEntry(ZipEntry(name).apply {
-            method = ZipEntry.STORED
-            size = data.size.toLong()
-            compressedSize = data.size.toLong()
-            this.crc = crc.value
-        })
-        write(data)
-        closeEntry()
-    }
+}
 }

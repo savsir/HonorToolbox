@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.icons
 
+import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,7 +90,7 @@ fun IconsScreen(nav: Navigator) {
     var done by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var showAllPreview by remember { mutableStateOf(false) }
-    val hasThemeManager = remember { IconPack.isThemeManagerInstalled(context) }
+    val hasThemeManager = remember { ThemeManagerFiles.isInstalled(context) }
 
     fun update(s: IconStyle) {
         style = s
@@ -281,7 +282,7 @@ fun IconsScreen(nav: Navigator) {
                     scope.launch {
                         try {
                             val file = IconPack.build(context, style) { d, t -> progress = d to t }
-                            val r = IconPack.install(file)
+                            val r = ThemeManagerFiles.install(file)
                             if (r.isSuccess) done = true else failure = r.output.ifBlank { "Dosya kopyalanamadı" }
                         } catch (e: Exception) {
                             failure = e.message ?: e.javaClass.simpleName
@@ -301,7 +302,7 @@ fun IconsScreen(nav: Navigator) {
                         "paketlenir (description.xml, preview/ ve uygulama PNG'leri, transparent_config.xml ve ikon şeklindeki icon_path.svg'yi taşıyan \"icons\" zip'i; " +
                         "bunlar klasörleri buzlu camda tutar ve ikon arkasındaki camı ikonun şekline uydurur). Dosya Shizuku ile şu klasöre kopyalanır:"
                 )
-                Text(IconPack.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
+                Text(ThemeManagerFiles.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
                 InfoText(
                     "Sonradan yüklenen uygulamalar temada olmadığından kendi ikonlarıyla görünür; " +
                         "yeni uygulama yükledikten sonra temayı yeniden oluşturun."
@@ -339,7 +340,7 @@ fun IconsScreen(nav: Navigator) {
             confirmButton = {
                 TextButton(onClick = {
                     done = false
-                    if (!IconPack.openThemeManager(context)) messenger.show("Tema yöneticisi açılamadı")
+                    if (!ThemeManagerFiles.open(context)) messenger.show("Tema yöneticisi açılamadı")
                 }) { Text("Tema yöneticisini aç") }
             },
             dismissButton = { TextButton(onClick = { done = false }) { Text("Kapat") } },
