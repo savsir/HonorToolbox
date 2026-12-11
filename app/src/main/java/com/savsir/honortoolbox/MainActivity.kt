@@ -35,19 +35,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.savsir.honortoolbox.core.ShizukuManager
-import com.savsir.honortoolbox.data.KeyCategory
-import com.savsir.honortoolbox.features.china.ChinaRomScreen
 import com.savsir.honortoolbox.features.china.NetworkScreen
 import com.savsir.honortoolbox.features.call.CallRecordingScreen
 import com.savsir.honortoolbox.features.debloat.DebloatScreen
-import com.savsir.honortoolbox.features.debloat.OaidScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
 import com.savsir.honortoolbox.features.keys.CompatibilityScreen
 import com.savsir.honortoolbox.features.keys.KeyDatabaseScreen
 import com.savsir.honortoolbox.features.keys.SettingHunterScreen
-import com.savsir.honortoolbox.features.keys.TweakListScreen
+import com.savsir.honortoolbox.features.keys.PrivacyScreen
 import com.savsir.honortoolbox.features.performance.PerformanceScreen
-import com.savsir.honortoolbox.features.performance.RefreshRateScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
 import com.savsir.honortoolbox.features.icons.IconsScreen
 import com.savsir.honortoolbox.features.theme.ThemeEditorScreen
@@ -157,22 +153,12 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.THEME_EDITOR -> ThemeEditorScreen(nav, route.arg)
         Screen.ICONS -> IconsScreen(nav)
         Screen.PERFORMANCE -> PerformanceScreen(nav)
-        Screen.REFRESH_RATE -> RefreshRateScreen(nav)
-        Screen.ADS -> TweakListScreen(
-            nav, KeyCategory.ADS, "Reklam ve öneriler",
-            "Sistem uygulamalarındaki reklamları, önerileri ve tanıtımları kapatın. Yalnızca bu telefonda çalışanlar gösterilir.",
-        )
-        Screen.TELEMETRY -> TweakListScreen(
-            nav, KeyCategory.TELEMETRY, "Veri toplama",
-            "Telefonun nasıl kullanıldığına dair veri gönderen servisler. Kapattıklarınızı istediğiniz zaman buradan tekrar açabilirsiniz.",
-        )
+        Screen.PRIVACY -> PrivacyScreen(nav)
         Screen.SETTING_HUNTER -> SettingHunterScreen(nav)
         Screen.KEY_DATABASE -> KeyDatabaseScreen(nav)
         Screen.COMPATIBILITY -> CompatibilityScreen(nav)
         Screen.DEBLOAT -> DebloatScreen(nav)
         Screen.UPDATE_BLOCKER -> UpdateBlockerScreen(nav)
-        Screen.OAID -> OaidScreen(nav)
-        Screen.CHINA_ROM -> ChinaRomScreen(nav)
         Screen.NETWORK -> NetworkScreen(nav)
         Screen.CALL_RECORDING -> CallRecordingScreen(nav)
         Screen.SHIZUKU_SETUP -> ShizukuSetupScreen(nav)

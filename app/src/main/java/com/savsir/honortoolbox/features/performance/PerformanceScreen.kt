@@ -48,13 +48,21 @@ fun PerformanceScreen(nav: Navigator) {
     var onValue by remember { mutableStateOf(PerformanceMode.onValue(context)) }
     var offValue by remember { mutableStateOf(PerformanceMode.offValue(context)) }
 
-    suspend fun reload() { current = PerformanceMode.current() }
-    LaunchedEffect(status) { if (status.isReady) reload() }
+    val refreshRate = rememberRefreshRateController()
 
-    ToolScaffold(title = "Performans modu", subtitle = "Daha hızlı ama daha çok pil harcar", onBack = nav::back) {
+    suspend fun reload() { current = PerformanceMode.current() }
+    LaunchedEffect(status) {
+        if (status.isReady) {
+            reload()
+            refreshRate.reload()
+        }
+    }
+
+    ToolScaffold(title = "Performans ve ekran", subtitle = "Hız, pil ve ekran akıcılığı", onBack = nav::back) {
         item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+        item { SectionHeader("Performans modu") }
         item {
-            SegmentCard(shape = segmentShape(0, 2)) {
+            SegmentCard(shape = segmentShape(0, 3)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Performans modu", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     ToolSwitch(
@@ -77,13 +85,13 @@ fun PerformanceScreen(nav: Navigator) {
                         null -> "Bu telefonda bu ayar bulunamadı"
                         onValue -> "Şu an açık: telefon tam hızda çalışıyor"
                         else -> "Şu an kapalı: telefon pil tasarrufunu gözetiyor"
-                    },
+                    } + "\nDaha hızlı çalışır ama daha çok pil harcar.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         item {
-            SegmentCard(shape = segmentShape(1, 2)) {
+            SegmentCard(shape = segmentShape(1, 3)) {
                 Text("Bildirim panelinden aç/kapat", style = MaterialTheme.typography.titleMedium)
                 InfoText("Bildirim paneline bir düğme ekleyin; performans modunu oradan tek dokunuşla açıp kapatın.")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -102,7 +110,7 @@ fun PerformanceScreen(nav: Navigator) {
             }
         }
         item {
-            TechDetails(title = "Gelişmiş: ayar değerleri") {
+            TechDetails(shape = segmentShape(2, 3), title = "Gelişmiş: ayar değerleri") {
                 InfoText(
                     "Ayar anahtarı: system/SmartModeStatus. Değerler MagicOS sürümüne göre değişebilir. Anahtar çalışmazsa " +
                         "pil ayarlarından performans modunu açıp kapatırken Ayar avcısını çalıştırarak doğru değerleri bulun."
@@ -122,5 +130,7 @@ fun PerformanceScreen(nav: Navigator) {
                 }
             }
         }
+        item { SectionHeader("Ekran yenileme hızı") }
+        refreshRateItems(refreshRate, ready = status.isReady)
     }
 }

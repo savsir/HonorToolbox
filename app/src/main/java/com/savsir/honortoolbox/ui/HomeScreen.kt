@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -10,22 +11,27 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material.icons.rounded.SettingsInputAntenna
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -52,49 +58,31 @@ private data class Section(val title: String, val polygon: RoundedPolygon, val e
 
 private val sections = listOf(
     Section(
-        "Tema ve görünüm", MaterialShapes.Flower, listOf(
+        "Görünüm", MaterialShapes.Flower, listOf(
             Entry(Screen.WALLPAPER, Icons.Rounded.Wallpaper, "Canlı duvar kağıdı", "Hareketli duvar kağıdını kilit ekranına da koy"),
             Entry(Screen.THEMES, Icons.Rounded.Palette, "Renkler ve temalar", "Vurgu rengini değiştir, kendi temanı yap ve paylaş"),
             Entry(Screen.ICONS, Icons.Rounded.Apps, "İkon teması", "İkonları Pixel gibi tek renkle temalandır"),
         )
     ),
     Section(
-        "Hız ve ekran", MaterialShapes.Cookie6Sided, listOf(
-            Entry(Screen.PERFORMANCE, Icons.Rounded.Bolt, "Performans modu", "Telefonu daha hızlı çalıştır, bildirim panelinden aç/kapat"),
-            Entry(Screen.REFRESH_RATE, Icons.Rounded.Speed, "Ekran akıcılığı", "Ekranı 60, 90 veya 120 Hz'de sabitle"),
+        "Sistem", MaterialShapes.Cookie6Sided, listOf(
+            Entry(Screen.PERFORMANCE, Icons.Rounded.Bolt, "Performans ve ekran", "Performans modu ve 60 / 90 / 120 Hz ekran akıcılığı"),
+            Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, "Ağ ve konum", "4.5G (VoLTE), 5G ve daha hızlı konum bulma"),
+            Entry(Screen.CALL_RECORDING, Icons.Rounded.Call, "Arama kaydı", "Honor'un yerleşik arama kaydını aç"),
+            Entry(Screen.UPDATE_BLOCKER, Icons.Rounded.Block, "Sistem güncellemelerini durdur", "Otomatik güncellemeleri geçici olarak beklet"),
         )
     ),
     Section(
-        "Gizli ayarlar", MaterialShapes.Cookie9Sided, listOf(
-            Entry(Screen.ADS, Icons.Rounded.Campaign, "Reklam ve öneriler", "Sistemdeki reklamları ve önerileri kapat"),
+        "Gizlilik ve uygulamalar", MaterialShapes.Clover4Leaf, listOf(
+            Entry(Screen.PRIVACY, Icons.Rounded.Campaign, "Gizlilik ve reklamlar", "Reklamları, önerileri, veri toplamayı ve reklam kimliğini kapat"),
+            Entry(Screen.DEBLOAT, Icons.Rounded.DeleteSweep, "Gereksiz uygulamaları kapat", "Çin'e özel olanlar dahil; hangilerinin güvenle kapatılabileceği belirtilir"),
+        )
+    ),
+    Section(
+        "Gelişmiş", MaterialShapes.Cookie9Sided, listOf(
             Entry(Screen.SETTING_HUNTER, Icons.Rounded.Search, "Ayar avcısı", "Bir ayarı değiştirince arkada neyin değiştiğini bul"),
             Entry(Screen.KEY_DATABASE, Icons.Rounded.Storage, "Ayar listesi", "Diğer kullanıcıların bulduğu gizli ayarlar"),
             Entry(Screen.COMPATIBILITY, Icons.Rounded.Verified, "Cihaz uyumluluğu", "Bu telefonda hangi özellikler çalışır?"),
-        )
-    ),
-    Section(
-        "Gereksiz uygulamalar ve gizlilik", MaterialShapes.Clover4Leaf, listOf(
-            Entry(Screen.DEBLOAT, Icons.Rounded.DeleteSweep, "Gereksiz uygulamaları kapat", "Hangilerinin güvenle kapatılabileceği belirtilir"),
-            Entry(Screen.TELEMETRY, Icons.Rounded.Insights, "Veri toplama", "Kullanım verisi gönderen servisleri kapat"),
-            Entry(Screen.UPDATE_BLOCKER, Icons.Rounded.Block, "Sistem güncellemelerini durdur", "Otomatik güncellemeleri geçici olarak beklet"),
-            Entry(Screen.OAID, Icons.Rounded.PersonOff, "Kişiselleştirilmiş reklam", "Reklam kimliğini kapat veya sıfırla"),
-        )
-    ),
-    Section(
-        "Çin ROM", MaterialShapes.Sunny, listOf(
-            Entry(Screen.CHINA_ROM, Icons.Rounded.Language, "Çin'e özel uygulamaları temizle", "Çin sürümü telefonlarda gereksiz uygulamalar"),
-            Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, "Ağ ve konum ayarları", "4.5G (VoLTE), 5G ve daha hızlı konum bulma"),
-        )
-    ),
-    Section(
-        "Arama", MaterialShapes.Pill, listOf(
-            Entry(Screen.CALL_RECORDING, Icons.Rounded.Call, "Arama kaydı", "Honor'un yerleşik arama kaydını aç"),
-        )
-    ),
-    Section(
-        "Kurulum ve uygulama", MaterialShapes.Gem, listOf(
-            Entry(Screen.SHIZUKU_SETUP, Icons.Rounded.Build, "Kurulum yardımcısı", "Uygulamanın çalışması için gereken Shizuku kurulumu"),
-            Entry(Screen.APP_UPDATE, Icons.Rounded.SystemUpdate, "Uygulama güncellemesi", "Uygulamanın yeni sürümünü denetle ve kur"),
         )
     ),
 )
@@ -102,7 +90,30 @@ private val sections = listOf(
 @Composable
 fun HomeScreen(nav: Navigator) {
     val device = LocalContext.current.app.device
-    ToolScaffold(title = "Honor Toolbox", subtitle = device.summary) {
+    var menuOpen by remember { mutableStateOf(false) }
+    ToolScaffold(
+        title = "Honor Toolbox",
+        subtitle = device.summary,
+        actions = {
+            Box {
+                IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Diğer")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Kurulum yardımcısı") },
+                        leadingIcon = { Icon(Icons.Rounded.Build, contentDescription = null) },
+                        onClick = { menuOpen = false; nav.go(Screen.SHIZUKU_SETUP) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Uygulama güncellemesi") },
+                        leadingIcon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null) },
+                        onClick = { menuOpen = false; nav.go(Screen.APP_UPDATE) },
+                    )
+                }
+            }
+        },
+    ) {
         item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }) }
         sections.forEach { section ->
             item(key = section.title) { SectionHeader(section.title) }

@@ -15,6 +15,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
@@ -46,6 +48,7 @@ import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.RiskBadge
 import com.savsir.honortoolbox.ui.components.SectionHeader
+import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
@@ -70,17 +73,19 @@ private suspend fun execute(action: PkgAction, pkg: String): ShellResult = when 
 
 /**
  * Debloat for Honor packages, grouped as safe, medium and risky. Critical packages (system UI,
- * framework, launcher, keyboard...) are listed but locked. [chinaOnly] narrows the list to China
- * ROM apps for the China ROM cleanup screen.
+ * framework, launcher, keyboard...) are listed but locked. A filter narrows the list to China-only
+ * apps; it starts on when the phone runs a China ROM.
  */
 @Composable
-fun DebloatScreen(nav: Navigator, chinaOnly: Boolean = false, embedded: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null) {
+fun DebloatScreen(nav: Navigator) {
     val context = LocalContext.current
+    val device = context.app.device
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     var items by remember { mutableStateOf<List<DebloatItem>?>(null) }
-    var risks by remember { mutableStateOf(if (chinaOnly) Risk.entries.toSet() else setOf(Risk.SAFE, Risk.MEDIUM)) }
+    var chinaOnly by remember { mutableStateOf(device.isChinaRom) }
+    var risks by remember { mutableStateOf(setOf(Risk.SAFE, Risk.MEDIUM)) }
     var query by remember { mutableStateOf("") }
     var includeUnknown by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<DebloatItem?>(null) }
@@ -88,7 +93,7 @@ fun DebloatScreen(nav: Navigator, chinaOnly: Boolean = false, embedded: (android
     var batch by remember { mutableStateOf(false) }
 
     suspend fun reload() {
-        items = Debloat.scan(context, includeUnknown && !chinaOnly).filter { !chinaOnly || it.entry.china }
+        items = Debloat.scan(context, includeUnknown)
     }
     LaunchedEffect(includeUnknown) { reload() }
 
@@ -105,12 +110,11 @@ fun DebloatScreen(nav: Navigator, chinaOnly: Boolean = false, embedded: (android
     }
 
     ToolScaffold(
-        title = if (chinaOnly) "Çin'e özel uygulamalar" else "Gereksiz uygulamalar",
+        title = "Gereksiz uygulamalar",
         subtitle = "Kapattıklarınızı istediğiniz zaman geri açabilirsiniz",
         onBack = nav::back,
     ) {
         item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
-        embedded?.invoke(this)
         item {
             WarningCard(
                 "Geri alınabilir, ama dikkatli olun",
@@ -131,8 +135,9 @@ fun DebloatScreen(nav: Navigator, chinaOnly: Boolean = false, embedded: (android
                         FilterChip(selected = r in risks, onClick = { risks = if (r in risks) risks - r else risks + r }, label = { Text(r.label) })
                     }
                 }
-                if (!chinaOnly) {
-                    FilterChip(selected = includeUnknown, onClick = { includeUnknown = !includeUnknown }, label = { Text("Listede olmayan diğer Honor uygulamaları") })
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = chinaOnly, onClick = { chinaOnly = !chinaOnly }, label = { Text("Çin'e özel") })
+                    FilterChip(selected = includeUnknown, onClick = { includeUnknown = !includeUnknown }, label = { Text("Listede olmayan Honor uygulamaları") })
                 }
             }
         }
@@ -141,7 +146,23 @@ fun DebloatScreen(nav: Navigator, chinaOnly: Boolean = false, embedded: (android
             item { LoadingBlock() }
             return@ToolScaffold
         }
+        if (chinaOnly) {
+            item {
+                SegmentCard {
+                    Text(
+                        if (device.isChinaRom) "Bu telefon Çin sürümü yazılım kullanıyor; yalnızca Çin'e özel uygulamalar gösteriliyor."
+                        else "Yalnızca Çin'e özel uygulamalar gösteriliyor.",
+                    )
+                    Text(
+                        "Çin sürümü telefonlarda 4.5G aramalar, 5G ve hızlı konum bulma için ağ ayarlarını da düzenlemeniz gerekebilir.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { nav.go(Screen.NETWORK) }) { Text("Ağ ve konum ayarları") }
+                }
+            }
+        }
         val shown = all.filter { it.entry.risk in risks }
+            .filter { !chinaOnly || it.entry.china }
             .filter { query.isBlank() || it.entry.name.contains(query, true) || it.entry.packageName.contains(query, true) }
         val safeEnabled = all.filter { it.entry.risk == Risk.SAFE && it.state == Packages.State.ENABLED && !it.protected }
         if (safeEnabled.isNotEmpty()) {

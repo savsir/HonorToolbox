@@ -13,37 +13,32 @@ Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): n
 - Name, save, export and share themes as `.htbtheme` files (JSON)
 - System accent colour as a runtime overlay (`cmd overlay fabricate`, Android 12+)
 
-**Performance and display**
-- Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
-- Refresh rate lock (60 / 90 / 120 Hz) that reads every key back and reports the rate the display
-  really runs at
+**System**
+- Performance and display on one screen: performance mode (`system/SmartModeStatus`) with a Quick
+  Settings tile, and a refresh rate lock (60 / 90 / 120 Hz) that reads every key back and reports
+  the rate the display really runs at
+- Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
+- Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
+- System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
+  `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`
 
-**Hidden MagicOS keys**
-- Ads and recommendation switches
+**Privacy and apps**
+- Privacy and ads on one screen: ads and recommendation switches, telemetry and log upload
+  services, one button for every recommended "off", and a shortcut to the personalised ads (OAID)
+  switch: `com.hihonor.id/.oaid.ui.IntelligentRecommendActivity` (verified on MagicOS 10)
+- Debloat: Honor packages in safe / medium / risky tiers; critical packages, the launcher and
+  keyboard are locked. Packages are disabled or removed for user 0 only, so everything can be
+  restored. A "China-only" filter (on by default on China ROMs) narrows the list to China-only apps
+
+**Advanced**
 - Setting hunter: snapshot the settings tables, change a setting in the system UI, see which key
   changed
 - Key database: bundled, community (downloaded from `database/keys-community.json`) and your own
 - Compatibility scan: only what exists on this model and MagicOS version is shown
 
-**Debloat and privacy**
-- Honor packages in safe / medium / risky tiers; critical packages, the launcher and keyboard are
-  locked. Packages are disabled or removed for user 0 only, so everything can be restored
-- Telemetry and log upload services
-- System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
-  `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`
-- Shortcut to the personalised ads (OAID) switch:
-  `com.hihonor.id/.oaid.ui.IntelligentRecommendActivity` (verified on MagicOS 10)
-
-**China ROM**
-- China-only apps cleanup
-- VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
-
-**Calls**
-- Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
-
 **Infrastructure**
-- Shizuku setup and after-reboot assistant with MagicOS-specific steps
-- In-app update from GitHub releases; the APK is installed only if its SHA-256 matches
+- Shizuku setup and after-reboot assistant with MagicOS-specific steps (home screen menu)
+- In-app update (home screen menu) from GitHub releases; the APK is installed only if its SHA-256 matches
 
 ## Confidence of keys
 
