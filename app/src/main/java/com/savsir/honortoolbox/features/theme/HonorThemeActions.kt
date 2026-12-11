@@ -96,8 +96,8 @@ fun ThemeManagerReadyDialog(
             }
             kind == HntKind.COLORS -> {
                 append("1. Tema Yöneticisi'ni açın.\n")
-                append("2. Karma → Uygulama stili bölümünden \"${kind.title}\" temasını uygulayın.\n\n")
-                append("Tam tema olarak uygulanırsa ikonlar varsayılana dönebilir. Duvar kağıdını sonradan değiştirirseniz temayı yeniden oluşturun.")
+                append("2. Ben → Temalar bölümünden \"${kind.title}\" temasını seçin.\n")
+                append("3. Uygula'ya dokunun — mevcut ikonlarınız ve kilit ekranı saat stiliniz korunur.")
             }
             else -> {
                 append("1. Tema Yöneticisi'ni açın.\n")
@@ -363,7 +363,7 @@ private fun HonorPackSheet(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("İkonlarımı da bu temaya ekle", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${iconStyle.shape.label} · ${iconStyle.paletteSummary} · Tam temada ikonlar sıfırlanmaz",
+                                "${iconStyle.shape.label} · ${iconStyle.paletteSummary} · Kapalıyken mevcut ikonlarınız korunur",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

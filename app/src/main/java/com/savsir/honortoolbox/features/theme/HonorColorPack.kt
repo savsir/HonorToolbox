@@ -38,11 +38,17 @@ import java.util.zip.ZipOutputStream
  * - `wallpaper/` with the user's current wallpaper as [WALLPAPER_FILES]. Applied as a whole theme,
  *   MagicOS reads the home wallpaper from the theme (the dark-mode one on every switch to dark),
  *   so without it the wallpaper falls back to the stock one and can't be kept.
+ * - `lockscreen/clock/keyguard_clock_style.json` bundled from `assets/keyguard_clock_style.json`.
+ * - `icons` and `com.hihonor.android.launcher` when an icon bundle is supplied, or an empty
+ *   `icons/` directory entry plus `<icon-show>false</icon-show>` when none is set so Theme
+ *   Manager accepts the package without touching the user's current icons.
  */
 object HonorColorPack {
 
     const val TITLE = "HonorToolbox Renkler"
     const val FILE_NAME = "HonorToolbox_Colors.hnt"
+    internal const val CLOCK_STYLE_ASSET = "keyguard_clock_style.json"
+    internal const val CLOCK_STYLE_ZIP_PATH = "lockscreen/clock/keyguard_clock_style.json"
 
     /** Where MagicOS looks for the home wallpaper of the applied theme: light mode, then dark mode. */
     private val WALLPAPER_FILES = listOf("wallpaper/home_wallpaper_0.jpg", "wallpaper/home_dark_wallpaper_0.jpg")
@@ -354,13 +360,22 @@ object HonorColorPack {
                 zip.putDirectory("wallpaper/")
                 WALLPAPER_FILES.forEach { zip.putEntry(it, wallpaper) }
             }
+            zip.putDirectory("lockscreen/")
+            zip.putDirectory("lockscreen/clock/")
+            zip.putEntry(
+                CLOCK_STYLE_ZIP_PATH,
+                context.assets.open(CLOCK_STYLE_ASSET).use { it.readBytes() },
+            )
             if (iconBundle != null) {
                 zip.putStoredEntry("icons", iconBundle.iconsZip)
                 zip.putStoredEntry(IconPack.LAUNCHER, iconBundle.launcherZip)
             } else {
-                // Theme Manager skips a full theme without an `icons` entry ("zip file dir error");
-                // an empty one gets it listed.
-                zip.putStoredEntry("icons", emptyZip())
+                // Theme Manager skips a full theme without an `icons` entry ("zip file dir error"),
+                // while a file entry overwrites the user's icons with an empty zip (square icons).
+                // A directory entry satisfies `ZipFile.getEntry("icons") != null`, uploads no file in
+                // `PluginApplyManager.scanFiles`, and lets `ThemeFileManager.restoreResources` keep
+                // the user's current icons untouched.
+                zip.putDirectory("icons/")
             }
             for (module in (modules.keys + SETTINGS_ICON_COLORS.keys + EXTRA_COLORS.keys + icons.keys).toSortedSet()) {
                 if (iconBundle != null && module == IconPack.LAUNCHER) continue
@@ -370,8 +385,6 @@ object HonorColorPack {
         }
         file
     }
-
-    private fun emptyZip(): ByteArray = ByteArrayOutputStream().also { ZipOutputStream(it).close() }.toByteArray()
 
     /** [BLANK_TAB_ANIMS] as a transparent 1×1 PNG each, at the stock path with `.xml` → `.png`. */
     private fun blankTabAnims(): Map<String, List<Pair<String, ByteArray>>> {
@@ -494,10 +507,11 @@ object HonorColorPack {
         return parts.indices.map { i -> parts.take(i + 1).joinToString("/") + "/" }
     }
 
-    private fun description(theme: ThemeSpec, groups: Set<Group>, withIcons: Boolean): String {
+    internal fun description(theme: ThemeSpec, groups: Set<Group>, withIcons: Boolean): String {
         val version = System.currentTimeMillis() / 1000
         val brief = groups.sortedBy { it.ordinal }.joinToString(", ") { it.label } +
             if (withIcons) " · İkonlar" else ""
+        val iconShow = if (withIcons) "" else "\n<icon-show>false</icon-show>"
         return """<?xml version="1.0" encoding="UTF-8"?><HnTheme>
 <title>$TITLE</title>
 <title-cn>$TITLE</title-cn>
@@ -505,7 +519,7 @@ object HonorColorPack {
 <designer>${xmlEscape(theme.author.ifBlank { "HonorToolbox" })}</designer>
 <screen>FHD</screen>
 <version>$version</version>
-<briefInfo>${xmlEscape(theme.name)} · ${xmlEscape(brief)}</briefInfo>
+<briefInfo>${xmlEscape(theme.name)} · ${xmlEscape(brief)}</briefInfo>$iconShow
 </HnTheme>
 """
     }
