@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -49,15 +50,98 @@ enum class PreviewKind(val label: String) { SETTINGS("Ayarlar"), CONTROL_CENTER(
 private class Palette(private val theme: ThemeSpec, private val variant: Variant) {
     private fun c(role: ThemeRole) = Color(theme.color(role, variant).toInt())
     val accent = c(ThemeRole.ACCENT)
+    val switchTrack = Color(HonorColorPack.Group.CONTROLS.color(theme, variant).toInt())
     val card = c(ThemeRole.CARD)
     val page = c(ThemeRole.PAGE)
     val bar = c(ThemeRole.BAR)
     val floating = c(ThemeRole.FLOATING)
-    val tile = c(ThemeRole.CONTROL_CENTER)
-    val icon = c(ThemeRole.SETTINGS_ICON)
+    private val tileColor = HonorColorPack.Group.QUICK_SETTINGS.color(theme, variant)
+    val tile = Color(tileColor.toInt())
+    val onTile = Color(HonorColorPack.qsContentColor(tileColor).toInt())
+    private val iconColor = HonorColorPack.Group.SETTINGS_ICONS.color(theme, variant)
+    val icon = Color(iconColor.toInt())
+    val onIcon = Color(HonorColorPack.qsContentColor(iconColor).toInt())
     val onPage = contentColorOn(page)
     val onCard = contentColorOn(card)
     val onBar = contentColorOn(bar)
+}
+
+/** Side-by-side compact light & dark preview for the colour hub tab. */
+@Composable
+fun CompactThemePreview(theme: ThemeSpec, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Variant.entries.forEach { variant ->
+            CompactVariantCard(
+                theme = theme,
+                variant = variant,
+                label = if (variant == Variant.LIGHT) "Açık" else "Koyu",
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactVariantCard(
+    theme: ThemeSpec,
+    variant: Variant,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    val page = Color(theme.color(ThemeRole.PAGE, variant).toInt())
+    val card = Color(theme.color(ThemeRole.CARD, variant).toInt())
+    val switchTrack = Color(HonorColorPack.Group.CONTROLS.color(theme, variant).toInt())
+    val qsColor = HonorColorPack.Group.QUICK_SETTINGS.color(theme, variant)
+    val tile = Color(qsColor.toInt())
+    val onTile = Color(HonorColorPack.qsContentColor(qsColor).toInt())
+    val iconColor = HonorColorPack.Group.SETTINGS_ICONS.color(theme, variant)
+    val iconPlate = Color(iconColor.toInt())
+    val onIconPlate = Color(HonorColorPack.qsContentColor(iconColor).toInt())
+    val onPage = contentColorOn(page)
+    val onCard = contentColorOn(card)
+
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(page)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, color = onPage, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Row(
+                Modifier
+                    .background(tile, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(Icons.Rounded.Wifi, contentDescription = null, tint = onTile, modifier = Modifier.size(12.dp))
+                Text("Wi-Fi", color = onTile, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(card, RoundedCornerShape(12.dp))
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.size(22.dp).background(iconPlate, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = onIconPlate, modifier = Modifier.size(13.dp))
+            }
+            Text("Ayarlar", color = onCard, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.width(26.dp).height(14.dp).background(switchTrack, CircleShape), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.padding(2.dp).size(10.dp).background(Color.White, CircleShape))
+            }
+        }
+    }
 }
 
 /** A phone-shaped mock of the chosen screen, painted with the theme's colours. */
@@ -132,13 +216,13 @@ private fun MockCard(p: Palette, rows: List<Pair<ImageVector, String>>, toggle: 
         rows.forEachIndexed { i, (icon, label) ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(24.dp).background(p.icon, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, tint = contentColorOn(p.icon), modifier = Modifier.size(14.dp))
+                    Icon(icon, null, tint = p.onIcon, modifier = Modifier.size(14.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(label, color = p.onCard, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 if (toggle && i == 0) {
-                    Box(Modifier.width(30.dp).height(16.dp).background(p.accent, CircleShape), contentAlignment = Alignment.CenterEnd) {
-                        Box(Modifier.padding(2.dp).size(12.dp).background(contentColorOn(p.accent), CircleShape))
+                    Box(Modifier.width(30.dp).height(16.dp).background(p.switchTrack, CircleShape), contentAlignment = Alignment.CenterEnd) {
+                        Box(Modifier.padding(2.dp).size(12.dp).background(Color.White, CircleShape))
                     }
                 } else {
                     Text("›", color = p.onCard.copy(alpha = 0.5f), fontSize = 14.sp)
@@ -165,7 +249,7 @@ private fun ControlCenterMock(p: Palette) {
                 Box(
                     Modifier.weight(1f).aspectRatio(1f).background(if (on) p.tile else p.card, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(icon, null, tint = contentColorOn(if (on) p.tile else p.card), modifier = Modifier.size(18.dp)) }
+                ) { Icon(icon, null, tint = if (on) p.onTile else p.onCard, modifier = Modifier.size(18.dp)) }
             }
         }
         MockSlider(p, Icons.Rounded.LightMode, 0.7f)
@@ -176,7 +260,7 @@ private fun ControlCenterMock(p: Palette) {
 @Composable
 private fun BigTile(p: Palette, icon: ImageVector, label: String, on: Boolean, modifier: Modifier) {
     val bg = if (on) p.tile else p.card
-    val fg = contentColorOn(bg)
+    val fg = if (on) p.onTile else p.onCard
     Row(
         modifier.height(52.dp).background(bg, RoundedCornerShape(18.dp)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

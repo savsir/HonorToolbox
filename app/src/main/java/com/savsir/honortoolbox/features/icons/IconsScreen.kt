@@ -1,6 +1,6 @@
 package com.savsir.honortoolbox.features.icons
 
-import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -33,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,23 +54,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.savsir.honortoolbox.core.ShizukuManager
-import com.savsir.honortoolbox.features.theme.ColorPicker
+import com.savsir.honortoolbox.features.theme.ActiveColor
+import com.savsir.honortoolbox.features.theme.ColorSelector
 import com.savsir.honortoolbox.features.theme.HntKind
 import com.savsir.honortoolbox.features.theme.MonetTheme
+import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
 import com.savsir.honortoolbox.features.theme.ThemeManagerReadyDialog
-import com.savsir.honortoolbox.features.theme.WallpaperColorChooser
-import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ExpandableSection
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.TechDetails
-import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentShape
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,42 +76,64 @@ import kotlinx.coroutines.withContext
 /** Number of installed apps shown in the live preview. */
 private const val PREVIEW_COUNT = 12
 
-/**
- * Pixel-style themed icons for MagicOS: every app's icon redrawn as one glyph on a chosen shape
- * and colours, packed as an icon theme and handed to Honor's Theme Manager.
- */
-@Composable
-fun IconsScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val status by ShizukuManager.status.collectAsStateWithLifecycle()
-    var style by remember { mutableStateOf(IconStyle.load(context)) }
-    var lastMonetSeed by remember { mutableStateOf(style.monetSeed ?: 0xFF4285F4.toInt()) }
-    var editingForeground by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var done by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    var showAllPreview by remember { mutableStateOf(false) }
-    val hasThemeManager = remember { ThemeManagerFiles.isInstalled(context) }
+@Stable
+class IconsTabState internal constructor(
+    val context: Context,
+    private val scope: CoroutineScope,
+    initialSeed: Int,
+    val allApps: List<IconPack.App>,
+    val hasThemeManager: Boolean,
+) {
+    var style by mutableStateOf(IconStyle.load(context))
+    var lastMonetSeed by mutableStateOf(style.monetSeed ?: initialSeed)
+    var editingForeground by mutableStateOf(false)
+    var progress by mutableStateOf<Pair<Int, Int>?>(null)
+    var done by mutableStateOf(false)
+    var failure by mutableStateOf<String?>(null)
+    var showAllPreview by mutableStateOf(false)
+    var preview by mutableStateOf<List<ImageBitmap>>(emptyList())
 
     fun update(s: IconStyle) {
         style = s
         s.save(context)
     }
 
-    // Live preview of a few installed apps, re-rendered whenever the style changes.
+    fun buildIconTheme(shared: ActiveColor) {
+        progress = 0 to 0
+        scope.launch {
+            try {
+                val file = IconPack.build(context, style, shared = shared) { d, t -> progress = d to t }
+                val r = ThemeManagerFiles.install(file)
+                if (r.isSuccess) done = true else failure = r.output.ifBlank { "Dosya kopyalanamadı" }
+            } catch (e: Exception) {
+                failure = e.message ?: e.javaClass.simpleName
+            } finally {
+                progress = null
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberIconsTabState(activeColor: ActiveColor): IconsTabState {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val allApps = remember { IconPack.apps(context) }
     val previewApps = remember(allApps) { allApps.take(PREVIEW_COUNT) }
-    var preview by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
-    LaunchedEffect(style) {
-        preview = withContext(Dispatchers.Default) {
-            val (bg, fg) = style.colors(context)
+    val hasThemeManager = remember { ThemeManagerFiles.isInstalled(context) }
+    val state = remember(context, scope) {
+        IconsTabState(context, scope, activeColor.effectiveSeed(), allApps, hasThemeManager)
+    }
+
+    LaunchedEffect(state.style, activeColor) {
+        state.preview = withContext(Dispatchers.Default) {
+            val (bg, fg) = state.style.colors(context, activeColor)
             previewApps.mapNotNull { app ->
                 IconRenderer.loadIcon(context, app.info)?.let {
                     runCatching {
                         IconRenderer.render(
                             it,
-                            style,
+                            state.style,
                             bg,
                             fg,
                             size = 144,
@@ -122,202 +145,238 @@ fun IconsScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
             }
         }
     }
+    return state
+}
 
-    ToolScaffold(
-        needsShizuku = true,
-        header = tabs,
-        title = "Tema ve renkler",
-        subtitle = "Tüm uygulama ikonlarını tek renkle temalandırın",
-        onBack = nav::back,
-    ) {
-        if (!hasThemeManager) {
-            item { WarningCard("Tema yöneticisi bulunamadı", "Bu özellik Honor'un tema uygulamasını gerektirir.") }
+/**
+ * Pixel-style themed icons tab for MagicOS: every app's icon redrawn as one glyph on a chosen
+ * shape and colours, packed as an icon theme for Honor's Theme Manager.
+ */
+fun LazyListScope.iconsTabContent(
+    state: IconsTabState,
+    sharedColor: ActiveColor,
+    shizukuReady: Boolean,
+) {
+    val style = state.style
+    if (!state.hasThemeManager) {
+        item(key = "icons-no-tm") {
+            WarningCard("Tema yöneticisi bulunamadı", "Bu özellik Honor'un tema uygulamasını gerektirir.")
         }
-        item {
-            InfoText(
-                "Pixel'deki temalı ikonlar gibi: her uygulamanın ikonu seçtiğiniz şeklin üzerine tek renkle çizilir. " +
-                    "Hazır olan tema Tema yöneticisine eklenir, oradan uygularsınız."
-            )
-        }
+    }
+    item(key = "icons-info") {
+        InfoText("Uygulama ikonlarını seçtiğiniz şekil ve renkte yeniden çizer; yalnızca ikonları değiştiren bir tema ekler.")
+    }
 
-        item {
-            val previewShape = segmentShape(0, 3)
-            SegmentCard(
-                modifier = Modifier.clip(previewShape).clickable { showAllPreview = true },
-                shape = previewShape,
+    item(key = "icons-preview") {
+        val previewShape = segmentShape(0, 3)
+        SegmentCard(
+            modifier = Modifier.clip(previewShape).clickable { state.showAllPreview = true },
+            shape = previewShape,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Önizleme", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "Tümünü gör (${allApps.size}) ›",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                val rows = preview.chunked(6)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    rows.forEach { row ->
-                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            row.forEach { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) }
-                            repeat(6 - row.size) { Box(Modifier.size(48.dp)) }
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            SegmentCard(shape = segmentShape(1, 3)) {
-                Text("Şekil: ${style.shape.label}", style = MaterialTheme.typography.titleSmall)
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(IconShape.entries, key = { it.name }) { shape ->
-                        val selected = shape == style.shape
-                        val outline = shape.polygon.toShape()
-                        Box(
-                            Modifier
-                                .size(48.dp)
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                                    outline,
-                                )
-                                .then(
-                                    if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, outline)
-                                    else Modifier
-                                )
-                                .clip(outline)
-                                .clickable { update(style.copy(shape = shape)) }
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            SegmentCard(shape = segmentShape(2, 3)) {
-                Text("Renkler", style = MaterialTheme.typography.titleSmall)
-                ConnectedChoiceRow(IconPalette.entries, style.palette, { update(style.copy(palette = it)) }) { it.label }
-                if (style.palette == IconPalette.CUSTOM) {
-                    ConnectedChoiceRow(listOf(false, true), editingForeground, { editingForeground = it }) {
-                        if (it) "Simge" else "Arka plan"
-                    }
-                    ColorPicker(
-                        argb = if (editingForeground) style.customForeground else style.customBackground,
-                        onChange = {
-                            update(if (editingForeground) style.copy(customForeground = it) else style.copy(customBackground = it))
-                        },
-                    )
-                } else {
-                    ConnectedChoiceRow(
-                        listOf(false, true),
-                        style.monetSeed != null,
-                        { useMonet ->
-                            update(style.copy(monetSeed = if (useMonet) lastMonetSeed else null))
-                        },
-                    ) { if (it) "Başka bir renk" else "Telefonun rengi" }
-                    val activeSeed = style.monetSeed
-                    if (activeSeed != null) {
-                        WallpaperColorChooser(
-                            selectedSeed = activeSeed,
-                            onPick = { seed ->
-                                lastMonetSeed = seed
-                                update(style.copy(monetSeed = seed))
-                            },
-                        )
-                        Text("Renk tonu", style = MaterialTheme.typography.titleSmall)
-                        ConnectedChoiceRow(
-                            MonetTheme.Style.entries,
-                            style.monetStyle,
-                            { update(style.copy(monetStyle = it)) },
-                        ) { it.label }
-                        ColorPicker(
-                            argb = activeSeed.toLong() and 0xFFFFFFFFL,
-                            onChange = { argb ->
-                                val s = argb.toInt()
-                                lastMonetSeed = s
-                                update(style.copy(monetSeed = s))
-                            },
-                        )
-                    } else {
-                        InfoText(
-                            "Renkler telefonun şu anki renginden alınır; \"Başka bir renk\" ile duvar kağıdından veya renk seçiciden " +
-                                "farklı bir renk seçebilirsiniz. İkonlar açık ve koyu temada aynı görünür."
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Button(
-                enabled = status.isReady && hasThemeManager && progress == null,
-                onClick = {
-                    progress = 0 to 0
-                    scope.launch {
-                        try {
-                            val file = IconPack.build(context, style) { d, t -> progress = d to t }
-                            val r = ThemeManagerFiles.install(file)
-                            if (r.isSuccess) done = true else failure = r.output.ifBlank { "Dosya kopyalanamadı" }
-                        } catch (e: Exception) {
-                            failure = e.message ?: e.javaClass.simpleName
-                        } finally {
-                            progress = null
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            ) { Text("İkon temasını oluştur") }
-        }
-
-        item {
-            ExpandableSection("İnce ayarlar", modifier = Modifier.padding(top = 12.dp), shape = segmentShape(0, 2)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Uygulamanın kendi tek renkli ikonu", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Varsa uygulamanın tasarladığı temalı ikonu kullan (Android 13+). Kapalıyken hepsi otomatik çıkarılır.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    ToolSwitch(style.useAppMonochrome) { update(style.copy(useAppMonochrome = it)) }
-                }
+                Text("Önizleme", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Otomatik simge boyutu: %${(style.glyphScale * 100).toInt()}",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Slider(
-                    value = style.glyphScale,
-                    onValueChange = { style = style.copy(glyphScale = it) },
-                    onValueChangeFinished = { style.save(context) },
-                    valueRange = IconStyle.MIN_GLYPH_SCALE..IconStyle.MAX_GLYPH_SCALE,
+                    "Tümünü gör (${state.allApps.size}) ›",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
-        }
-
-        item {
-            TechDetails(shape = segmentShape(1, 2)) {
-                InfoText(
-                    "Telefondaki her uygulama için 192 px PNG çizilir ve \"${IconPack.TITLE}\" adlı bir .hnt ikon temasına " +
-                        "paketlenir (description.xml, preview/ ve uygulama PNG'leri, transparent_config.xml ve ikon şeklindeki icon_path.svg'yi taşıyan \"icons\" zip'i; " +
-                        "bunlar klasörleri buzlu camda tutar ve ikon arkasındaki camı ikonun şekline uydurur). Dosya Shizuku ile şu klasöre kopyalanır:"
-                )
-                Text(ThemeManagerFiles.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
-                InfoText(
-                    "Sonradan yüklenen uygulamalar temada olmadığından kendi ikonlarıyla görünür; " +
-                        "yeni uygulama yükledikten sonra temayı yeniden oluşturun."
-                )
+            val rows = state.preview.chunked(6)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) }
+                        repeat(6 - row.size) { Box(Modifier.size(48.dp)) }
+                    }
+                }
             }
         }
     }
 
-    progress?.let { (d, t) ->
+    item(key = "icons-shape") {
+        SegmentCard(shape = segmentShape(1, 3)) {
+            Text("Şekil: ${style.shape.label}", style = MaterialTheme.typography.titleSmall)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(IconShape.entries, key = { it.name }) { shape ->
+                    val selected = shape == style.shape
+                    val outline = shape.polygon.toShape()
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                                outline,
+                            )
+                            .then(
+                                if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, outline)
+                                else Modifier
+                            )
+                            .clip(outline)
+                            .clickable { state.update(style.copy(shape = shape)) }
+                    )
+                }
+            }
+        }
+    }
+
+    item(key = "icons-colors") {
+        SegmentCard(shape = segmentShape(2, 3)) {
+            Text("Renkler", style = MaterialTheme.typography.titleSmall)
+            ConnectedChoiceRow(IconPalette.entries, style.palette, { state.update(style.copy(palette = it)) }) { it.label }
+            if (style.palette != IconPalette.CUSTOM) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Canlı renkler", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Daha belirgin ve renkli ikon zemini",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    ToolSwitch(style.vivid) { state.update(style.copy(vivid = it)) }
+                }
+            }
+            if (style.palette == IconPalette.CUSTOM) {
+                ConnectedChoiceRow(listOf(false, true), state.editingForeground, { state.editingForeground = it }) {
+                    if (it) "Simge" else "Arka plan"
+                }
+                ColorSelector(
+                    argb = if (state.editingForeground) style.customForeground else style.customBackground,
+                    onChange = {
+                        state.update(
+                            if (state.editingForeground) style.copy(customForeground = it)
+                            else style.copy(customBackground = it)
+                        )
+                    },
+                    showWallpaper = false,
+                    showAlpha = false,
+                )
+            } else {
+                ConnectedChoiceRow(
+                    listOf(false, true),
+                    style.monetSeed != null,
+                    { useCustomSeed ->
+                        val fallbackSeed = if (sharedColor.hasUserSelection) sharedColor.effectiveSeed() else state.lastMonetSeed
+                        state.update(style.copy(monetSeed = if (useCustomSeed) fallbackSeed else null))
+                    },
+                ) { if (it) "Farklı renk" else "Ana renk" }
+                val activeSeed = style.monetSeed
+                if (activeSeed != null) {
+                    ColorSelector(
+                        argb = activeSeed.toLong() and 0xFFFFFFFFL,
+                        onChange = { argb ->
+                            val s = argb.toInt()
+                            state.lastMonetSeed = s
+                            state.update(style.copy(monetSeed = s))
+                        },
+                        showWallpaper = true,
+                        selectedSeed = activeSeed,
+                        style = style.monetStyle,
+                        onPickWallpaperSeed = { seed ->
+                            state.lastMonetSeed = seed
+                            state.update(style.copy(monetSeed = seed))
+                        },
+                        showAlpha = false,
+                    )
+                    Text("Renk tonu", style = MaterialTheme.typography.titleSmall)
+                    ConnectedChoiceRow(
+                        MonetTheme.Style.entries,
+                        style.monetStyle,
+                        { state.update(style.copy(monetStyle = it)) },
+                    ) { it.label }
+                } else {
+                    val (bg, fg) = remember(style, sharedColor) { style.colors(state.context, sharedColor) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                            Box(
+                                Modifier
+                                    .size(22.dp)
+                                    .background(Color(bg), CircleShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                            )
+                            Box(
+                                Modifier
+                                    .size(22.dp)
+                                    .background(Color(fg), CircleShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                            )
+                        }
+                        Text(
+                            if (sharedColor.hasUserSelection) "Renkler sekmesindeki seçili renk kullanılıyor."
+                            else "Telefonun şu anki sistem rengi kullanılıyor.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    item(key = "icons-build") {
+        Button(
+            enabled = shizukuReady && state.hasThemeManager && state.progress == null,
+            onClick = { state.buildIconTheme(sharedColor) },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) { Text("İkon temasını oluştur") }
+    }
+
+    item(key = "icons-tuning") {
+        ExpandableSection("İnce ayarlar", modifier = Modifier.padding(top = 12.dp), shape = segmentShape(0, 2)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Uygulamanın kendi tek renkli ikonu", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Varsa uygulamanın tasarladığı temalı ikonu kullan (Android 13+). Kapalıyken hepsi otomatik çıkarılır.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                ToolSwitch(style.useAppMonochrome) { state.update(style.copy(useAppMonochrome = it)) }
+            }
+            Text(
+                "Otomatik simge boyutu: %${(style.glyphScale * 100).toInt()}",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Slider(
+                value = style.glyphScale,
+                onValueChange = { state.style = style.copy(glyphScale = it) },
+                onValueChangeFinished = { state.style.save(state.context) },
+                valueRange = IconStyle.MIN_GLYPH_SCALE..IconStyle.MAX_GLYPH_SCALE,
+            )
+        }
+    }
+
+    item(key = "icons-tech") {
+        TechDetails(shape = segmentShape(1, 2)) {
+            InfoText(
+                "Telefondaki her uygulama için 192 px PNG çizilir ve \"${IconPack.TITLE}\" adlı bir .hnt ikon temasına " +
+                    "paketlenir (transparent_config.xml ve ikon şeklindeki icon_path.svg ile klasörler buzlu camda kalır). " +
+                    "Dosya Shizuku ile şu klasöre kopyalanır:"
+            )
+            Text(ThemeManagerFiles.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
+            InfoText("Sonradan yeni uygulama yüklerseniz temayı yeniden oluşturun.")
+        }
+    }
+}
+
+@Composable
+fun IconsTabDialogs(state: IconsTabState, sharedColor: ActiveColor) {
+    state.progress?.let { (d, t) ->
         AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
@@ -333,20 +392,21 @@ fun IconsScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
             },
         )
     }
-    if (done) ThemeManagerReadyDialog(HntKind.ICONS) { done = false }
-    failure?.let {
+    if (state.done) ThemeManagerReadyDialog(HntKind.ICONS) { state.done = false }
+    state.failure?.let {
         AlertDialog(
-            onDismissRequest = { failure = null },
+            onDismissRequest = { state.failure = null },
             title = { Text("İkon teması oluşturulamadı") },
             text = { Text(it) },
-            confirmButton = { TextButton(onClick = { failure = null }) { Text("Tamam") } },
+            confirmButton = { TextButton(onClick = { state.failure = null }) { Text("Tamam") } },
         )
     }
-    if (showAllPreview) {
+    if (state.showAllPreview) {
         AllIconsPreviewDialog(
-            apps = allApps,
-            style = style,
-            onDismiss = { showAllPreview = false },
+            apps = state.allApps,
+            style = state.style,
+            sharedColor = sharedColor,
+            onDismiss = { state.showAllPreview = false },
         )
     }
 }
@@ -355,13 +415,14 @@ fun IconsScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
 private fun AllIconsPreviewDialog(
     apps: List<IconPack.App>,
     style: IconStyle,
+    sharedColor: ActiveColor,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    val (bg, fg) = remember(style) { style.colors(context) }
+    val (bg, fg) = remember(style, sharedColor) { style.colors(context, sharedColor) }
     val shapeOutline = style.shape.polygon.toShape()
-    val cache = remember(style) { mutableStateMapOf<String, ImageBitmap>() }
+    val cache = remember(style, sharedColor) { mutableStateMapOf<String, ImageBitmap>() }
 
     val trimmed = query.trim()
     val filtered = remember(apps, trimmed) {
@@ -429,7 +490,7 @@ private fun AllIconsPreviewDialog(
                         val key = "${app.packageName}/${app.className}"
                         val bmp = cache[key]
                         if (bmp == null) {
-                            LaunchedEffect(key, style) {
+                            LaunchedEffect(key, style, sharedColor) {
                                 val rendered = withContext(Dispatchers.Default) {
                                     IconRenderer.loadIcon(context, app.info)?.let {
                                         runCatching {

@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.ui.Navigator
+import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ExpandableSection
@@ -79,7 +80,9 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
-    val honor = rememberHonorColorsAction()
+    val honor = rememberHonorColorsAction(
+        onOpenIcons = { nav.go(Screen.THEMES, ThemeTab.ICONS.id) },
+    )
 
     var theme by remember { mutableStateOf<ThemeSpec?>(null) }
     var savedName by remember { mutableStateOf(name) }
@@ -175,8 +178,14 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         item { SectionHeader("Renkler (${if (variant == Variant.LIGHT) "açık tema" else "koyu tema"})") }
         item {
             SegmentCard(shape = segmentShape(0, 2)) {
+                Text("Vurgular", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeRole.entries.forEach { r ->
+                    listOf(
+                        ThemeRole.ACCENT,
+                        ThemeRole.CONTROL_CENTER,
+                        ThemeRole.SETTINGS_ICON,
+                        ThemeRole.FLOATING,
+                    ).forEach { r ->
                         FilterChip(
                             selected = r == role,
                             onClick = { role = r },
@@ -187,9 +196,28 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                         )
                     }
                 }
-                ColorPicker(
+                Text("Yüzeyler", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        ThemeRole.CARD,
+                        ThemeRole.PAGE,
+                        ThemeRole.BAR,
+                    ).forEach { r ->
+                        FilterChip(
+                            selected = r == role,
+                            onClick = { role = r },
+                            label = { Text(r.label) },
+                            leadingIcon = {
+                                Box(Modifier.size(16.dp).background(Color(t.color(r, variant).toInt()), CircleShape))
+                            },
+                        )
+                    }
+                }
+                ColorSelector(
                     argb = t.color(role, variant),
                     onChange = { theme = t.with(role, variant, it) },
+                    showWallpaper = false,
+                    showAlpha = MonetTheme.overlaysPossible,
                 )
                 TextButton(onClick = {
                     val other = if (variant == Variant.LIGHT) Variant.DARK else Variant.LIGHT
@@ -203,10 +231,13 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                 ConnectedChoiceRow(
                     MonetTheme.Style.entries, t.style, { theme = t.copy(style = it) },
                 ) { it.label }
-                WallpaperColorChooser(onPick = { seed ->
-                    theme = t.withWallpaperSeed(seed, t.style)
-                    messenger.show("Açık ve koyu temanın tüm renkleri duvar kağıdından alındı")
-                })
+                WallpaperColorChooser(
+                    style = t.style,
+                    onPick = { seed ->
+                        theme = t.withWallpaperSeed(seed, t.style)
+                        messenger.show("Açık ve koyu temanın tüm renkleri duvar kağıdından alındı")
+                    },
+                )
             }
         }
 
@@ -220,7 +251,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                         modifier = Modifier.weight(1f),
                     ) { Text("Telefon geneli") }
                     Button(
-                        onClick = { honor.start(t, showRoles = true) },
+                        onClick = { honor.start(t, showRoles = true, includeSurfacesByDefault = true) },
                         enabled = status.isReady && honor.available && !honor.building,
                         modifier = Modifier.weight(1f),
                     ) { Text("Honor uygulamaları") }
@@ -228,11 +259,10 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                 Text(
                     buildString {
                         if (status.isReady && !MonetTheme.overlaysPossible) {
-                            append("Root olmadan telefon geneline yalnızca Ana renk ve renk tonu (${t.style.label}) uygulanır; ")
-                            append("sistem diğer tonları bu renkten kendisi üretir. ")
+                            append("Root olmadan telefon geneline yalnızca Ana renk ve renk tonu (${t.style.label}) uygulanır. ")
                         }
                         append(
-                            if (honor.available) "Honor uygulamaları (Ayarlar, kontrol merkezi) için Tema yöneticisine bir tema eklenir."
+                            if (honor.available) "Honor uygulamaları (kartlar, arka plan, çubuklar, kayan düğmeler ve vurgular) Tema yöneticisi paketiyle uygulanır."
                             else "Bu telefonda Honor Tema yöneticisi bulunamadı."
                         )
                     },

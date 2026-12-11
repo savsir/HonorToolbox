@@ -71,6 +71,13 @@ object MonetTheme {
     /** The palette style currently set, or null when the system default is used. */
     suspend fun currentStyle(): Style? = Style.of(read().optString(KEY_THEME_STYLE))
 
+    /** The Monet seed currently set in Settings.Secure, or null when using wallpaper/default. */
+    suspend fun currentSeed(): Long? {
+        val json = read()
+        val hex = json.optString(KEY_SYSTEM_PALETTE).ifBlank { json.optString(KEY_ACCENT_COLOR) }
+        return if (hex.isBlank()) null else ThemeSpec.parseHex(hex)
+    }
+
     /** Makes [argb] the seed of the system palette, in [style]. The original setting is kept for [reset]. */
     suspend fun applySeed(context: Context, argb: Long, style: Style): List<OverlayApplier.Step> {
         val hex = "%06X".format(argb and 0xFFFFFF)

@@ -10,6 +10,7 @@ import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.toPath
+import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.MonetTheme
 import com.savsir.honortoolbox.features.theme.WallpaperPalette
 
@@ -92,7 +93,6 @@ enum class IconShape(val label: String, polygon: () -> RoundedPolygon) {
 enum class IconPalette(val label: String) {
     LIGHT("Açık"),
     DARK("Koyu"),
-    VIVID("Canlı"),
     CUSTOM("Özel");
 
     companion object {
@@ -104,6 +104,7 @@ enum class IconPalette(val label: String) {
 data class IconStyle(
     val shape: IconShape = IconShape.SQUIRCLE,
     val palette: IconPalette = IconPalette.LIGHT,
+    val vivid: Boolean = false,
     val customBackground: Long = 0xFFD8E2FF,
     val customForeground: Long = 0xFF2B4BC8,
     /** Use the app's own themed (monochrome) icon when it has one, as Pixel does. */
@@ -114,36 +115,52 @@ data class IconStyle(
     val monetSeed: Int? = null,
     val monetStyle: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
 ) {
+    val paletteSummary: String
+        get() = if (palette != IconPalette.CUSTOM && vivid) "${palette.label} · Canlı" else palette.label
+
     /** Background and foreground colours (ARGB ints) for this style on this phone. */
-    fun colors(context: Context): Pair<Int, Int> {
+    fun colors(context: Context, shared: ActiveColor? = null): Pair<Int, Int> {
         if (palette == IconPalette.CUSTOM) return customBackground.toInt() to customForeground.toInt()
-        monetSeed?.let { seed ->
-            val tones = WallpaperPalette.monetIconTones(seed, monetStyle)
-            return when (palette) {
-                IconPalette.LIGHT -> tones.lightBg to tones.lightFg
-                IconPalette.DARK -> tones.darkBg to tones.darkFg
-                else -> tones.vividBg to tones.vividFg
+        val (effectiveSeed, effectiveStyle) = when {
+            monetSeed != null -> monetSeed to monetStyle
+            shared?.hasUserSelection == true -> shared.effectiveSeed() to shared.style
+            else -> null to monetStyle
+        }
+        effectiveSeed?.let { seed ->
+            val tones = WallpaperPalette.monetIconTones(seed, effectiveStyle)
+            return when {
+                palette == IconPalette.LIGHT && !vivid -> tones.lightBg to tones.lightFg
+                palette == IconPalette.LIGHT && vivid -> tones.lightVividBg to tones.lightVividFg
+                palette == IconPalette.DARK && !vivid -> tones.darkBg to tones.darkFg
+                else -> tones.darkVividBg to tones.darkVividFg
             }
         }
         // The Material You palette the system generated (also from a seed this app set).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             fun c(id: Int) = context.getColor(id)
-            return when (palette) {
-                IconPalette.LIGHT -> c(android.R.color.system_accent1_100) to c(android.R.color.system_accent1_700)
-                IconPalette.DARK -> c(android.R.color.system_neutral2_800) to c(android.R.color.system_accent1_100)
-                else -> c(android.R.color.system_accent1_300) to c(android.R.color.system_accent1_900)
+            return when {
+                palette == IconPalette.LIGHT && !vivid ->
+                    c(android.R.color.system_accent1_100) to c(android.R.color.system_accent1_700)
+                palette == IconPalette.LIGHT && vivid ->
+                    c(android.R.color.system_accent1_300) to c(android.R.color.system_accent1_900)
+                palette == IconPalette.DARK && !vivid ->
+                    c(android.R.color.system_neutral2_800) to c(android.R.color.system_accent1_100)
+                else ->
+                    c(android.R.color.system_accent1_800) to c(android.R.color.system_accent1_100)
             }
         }
-        return when (palette) {
-            IconPalette.LIGHT -> 0xFFDCE1FF.toInt() to 0xFF2B4BC8.toInt()
-            IconPalette.DARK -> 0xFF2E3038.toInt() to 0xFFDCE1FF.toInt()
-            else -> 0xFF9AA8FF.toInt() to 0xFF00105C.toInt()
+        return when {
+            palette == IconPalette.LIGHT && !vivid -> 0xFFDCE1FF.toInt() to 0xFF2B4BC8.toInt()
+            palette == IconPalette.LIGHT && vivid -> 0xFF9AA8FF.toInt() to 0xFF00105C.toInt()
+            palette == IconPalette.DARK && !vivid -> 0xFF2E3038.toInt() to 0xFFDCE1FF.toInt()
+            else -> 0xFF1F3388.toInt() to 0xFFDCE1FF.toInt()
         }
     }
 
     fun save(context: Context) = prefs(context).edit {
         putString("shape", shape.name)
         putString("palette", palette.name)
+        putBoolean("vivid", vivid)
         putLong("bg", customBackground)
         putLong("fg", customForeground)
         putBoolean("mono", useAppMonochrome)
@@ -181,9 +198,14 @@ data class IconStyle(
             }
             val monetStyleId = p.getString("monet_style", null)
             val monetStyle = MonetTheme.Style.entries.firstOrNull { it.id == monetStyleId } ?: MonetTheme.Style.TONAL_SPOT
+            val rawPalette = p.getString("palette", null)
+            val migratedVivid = rawPalette == "VIVID"
+            val palette = if (migratedVivid) IconPalette.LIGHT else IconPalette.of(rawPalette)
+            val vivid = if (migratedVivid) true else p.getBoolean("vivid", d.vivid)
             return IconStyle(
                 shape = IconShape.of(p.getString("shape", null)),
-                palette = IconPalette.of(p.getString("palette", null)),
+                palette = palette,
+                vivid = vivid,
                 customBackground = p.getLong("bg", d.customBackground),
                 customForeground = p.getLong("fg", d.customForeground),
                 useAppMonochrome = p.getBoolean("mono", d.useAppMonochrome),

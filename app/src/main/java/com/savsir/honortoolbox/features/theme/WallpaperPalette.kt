@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -108,10 +111,10 @@ object WallpaperPalette {
         val scheme = schemeFor(seed, dark, style)
         val m = MaterialDynamicColors()
         fun argb(c: DynamicColor): Long = c.getArgb(scheme).toLong() and 0xFFFFFFFF
-        val page = argb(if (dark) m.surface() else m.surfaceContainer())
+        val page = argb(if (dark) m.surface() else m.surfaceContainerHigh())
         return mapOf(
             ThemeRole.ACCENT to argb(m.primary()),
-            ThemeRole.CARD to argb(if (dark) m.surfaceContainerHigh() else m.surfaceContainerLowest()),
+            ThemeRole.CARD to argb(if (dark) m.surfaceContainerHigh() else m.surfaceContainerLow()),
             ThemeRole.PAGE to page,
             ThemeRole.BAR to page,
             ThemeRole.FLOATING to argb(m.primaryContainer()),
@@ -129,10 +132,12 @@ object WallpaperPalette {
     data class MonetIconTones(
         val lightBg: Int,
         val lightFg: Int,
+        val lightVividBg: Int,
+        val lightVividFg: Int,
         val darkBg: Int,
         val darkFg: Int,
-        val vividBg: Int,
-        val vividFg: Int,
+        val darkVividBg: Int,
+        val darkVividFg: Int,
     )
 
     /** Computes Material You icon tones from [seed] using [style]. */
@@ -141,15 +146,18 @@ object WallpaperPalette {
         val a100 = scheme.primaryPalette.tone(90)
         val a300 = scheme.primaryPalette.tone(70)
         val a700 = scheme.primaryPalette.tone(30)
+        val a750 = scheme.primaryPalette.tone(25)
         val a900 = scheme.primaryPalette.tone(10)
         val n800 = scheme.neutralVariantPalette.tone(20)
         return MonetIconTones(
             lightBg = a100,
             lightFg = a700,
+            lightVividBg = a300,
+            lightVividFg = a900,
             darkBg = n800,
             darkFg = a100,
-            vividBg = a300,
-            vividFg = a900,
+            darkVividBg = a750,
+            darkVividFg = a100,
         )
     }
 }
@@ -170,6 +178,7 @@ fun WallpaperColorChooser(
     onPick: (seed: Int) -> Unit,
     modifier: Modifier = Modifier,
     selectedSeed: Int? = null,
+    style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
 ) {
     val context = LocalContext.current
     var seeds by remember { mutableStateOf<List<Int>?>(null) }
@@ -179,37 +188,57 @@ fun WallpaperColorChooser(
     LaunchedEffect(reloadTick) { seeds = WallpaperPalette.seeds(context) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Duvar kağıdından renk al", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "Duvar kağıdınıza uyan renkler, Android'in Material You yöntemiyle hesaplanır. Birine dokunun.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Duvar kağıdından",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = { reloadTick++ },
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "Duvar kağıdı renklerini yenile", modifier = Modifier.size(18.dp))
+            }
+        }
         val list = seeds
         when {
             !WallpaperPalette.isSupported ->
-                Text("Bu Android sürümü duvar kağıdı renklerini paylaşmıyor (Android 8.1 gerekir).")
+                Text("Bu Android sürümü duvar kağıdı renklerini paylaşmıyor (Android 8.1 gerekir).", style = MaterialTheme.typography.bodySmall)
             list == null -> Unit
-            list.isEmpty() -> Text("Duvar kağıdının renkleri okunamadı. Hareketli duvar kağıtlarında bu olabilir.")
+            list.isEmpty() -> Text(
+                "Duvar kağıdının renkleri okunamadı (hareketli duvar kağıtlarında olabilir).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 list.forEachIndexed { i, seed ->
                     SeedSwatch(
                         seed = seed,
                         selected = seed == selected,
+                        style = style,
                         description = "Duvar kağıdı rengi ${i + 1}",
                         onClick = { selected = seed; onPick(seed) },
                     )
                 }
-                TextButton(onClick = { reloadTick++ }) { Text("Yenile") }
             }
         }
     }
 }
 
 @Composable
-private fun SeedSwatch(seed: Int, selected: Boolean, description: String, onClick: () -> Unit) {
-    val light = remember(seed) { WallpaperPalette.roleColors(seed, false) }
-    val dark = remember(seed) { WallpaperPalette.roleColors(seed, true) }
+private fun SeedSwatch(
+    seed: Int,
+    selected: Boolean,
+    style: MonetTheme.Style,
+    description: String,
+    onClick: () -> Unit,
+) {
+    val light = remember(seed, style) { WallpaperPalette.roleColors(seed, false, style) }
+    val dark = remember(seed, style) { WallpaperPalette.roleColors(seed, true, style) }
     val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
     Box(
         Modifier

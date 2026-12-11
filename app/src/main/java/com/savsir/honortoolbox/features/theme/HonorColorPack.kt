@@ -1,11 +1,16 @@
+@file:SuppressLint("RestrictedApi")
+
 package com.savsir.honortoolbox.features.theme
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import com.google.android.material.color.utilities.Hct
+import com.savsir.honortoolbox.features.icons.IconPack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -47,22 +52,27 @@ object HonorColorPack {
         QUICK_SETTINGS("Hızlı ayarlar", "Kontrol merkezinde açık olan kutucuklar ve ikonları", ThemeRole.CONTROL_CENTER),
         CONTROLS("Anahtarlar ve ilerleme çubukları", "Ayarlar ve uygulamalardaki switch, progress, seçim kutuları", ThemeRole.ACCENT),
         TAB_BAR("Alt sekme çubuğu", "Uygulamaların alt çubuğundaki seçili sekme ikonu ve yazısı", ThemeRole.ACCENT),
+        FLOATING("Kayan düğmeler", "Uygulamalardaki + ve kayan eylem düğmeleri", ThemeRole.FLOATING),
+        SETTINGS_ICONS("Ayarlar ikonları", "Ayarlar listesindeki ikonlar: tema renginde zemin, beyaz simge", ThemeRole.SETTINGS_ICON),
         OTHER("Diğer mavi vurgular", "Düğmeler, bağlantılar ve kalan mavi ayrıntılar", ThemeRole.ACCENT),
-        SETTINGS_ICONS("Ayarlar ikonları", "Ayarlar listesindeki ikonlar: tema renginde zemin, beyaz simge", ThemeRole.SETTINGS_ICON);
+        SURFACES("Kartlar, arka plan ve çubuklar", "Honor uygulamalarındaki sayfa arka planı, kartlar ve üst/alt çubuklar", ThemeRole.CARD);
 
         /**
-         * The colour this group gets in [variant]. The control center sits on the blurred
-         * wallpaper in either mode, with white icons and labels on its "on" tiles, so quick
-         * settings take a dark accent in both: the light-mode colour, darkened until white reads
-         * on it.
+         * The colour this group gets in [variant]. MagicOS Control Center mixes day and night
+         * resources on dark frosted glass even in light mode, so both modes share the luminous
+         * Material You dark accent with matching [qsContentColor] icons. Switches, checkboxes
+         * and FABs carry fixed white thumbs/glyphs. Settings icons follow each mode's [SETTINGS_ICON]
+         * colour with matching [qsContentColor] glyphs.
          */
         fun color(theme: ThemeSpec, variant: Variant): Long = when (this) {
-            QUICK_SETTINGS -> darkForWhite(theme.color(role, Variant.LIGHT), 4.5)
-            // Same plate in both modes, as stock: a white glyph sits on it
-            SETTINGS_ICONS -> darkForWhite(theme.color(role, Variant.LIGHT), 3.0)
+            QUICK_SETTINGS -> theme.color(role, Variant.DARK)
+            CONTROLS, FLOATING -> darkForWhite(theme.color(role, variant), 3.2)
             else -> theme.color(role, variant)
         }
     }
+
+    val ACCENT_GROUPS: Set<Group> = Group.entries.filter { it != Group.SURFACES }.toSet()
+    val ALL_GROUPS: Set<Group> = Group.entries.toSet()
 
     /** Modules whose colours all belong to the quick settings / control center. */
     private val QS_MODULES = setOf("com.android.systemui", "com.hihonor.controlcenter", "com.hihonor.desktop.systemui")
@@ -76,12 +86,76 @@ object HonorColorPack {
     )
 
     private const val SYSTEM_UI = "com.android.systemui"
+    private const val SETTINGS = "com.android.settings"
+    private const val HNEXT = "framework-res-hnext"
 
     /** The app's own colour files, as opposed to the MagicUI kit ones under `framework-res-hnext/`. */
     private val MAIN_FILES = setOf("theme.xml", "night/theme.xml")
+    private val HNEXT_FILES = setOf("$HNEXT/theme.xml", "night/$HNEXT/theme.xml")
+    private val SURFACE_SKIP_MODULES = QS_MODULES + setOf("framework-res", "stock", HNEXT, IconPack.LAUNCHER)
 
-    /** Icon and label on an "on" quick settings tile, white as in the template theme. */
-    private val QS_ON_CONTENT = listOf("qs_tile_tint_on", "qs_tile_tint_on_color1", "qs_tile_tint_on_black", "qs_tint_on_textcolor")
+    /**
+     * MagicUI card, page background and bar resource names (verified from MagicOS 11 themes,
+     * `SettingsOversea.apk`, and `framework-res-hnext.apk`). Excluded from [QS_MODULES] so
+     * lock-screen notifications and control-center glass remain untouched.
+     */
+    private val SURFACE_HNEXT_COLORS: Map<String, ThemeRole> = linkedMapOf(
+        "magic_card_bg" to ThemeRole.CARD,
+        "magic_card_bg_2" to ThemeRole.CARD,
+        "magic_listcard_bg" to ThemeRole.CARD,
+        "hwchips_background_color" to ThemeRole.CARD,
+        "magic_color_bg" to ThemeRole.PAGE,
+        "magic_color_bg_cardview" to ThemeRole.PAGE,
+        "magic_appbar_bg" to ThemeRole.BAR,
+        "magic_navigationbar_bg" to ThemeRole.BAR,
+        "navigationbar_magic_light" to ThemeRole.BAR,
+        "magic_subtab_bg" to ThemeRole.BAR,
+        "magic_toolbar_bg" to ThemeRole.BAR,
+    )
+
+    private val SURFACE_DARK_HNEXT_COLORS: Map<String, ThemeRole> = linkedMapOf(
+        "magic_card_bg_dark" to ThemeRole.CARD,
+        "magic_card_bg_2_dark" to ThemeRole.CARD,
+        "magic_listcard_bg_dark" to ThemeRole.CARD,
+        "magic_color_bg_dark" to ThemeRole.PAGE,
+        "magic_color_bg_cardview_dark" to ThemeRole.PAGE,
+        "magic_appbar_bg_dark" to ThemeRole.BAR,
+        "magic_navigationbar_bg_dark" to ThemeRole.BAR,
+        "magic_subtab_bg_dark" to ThemeRole.BAR,
+        "magic_toolbar_bg_dark" to ThemeRole.BAR,
+    )
+
+    /** Settings root & subpage container backgrounds (`settings_without_drawer.xml`, `base_layout.xml`). */
+    private val SETTINGS_PAGE_COLORS = listOf(
+        "searchview_background_color",
+        "status_bar_background_global_color",
+        "status_bar_background_china_color",
+    )
+
+    /** Icon inside an "on" quick settings tile circle, tinted via [qsContentColor]. */
+    private val QS_ON_ICONS = listOf(
+        "qs_tile_tint_on",
+        "qs_tile_tint_on_color1",
+        "qs_tile_tint_on_black",
+    )
+
+    /** Text sitting on dark frosted glass cards (Wi-Fi/BT large tiles, media player): always white. */
+    private val QS_GLASS_TEXT = listOf(
+        "qs_tint_on_textcolor",
+        "qs_large_tile_text_color",
+    )
+
+    /**
+     * Foreground colour (icon and text) on an active Quick Settings tile painted [tileBg].
+     * Dark/saturated tiles get crisp white; light/pastel tiles (such as Material You dark-mode
+     * primary) get a deep same-hue Material You onPrimary tone (HCT tone 12).
+     */
+    fun qsContentColor(tileBg: Long): Long {
+        val c = tileBg or 0xFF000000L
+        if (luminance(c) <= 0.20) return 0xFFFFFFFFL
+        val hct = Hct.fromInt(c.toInt())
+        return Hct.from(hct.hue, hct.chroma.coerceAtMost(48.0), 12.0).toInt().toLong() and 0xFFFFFFFFL
+    }
 
     private enum class Shade { LIGHTER, BASE }
 
@@ -132,6 +206,7 @@ object HonorColorPack {
     )
 
     private val TAB_WORDS = listOf("bottomnavigation", "bottombar", "tab_", "subtab")
+    private val FAB_WORDS = listOf("fab", "floatingbutton")
     private val CONTROL_WORDS = listOf(
         "switch", "progress", "seekbar", "slider", "checkbox", "radio", "loading",
         "accent_magic", "magic_accent", "activated", "magic_control", "magic_primary", "master_color",
@@ -145,6 +220,7 @@ object HonorColorPack {
             module in QS_MODULES && SYSTEM_UI_KEEP.any { it in n } -> null
             module in QS_MODULES || n.startsWith("qs_") || "tile" in n -> Group.QUICK_SETTINGS
             TAB_WORDS.any { it in n } -> Group.TAB_BAR
+            FAB_WORDS.any { it in n } -> Group.FLOATING
             CONTROL_WORDS.any { it in n } -> Group.CONTROLS
             else -> Group.OTHER
         }
@@ -174,10 +250,10 @@ object HonorColorPack {
     }
 
     /**
-     * A mask from `assets/hnt_icons/` as a PNG: grey 0 is the plate, painted [base], grey 255 the
-     * glyph, white; alpha kept.
+     * A mask from `assets/hnt_icons/` as a PNG: grey 0 is the plate painted [base], grey 255 is
+     * the glyph painted [glyph]; alpha kept.
      */
-    private fun paintIcon(context: Context, key: String, base: Long): ByteArray {
+    private fun paintIcon(context: Context, key: String, base: Long, glyph: Long): ByteArray {
         val options = BitmapFactory.Options().apply { inPremultiplied = false }
         val mask = context.assets.open("hnt_icons/$key.png").use { BitmapFactory.decodeStream(it, null, options) }
             ?: error("hnt_icons/$key.png")
@@ -186,14 +262,21 @@ object HonorColorPack {
         val px = IntArray(w * h)
         mask.getPixels(px, 0, w, 0, 0, w, h)
         mask.recycle()
-        val r = (base shr 16 and 0xFF).toInt()
-        val g = (base shr 8 and 0xFF).toInt()
-        val b = (base and 0xFF).toInt()
+        val br = (base shr 16 and 0xFF).toInt()
+        val bg = (base shr 8 and 0xFF).toInt()
+        val bb = (base and 0xFF).toInt()
+        val gr = (glyph shr 16 and 0xFF).toInt()
+        val gg = (glyph shr 8 and 0xFF).toInt()
+        val gb = (glyph and 0xFF).toInt()
         for (i in px.indices) {
             val p = px[i]
             val t = p and 0xFF
-            fun ch(c: Int) = c + ((255 - c) * t + 127) / 255
-            px[i] = (p and -0x1000000) or (ch(r) shl 16) or (ch(g) shl 8) or ch(b)
+            fun ch(b: Int, g: Int): Int {
+                val delta = (g - b) * t
+                val rounded = (delta + if (delta >= 0) 127 else -127) / 255
+                return (b + rounded).coerceIn(0, 255)
+            }
+            px[i] = (p and -0x1000000) or (ch(br, gr) shl 16) or (ch(bg, gg) shl 8) or ch(bb, gb)
         }
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         out.setPixels(px, 0, w, 0, 0, w, h)
@@ -201,16 +284,24 @@ object HonorColorPack {
             .also { out.recycle() }
     }
 
-    /** The Settings icon images of each module: path in the module's zip → PNG. */
+    /** The Settings icon images of each module: path in the module's zip → PNG, per day/night mode. */
     private fun settingsIcons(context: Context, theme: ThemeSpec): Map<String, List<Pair<String, ByteArray>>> {
         val icons = iconTemplate(context)
-        val base = Group.SETTINGS_ICONS.color(theme, Variant.LIGHT)
-        val painted = HashMap<String, ByteArray>()
+        val lightPlate = Group.SETTINGS_ICONS.color(theme, Variant.LIGHT)
+        val lightGlyph = qsContentColor(lightPlate)
+        val darkPlate = Group.SETTINGS_ICONS.color(theme, Variant.DARK)
+        val darkGlyph = qsContentColor(darkPlate)
+        val dayDirs = icons.dirs.filter { !it.contains("-night") }
+        val nightDirs = (icons.dirs.filter { it.contains("-night") } + dayDirs.map { "night/$it" }).distinct()
+        val paintedLight = HashMap<String, ByteArray>()
+        val paintedDark = HashMap<String, ByteArray>()
         return icons.modules.mapValues { (_, masks) ->
             masks.flatMap { (key, names) ->
-                val png = painted.getOrPut(key) { paintIcon(context, key, base) }
+                val lightPng = paintedLight.getOrPut(key) { paintIcon(context, key, lightPlate, lightGlyph) }
+                val darkPng = paintedDark.getOrPut(key) { paintIcon(context, key, darkPlate, darkGlyph) }
                 // A .webp name gets PNG data too: the theme engine decodes whatever is there
-                icons.dirs.flatMap { dir -> names.map { "$dir/$it" to png } }
+                dayDirs.flatMap { dir -> names.map { "$dir/$it" to lightPng } } +
+                    nightDirs.flatMap { dir -> names.map { "$dir/$it" to darkPng } }
             }
         }
     }
@@ -238,8 +329,15 @@ object HonorColorPack {
     /**
      * Writes the theme to this app's external files folder, where the shell can read it.
      * [wallpaper] (JPEG) becomes the theme's home wallpaper in both modes; null leaves it out.
+     * When [iconBundle] is provided, the themed icons and launcher module are packed inside too.
      */
-    suspend fun build(context: Context, theme: ThemeSpec, groups: Set<Group>, wallpaper: ByteArray?): File = withContext(Dispatchers.Default) {
+    suspend fun build(
+        context: Context,
+        theme: ThemeSpec,
+        groups: Set<Group>,
+        wallpaper: ByteArray?,
+        iconBundle: IconPack.IconsBundle? = null,
+    ): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { "En az bir bölüm seçin" }
         val modules = template(context).modules
         val icons = listOfNotNull(
@@ -248,7 +346,7 @@ object HonorColorPack {
         ).flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, lists) -> lists.flatten() }
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
-            zip.putEntry("description.xml", description(theme, groups).toByteArray())
+            zip.putEntry("description.xml", description(theme, groups, withIcons = iconBundle != null).toByteArray())
             zip.putDirectory("preview/")
             zip.putEntry("preview/cover.jpg", preview(theme, groups, 1280, 2405).toJpgAndRecycle())
             zip.putEntry("preview/icon_small.jpg", preview(theme, groups, 951, 633).toJpgAndRecycle())
@@ -256,10 +354,16 @@ object HonorColorPack {
                 zip.putDirectory("wallpaper/")
                 WALLPAPER_FILES.forEach { zip.putEntry(it, wallpaper) }
             }
-            // Theme Manager skips a full theme without an `icons` entry ("zip file dir error");
-            // an empty one gets it listed.
-            zip.putStoredEntry("icons", emptyZip())
+            if (iconBundle != null) {
+                zip.putStoredEntry("icons", iconBundle.iconsZip)
+                zip.putStoredEntry(IconPack.LAUNCHER, iconBundle.launcherZip)
+            } else {
+                // Theme Manager skips a full theme without an `icons` entry ("zip file dir error");
+                // an empty one gets it listed.
+                zip.putStoredEntry("icons", emptyZip())
+            }
             for (module in (modules.keys + SETTINGS_ICON_COLORS.keys + EXTRA_COLORS.keys + icons.keys).toSortedSet()) {
+                if (iconBundle != null && module == IconPack.LAUNCHER) continue
                 val inner = module(module, modules[module].orEmpty(), icons[module].orEmpty(), theme, groups) ?: continue
                 zip.putEntry(module, inner)
             }
@@ -288,22 +392,60 @@ object HonorColorPack {
         val entries = mutableListOf<Pair<String, ByteArray>>()
         val iconColors = SETTINGS_ICON_COLORS[module]?.takeIf { Group.SETTINGS_ICONS in groups }.orEmpty()
         val extras = EXTRA_COLORS[module].orEmpty().filter { it.group in groups }
-        val paths = files.keys + if (iconColors.isEmpty() && extras.isEmpty()) emptySet() else MAIN_FILES
+        val withSurfaces = Group.SURFACES in groups
+        val emitMainSurfaces = withSurfaces && (module == HNEXT || module !in SURFACE_SKIP_MODULES)
+        val extraMain = iconColors.isNotEmpty() || extras.isNotEmpty() || emitMainSurfaces
+        val extraHnext = withSurfaces && module !in SURFACE_SKIP_MODULES
+        val paths = files.keys +
+            (if (extraMain) MAIN_FILES else emptySet()) +
+            (if (extraHnext) HNEXT_FILES else emptySet())
         for (path in paths) {
             val variant = if (path.startsWith("night/")) Variant.DARK else Variant.LIGHT
+            val emitted = HashSet<String>()
             val lines = files[path].orEmpty().mapNotNull { (name, alpha) ->
                 val group = classify(module, name)?.takeIf { it in groups && it != Group.SETTINGS_ICONS } ?: return@mapNotNull null
+                emitted += name
                 colorLine(name, alpha, group.color(theme, variant))
             }.toMutableList()
+            fun appendSurfaceColors() {
+                SURFACE_HNEXT_COLORS.forEach { (name, role) ->
+                    if (emitted.add(name)) lines += colorLine(name, "FF", theme.color(role, variant))
+                }
+                if (variant == Variant.DARK) {
+                    SURFACE_DARK_HNEXT_COLORS.forEach { (name, role) ->
+                        if (emitted.add(name)) lines += colorLine(name, "FF", theme.color(role, variant))
+                    }
+                }
+            }
             if (path in MAIN_FILES) {
-                extras.forEach { lines += colorLine(it.name, it.alpha, it.group.color(theme, variant)) }
+                extras.forEach {
+                    if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.group.color(theme, variant))
+                }
                 if (module == SYSTEM_UI && Group.QUICK_SETTINGS in groups) {
-                    QS_ON_CONTENT.forEach { lines += colorLine(it, "", 0xFFFFFFFF) }
+                    val qsOn = qsContentColor(Group.QUICK_SETTINGS.color(theme, variant))
+                    QS_ON_ICONS.forEach {
+                        if (emitted.add(it)) lines += colorLine(it, "", qsOn)
+                    }
+                    QS_GLASS_TEXT.forEach {
+                        if (emitted.add(it)) lines += colorLine(it, "", 0xFFFFFFFFL)
+                    }
                 }
-                val base = Group.SETTINGS_ICONS.color(theme, variant)
+                // Fallback XML vector icons carry fixed white glyphs, so keep white readable on their plate.
+                val base = darkForWhite(Group.SETTINGS_ICONS.color(theme, variant), 3.0)
                 iconColors.forEach { (name, shade) ->
-                    lines += colorLine(name, "", if (shade == Shade.LIGHTER) blend(base, 0xFFFFFFFF, 0.3) else base)
+                    if (emitted.add(name)) {
+                        lines += colorLine(name, "", if (shade == Shade.LIGHTER) blend(base, 0xFFFFFFFF, 0.3) else base)
+                    }
                 }
+                if (withSurfaces && module == SETTINGS) {
+                    SETTINGS_PAGE_COLORS.forEach { name ->
+                        if (emitted.add(name)) lines += colorLine(name, "FF", theme.color(ThemeRole.PAGE, variant))
+                    }
+                }
+                if (emitMainSurfaces) appendSurfaceColors()
+            }
+            if (extraHnext && path in HNEXT_FILES) {
+                appendSurfaceColors()
             }
             if (lines.isNotEmpty()) {
                 val xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n" + lines.joinToString("\n") + "\n</resources>\n"
@@ -352,9 +494,10 @@ object HonorColorPack {
         return parts.indices.map { i -> parts.take(i + 1).joinToString("/") + "/" }
     }
 
-    private fun description(theme: ThemeSpec, groups: Set<Group>): String {
+    private fun description(theme: ThemeSpec, groups: Set<Group>, withIcons: Boolean): String {
         val version = System.currentTimeMillis() / 1000
-        val brief = groups.sortedBy { it.ordinal }.joinToString(", ") { it.label }
+        val brief = groups.sortedBy { it.ordinal }.joinToString(", ") { it.label } +
+            if (withIcons) " · İkonlar" else ""
         return """<?xml version="1.0" encoding="UTF-8"?><HnTheme>
 <title>$TITLE</title>
 <title-cn>$TITLE</title-cn>
@@ -374,7 +517,8 @@ object HonorColorPack {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val shown = Group.entries.filter { it in groups }
+        val shown = Group.entries.filter { it in groups && it != Group.SURFACES }
+            .ifEmpty { listOf(Group.CONTROLS) }
         for ((i, variant) in Variant.entries.withIndex()) {
             val left = w / 2f * i
             val right = left + w / 2f

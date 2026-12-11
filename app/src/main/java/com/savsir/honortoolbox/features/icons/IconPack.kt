@@ -9,6 +9,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Process
+import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.putDirectory
 import com.savsir.honortoolbox.features.theme.putEntry
 import com.savsir.honortoolbox.features.theme.putStoredEntry
@@ -66,12 +67,29 @@ object IconPack {
             .sortedBy { it.label.lowercase() }
     }
 
+    /** Rendered icon zip + launcher module, reusable by standalone icon packs and colour themes. */
+    class IconsBundle(
+        val iconsZip: ByteArray,
+        val launcherZip: ByteArray,
+        val previewIcons: List<Bitmap>,
+        val bg: Int,
+        val fg: Int,
+    ) {
+        fun recyclePreviews() = previewIcons.forEach { it.recycle() }
+    }
+
     /**
-     * Renders every app in [style] and writes the theme to this app's external files folder,
-     * where the shell can read it. [onProgress] gets (done, total).
+     * Renders every app in [style] (using [shared] when following the main colour) and returns the
+     * nested `icons` and launcher zips. [onProgress] gets (done, total).
      */
-    suspend fun build(context: Context, style: IconStyle, onProgress: (Int, Int) -> Unit): File = withContext(Dispatchers.Default) {
-        val (bg, fg) = style.colors(context)
+    suspend fun buildIconsBundle(
+        context: Context,
+        style: IconStyle,
+        shared: ActiveColor? = null,
+        collectPreview: Boolean = false,
+        onProgress: (Int, Int) -> Unit,
+    ): IconsBundle = withContext(Dispatchers.Default) {
+        val (bg, fg) = style.colors(context, shared)
         val list = apps(context)
         val launcherPackages = list.mapTo(HashSet()) { it.packageName }
         // Packages with no launcher entry still show their icon in Settings, the share sheet,
@@ -102,7 +120,7 @@ object IconPack {
                 for (name in listOf("${app.packageName}.png", "${app.className}.png")) {
                     if (written.add(name)) zip.putEntry(name, png)
                 }
-                if (previewIcons.size < 24) previewIcons += bmp else bmp.recycle()
+                if (collectPreview && previewIcons.size < 24) previewIcons += bmp else bmp.recycle()
             }
             others.forEachIndexed { i, app ->
                 onProgress(list.size + i, total)
@@ -118,21 +136,49 @@ object IconPack {
             }
             onProgress(total, total)
         }
+        IconsBundle(
+            iconsZip = icons.toByteArray(),
+            launcherZip = launcherModule(),
+            previewIcons = previewIcons,
+            bg = bg,
+            fg = fg,
+        )
+    }
 
+    /**
+     * Renders every app in [style] and writes the theme to this app's external files folder,
+     * where the shell can read it. [onProgress] gets (done, total).
+     */
+    suspend fun build(
+        context: Context,
+        style: IconStyle,
+        shared: ActiveColor? = null,
+        onProgress: (Int, Int) -> Unit,
+    ): File = withContext(Dispatchers.Default) {
+        val bundle = buildIconsBundle(context, style, shared, collectPreview = true, onProgress)
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
-        ZipOutputStream(file.outputStream().buffered()).use { zip ->
-            zip.putEntry("description.xml", description(style).toByteArray())
-            zip.putDirectory("preview/")
-            zip.putEntry("preview/icon_small.jpg", preview(previewIcons, bg, fg, 951, 633, 6).toJpgAndRecycle())
-            zip.putEntry("preview/preview_icons_0.jpg", preview(previewIcons, bg, fg, 1280, 2405, 4).toJpgAndRecycle())
-            zip.putStoredEntry("icons", icons.toByteArray())
-            zip.putStoredEntry(LAUNCHER, launcherModule())
+        try {
+            ZipOutputStream(file.outputStream().buffered()).use { zip ->
+                zip.putEntry("description.xml", description(style).toByteArray())
+                zip.putDirectory("preview/")
+                zip.putEntry(
+                    "preview/icon_small.jpg",
+                    preview(bundle.previewIcons, bundle.bg, bundle.fg, 951, 633, 6).toJpgAndRecycle(),
+                )
+                zip.putEntry(
+                    "preview/preview_icons_0.jpg",
+                    preview(bundle.previewIcons, bundle.bg, bundle.fg, 1280, 2405, 4).toJpgAndRecycle(),
+                )
+                zip.putStoredEntry("icons", bundle.iconsZip)
+                zip.putStoredEntry(LAUNCHER, bundle.launcherZip)
+            }
+        } finally {
+            bundle.recyclePreviews()
         }
-        previewIcons.forEach { it.recycle() }
         file
     }
 
-    private const val LAUNCHER = "com.hihonor.android.launcher"
+    internal const val LAUNCHER = "com.hihonor.android.launcher"
 
     /**
      * The launcher's resources: `folder_add_icon` without its plate. The stock file is a 256 px
@@ -181,7 +227,7 @@ object IconPack {
 <author>HonorToolbox</author>
 <designer>HonorToolbox</designer>
 <version>$version</version>
-<briefInfo>${style.shape.label} · ${style.palette.label}</briefInfo>
+<briefInfo>${style.shape.label} · ${style.paletteSummary}</briefInfo>
 <extra>{"extraContentFlag":"5"}</extra>
 </HnTheme>
 """
