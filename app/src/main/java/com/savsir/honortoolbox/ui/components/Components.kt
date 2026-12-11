@@ -417,8 +417,17 @@ fun TechDetails(
     shape: Shape = segmentShape(0, 1),
     title: String = "Teknik ayrıntılar",
     content: @Composable ColumnScope.() -> Unit,
+) = ExpandableSection(title, modifier, shape, content)
+
+/** A card that shows only [title] until tapped, for options most people never need. */
+@Composable
+fun ExpandableSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    shape: Shape = segmentShape(0, 1),
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
+    var open by rememberSaveable(title) { mutableStateOf(false) }
     SegmentCard(modifier = modifier, shape = shape) {
         TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth()) {
             Text(

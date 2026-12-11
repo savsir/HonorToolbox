@@ -30,11 +30,17 @@ import java.util.zip.ZipOutputStream
  *   Dark_Olive) and written under every drawable name and folder `hnt_icons.json` lists. Icons
  *   it does not name still follow: their plate colours are set by name in [SETTINGS_ICON_COLORS].
  * - Blue the template theme missed: colours in [EXTRA_COLORS], tab animations in [BLANK_TAB_ANIMS].
+ * - `wallpaper/` with the user's current wallpaper as [WALLPAPER_FILES]. Applied as a whole theme,
+ *   MagicOS reads the home wallpaper from the theme (the dark-mode one on every switch to dark),
+ *   so without it the wallpaper falls back to the stock one and can't be kept.
  */
 object HonorColorPack {
 
     const val TITLE = "HonorToolbox Renkler"
     const val FILE_NAME = "HonorToolbox_Colors.hnt"
+
+    /** Where MagicOS looks for the home wallpaper of the applied theme: light mode, then dark mode. */
+    private val WALLPAPER_FILES = listOf("wallpaper/home_wallpaper_0.jpg", "wallpaper/home_dark_wallpaper_0.jpg")
 
     /** Parts of the system UI that can be coloured separately, each from one role of the theme. */
     enum class Group(val label: String, val description: String, val role: ThemeRole) {
@@ -229,8 +235,11 @@ object HonorColorPack {
         })
     }
 
-    /** Writes the theme to this app's external files folder, where the shell can read it. */
-    suspend fun build(context: Context, theme: ThemeSpec, groups: Set<Group>): File = withContext(Dispatchers.Default) {
+    /**
+     * Writes the theme to this app's external files folder, where the shell can read it.
+     * [wallpaper] (JPEG) becomes the theme's home wallpaper in both modes; null leaves it out.
+     */
+    suspend fun build(context: Context, theme: ThemeSpec, groups: Set<Group>, wallpaper: ByteArray?): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { "En az bir bölüm seçin" }
         val modules = template(context).modules
         val icons = listOfNotNull(
@@ -243,6 +252,10 @@ object HonorColorPack {
             zip.putDirectory("preview/")
             zip.putEntry("preview/cover.jpg", preview(theme, groups, 1280, 2405).toJpgAndRecycle())
             zip.putEntry("preview/icon_small.jpg", preview(theme, groups, 951, 633).toJpgAndRecycle())
+            if (wallpaper != null) {
+                zip.putDirectory("wallpaper/")
+                WALLPAPER_FILES.forEach { zip.putEntry(it, wallpaper) }
+            }
             // Theme Manager skips a full theme without an `icons` entry ("zip file dir error");
             // an empty one gets it listed.
             zip.putStoredEntry("icons", emptyZip())

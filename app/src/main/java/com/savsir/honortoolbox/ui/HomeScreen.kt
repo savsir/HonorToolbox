@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
@@ -62,8 +61,7 @@ private val sections = listOf(
     Section(
         "Görünüm", MaterialShapes.Flower, listOf(
             Entry(Screen.WALLPAPER, Icons.Rounded.Wallpaper, "Canlı duvar kağıdı", "Hareketli duvar kağıdını kilit ekranına da koy"),
-            Entry(Screen.THEMES, Icons.Rounded.Palette, "Renkler ve temalar", "Vurgu rengini değiştir, kendi temanı yap ve paylaş"),
-            Entry(Screen.ICONS, Icons.Rounded.Apps, "İkon teması", "İkonları Pixel gibi tek renkle temalandır"),
+            Entry(Screen.THEMES, Icons.Rounded.Palette, "Tema ve renkler", "Sistem rengi, Honor uygulamaları ve ikonlar"),
         )
     ),
     Section(

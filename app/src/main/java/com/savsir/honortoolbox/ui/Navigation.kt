@@ -17,7 +17,6 @@ enum class Screen {
     WALLPAPER,
     THEMES,
     THEME_EDITOR,
-    ICONS,
     PERFORMANCE,
     PRIVACY,
     ADVANCED,

@@ -54,12 +54,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.theme.ColorPicker
+import com.savsir.honortoolbox.features.theme.HntKind
 import com.savsir.honortoolbox.features.theme.MonetTheme
+import com.savsir.honortoolbox.features.theme.ThemeManagerReadyDialog
 import com.savsir.honortoolbox.features.theme.WallpaperColorChooser
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
+import com.savsir.honortoolbox.ui.components.ExpandableSection
 import com.savsir.honortoolbox.ui.components.InfoText
-import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
@@ -78,9 +80,8 @@ private const val PREVIEW_COUNT = 12
  * and colours, packed as an icon theme and handed to Honor's Theme Manager.
  */
 @Composable
-fun IconsScreen(nav: Navigator) {
+fun IconsScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
-    val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     var style by remember { mutableStateOf(IconStyle.load(context)) }
@@ -122,20 +123,25 @@ fun IconsScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(needsShizuku = true, title = "İkon teması", subtitle = "Tüm uygulama ikonlarını tek renkle temalandır", onBack = nav::back) {
+    ToolScaffold(
+        needsShizuku = true,
+        header = tabs,
+        title = "Tema ve renkler",
+        subtitle = "Tüm uygulama ikonlarını tek renkle temalandırın",
+        onBack = nav::back,
+    ) {
         if (!hasThemeManager) {
             item { WarningCard("Tema yöneticisi bulunamadı", "Bu özellik Honor'un tema uygulamasını gerektirir.") }
         }
         item {
             InfoText(
-                "Pixel'deki temalı ikonlar gibi: her uygulamanın ikonu seçtiğiniz şeklin üzerine tek renk olarak çizilir. " +
-                    "Kendi tek renkli ikonu olmayan uygulamalar için bu ikon, orijinal ikondan otomatik çıkarılır. " +
-                    "Sonuç bir ikon teması olarak tema yöneticisine eklenir; oradan uygularsınız."
+                "Pixel'deki temalı ikonlar gibi: her uygulamanın ikonu seçtiğiniz şeklin üzerine tek renkle çizilir. " +
+                    "Hazır olan tema Tema yöneticisine eklenir, oradan uygularsınız."
             )
         }
 
         item {
-            val previewShape = segmentShape(0, 4)
+            val previewShape = segmentShape(0, 3)
             SegmentCard(
                 modifier = Modifier.clip(previewShape).clickable { showAllPreview = true },
                 shape = previewShape,
@@ -165,7 +171,7 @@ fun IconsScreen(nav: Navigator) {
         }
 
         item {
-            SegmentCard(shape = segmentShape(1, 4)) {
+            SegmentCard(shape = segmentShape(1, 3)) {
                 Text("Şekil: ${style.shape.label}", style = MaterialTheme.typography.titleSmall)
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -194,7 +200,7 @@ fun IconsScreen(nav: Navigator) {
         }
 
         item {
-            SegmentCard(shape = segmentShape(2, 4)) {
+            SegmentCard(shape = segmentShape(2, 3)) {
                 Text("Renkler", style = MaterialTheme.typography.titleSmall)
                 ConnectedChoiceRow(IconPalette.entries, style.palette, { update(style.copy(palette = it)) }) { it.label }
                 if (style.palette == IconPalette.CUSTOM) {
@@ -214,7 +220,7 @@ fun IconsScreen(nav: Navigator) {
                         { useMonet ->
                             update(style.copy(monetSeed = if (useMonet) lastMonetSeed else null))
                         },
-                    ) { if (it) "Monet seç" else "Sistem rengi" }
+                    ) { if (it) "Başka bir renk" else "Telefonun rengi" }
                     val activeSeed = style.monetSeed
                     if (activeSeed != null) {
                         WallpaperColorChooser(
@@ -240,8 +246,8 @@ fun IconsScreen(nav: Navigator) {
                         )
                     } else {
                         InfoText(
-                            "Telefonun Material You renklerinden alınır; isterseniz \"Monet seç\" ile duvar kağıdından veya renk seçiciden " +
-                                "kendi Monet renginizi seçebilirsiniz. İkonlar açık/koyu moda göre değişmez; ikisinde de bu renklerle görünür."
+                            "Renkler telefonun şu anki renginden alınır; \"Başka bir renk\" ile duvar kağıdından veya renk seçiciden " +
+                                "farklı bir renk seçebilirsiniz. İkonlar açık ve koyu temada aynı görünür."
                         )
                     }
                 }
@@ -249,7 +255,28 @@ fun IconsScreen(nav: Navigator) {
         }
 
         item {
-            SegmentCard(shape = segmentShape(3, 4)) {
+            Button(
+                enabled = status.isReady && hasThemeManager && progress == null,
+                onClick = {
+                    progress = 0 to 0
+                    scope.launch {
+                        try {
+                            val file = IconPack.build(context, style) { d, t -> progress = d to t }
+                            val r = ThemeManagerFiles.install(file)
+                            if (r.isSuccess) done = true else failure = r.output.ifBlank { "Dosya kopyalanamadı" }
+                        } catch (e: Exception) {
+                            failure = e.message ?: e.javaClass.simpleName
+                        } finally {
+                            progress = null
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) { Text("İkon temasını oluştur") }
+        }
+
+        item {
+            ExpandableSection("İnce ayarlar", modifier = Modifier.padding(top = 12.dp), shape = segmentShape(0, 2)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Uygulamanın kendi tek renkli ikonu", style = MaterialTheme.typography.titleSmall)
@@ -275,28 +302,7 @@ fun IconsScreen(nav: Navigator) {
         }
 
         item {
-            Button(
-                enabled = status.isReady && hasThemeManager && progress == null,
-                onClick = {
-                    progress = 0 to 0
-                    scope.launch {
-                        try {
-                            val file = IconPack.build(context, style) { d, t -> progress = d to t }
-                            val r = ThemeManagerFiles.install(file)
-                            if (r.isSuccess) done = true else failure = r.output.ifBlank { "Dosya kopyalanamadı" }
-                        } catch (e: Exception) {
-                            failure = e.message ?: e.javaClass.simpleName
-                        } finally {
-                            progress = null
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Oluştur ve tema yöneticisine ekle") }
-        }
-
-        item {
-            TechDetails {
+            TechDetails(shape = segmentShape(1, 2)) {
                 InfoText(
                     "Telefondaki her uygulama için 192 px PNG çizilir ve \"${IconPack.TITLE}\" adlı bir .hnt ikon temasına " +
                         "paketlenir (description.xml, preview/ ve uygulama PNG'leri, transparent_config.xml ve ikon şeklindeki icon_path.svg'yi taşıyan \"icons\" zip'i; " +
@@ -327,25 +333,7 @@ fun IconsScreen(nav: Navigator) {
             },
         )
     }
-    if (done) {
-        AlertDialog(
-            onDismissRequest = { done = false },
-            title = { Text("İkon teması hazır") },
-            text = {
-                Text(
-                    "Tema yöneticisinde Ben → Temalar (veya Karma → İkonlar) bölümünden \"${IconPack.TITLE}\" temasını açıp uygulayın. " +
-                        "Yalnızca ikonlar değişir."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    done = false
-                    if (!ThemeManagerFiles.open(context)) messenger.show("Tema yöneticisi açılamadı")
-                }) { Text("Tema yöneticisini aç") }
-            },
-            dismissButton = { TextButton(onClick = { done = false }) { Text("Kapat") } },
-        )
-    }
+    if (done) ThemeManagerReadyDialog(HntKind.ICONS) { done = false }
     failure?.let {
         AlertDialog(
             onDismissRequest = { failure = null },

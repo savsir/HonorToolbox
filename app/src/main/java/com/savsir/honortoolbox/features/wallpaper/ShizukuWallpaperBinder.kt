@@ -52,10 +52,10 @@ object ShizukuWallpaperBinder {
         OTHER
     }
 
-    private fun isShizukuRunning(): Boolean =
+    internal fun isShizukuRunning(): Boolean =
         runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
-    private fun isPermissionGranted(): Boolean {
+    internal fun isPermissionGranted(): Boolean {
         ShizukuManager.refresh()
         return ShizukuManager.status.value.isReady
     }
@@ -168,14 +168,14 @@ object ShizukuWallpaperBinder {
     private var hiddenApisExempted = false
 
     /** Lifts the hidden-API restriction for the wallpaper AIDL, which some ROMs enforce strictly. */
-    private fun exemptHiddenApis() {
+    internal fun exemptHiddenApis() {
         if (hiddenApisExempted || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         hiddenApisExempted = runCatching {
             HiddenApiBypass.addHiddenApiExemptions("Landroid/app/IWallpaperManager", "Landroid/app/wallpaper/")
         }.getOrDefault(false)
     }
 
-    private fun asInterface(binder: IBinder): Any {
+    internal fun asInterface(binder: IBinder): Any {
         val stub = Class.forName("android.app.IWallpaperManager\$Stub")
         val asInterface = stub.getMethod("asInterface", IBinder::class.java)
         return asInterface.invoke(null, binder)
@@ -246,7 +246,7 @@ object ShizukuWallpaperBinder {
     }.getOrNull()
 
     /** A package name that belongs to the uid Shizuku runs as (shell or root), for the caller check. */
-    private fun shellPackage(context: Context): String {
+    internal fun shellPackage(context: Context): String {
         val uid = runCatching { Shizuku.getUid() }.getOrDefault(SHELL_UID)
         val fromPm = runCatching {
             context.packageManager.getPackagesForUid(uid)?.firstOrNull()
@@ -255,7 +255,7 @@ object ShizukuWallpaperBinder {
     }
 
     /** Same as the hidden UserHandle.myUserId(), without reflection. */
-    private fun currentUserId(): Int = Process.myUid() / PER_USER_RANGE
+    internal fun currentUserId(): Int = Process.myUid() / PER_USER_RANGE
 
     private const val WALLPAPER_DESCRIPTION = "android.app.wallpaper.WallpaperDescription"
     private const val MAX_DETAIL_CHARS = 4_000

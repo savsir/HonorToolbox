@@ -44,9 +44,8 @@ import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
 import com.savsir.honortoolbox.features.performance.PerformanceScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
-import com.savsir.honortoolbox.features.icons.IconsScreen
 import com.savsir.honortoolbox.features.theme.ThemeEditorScreen
-import com.savsir.honortoolbox.features.theme.ThemesScreen
+import com.savsir.honortoolbox.features.theme.ThemeHubScreen
 import com.savsir.honortoolbox.features.update.AppUpdateScreen
 import com.savsir.honortoolbox.features.wallpaper.WallpaperScreen
 import com.savsir.honortoolbox.ui.HomeScreen
@@ -150,9 +149,8 @@ private fun ScreenContent(route: Route, nav: Navigator) {
     when (route.screen) {
         Screen.HOME -> HomeScreen(nav)
         Screen.WALLPAPER -> WallpaperScreen(nav)
-        Screen.THEMES -> ThemesScreen(nav)
+        Screen.THEMES -> ThemeHubScreen(nav, route.arg)
         Screen.THEME_EDITOR -> ThemeEditorScreen(nav, route.arg)
-        Screen.ICONS -> IconsScreen(nav)
         Screen.PERFORMANCE -> PerformanceScreen(nav)
         Screen.PRIVACY -> PrivacyScreen(nav)
         Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
