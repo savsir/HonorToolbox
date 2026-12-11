@@ -120,7 +120,7 @@ fun HomeScreen(nav: Navigator) {
             }
         },
     ) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }) }
+        item(key = "shizuku") { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }) }
         if (drift.changes.isNotEmpty()) item(key = "drift") { DriftCard(drift, onDetails = { nav.go(Screen.BACKUP) }) }
         sections.forEach { section ->
             item(key = section.title) { SectionHeader(section.title) }

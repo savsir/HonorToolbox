@@ -5,7 +5,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,12 +28,19 @@ enum class Screen {
     APP_UPDATE,
 }
 
-data class Route(val screen: Screen, val arg: String? = null)
+data class Route(val screen: Screen, val arg: String? = null, val id: Long = 0L)
 
 /** A back stack that survives configuration changes and process death. */
 @Stable
-class Navigator(private val stack: SnapshotStateList<Route>) {
+class Navigator(
+    private val stack: SnapshotStateList<Route>,
+    initialNextId: Long = (stack.maxOfOrNull { it.id } ?: 0L) + 1L,
+) {
+    internal var nextId: Long = initialNextId
+        private set
+
     val current: Route get() = stack.last()
+    val entries: List<Route> get() = stack
     val depth: Int get() = stack.size
     val canGoBack: Boolean get() = stack.size > 1
 
@@ -44,7 +50,7 @@ class Navigator(private val stack: SnapshotStateList<Route>) {
 
     fun go(screen: Screen, arg: String? = null) {
         forward = true
-        stack.add(Route(screen, arg))
+        stack.add(Route(screen, arg, nextId++))
     }
 
     fun back() {
@@ -54,26 +60,37 @@ class Navigator(private val stack: SnapshotStateList<Route>) {
 
     /** Replaces the current screen, e.g. after saving a new theme under its name. */
     fun replace(screen: Screen, arg: String? = null) {
-        stack[stack.lastIndex] = Route(screen, arg)
+        stack[stack.lastIndex] = Route(screen, arg, nextId++)
     }
 }
 
+internal fun saveNavigatorState(nav: Navigator): List<String> =
+    listOf(nav.nextId.toString()) + nav.entries.map { "${it.id}|${it.screen.name}|${it.arg ?: ""}" }
+
+internal fun restoreNavigatorState(saved: List<String>): Navigator {
+    val savedNextId = saved.firstOrNull()?.toLongOrNull() ?: 1L
+    val stack = mutableStateListOf<Route>().apply {
+        saved.drop(1).forEach { s ->
+            val parts = s.split('|', limit = 3)
+            if (parts.size >= 2) {
+                val id = parts[0].toLongOrNull() ?: return@forEach
+                val screen = Screen.entries.firstOrNull { it.name == parts[1] } ?: return@forEach
+                val arg = parts.getOrNull(2)?.ifEmpty { null }
+                add(Route(screen, arg, id))
+            }
+        }
+        if (isEmpty()) add(Route(Screen.HOME, id = 0L))
+    }
+    val safeNextId = maxOf(savedNextId, (stack.maxOfOrNull { it.id } ?: 0L) + 1L)
+    return Navigator(stack, safeNextId)
+}
+
 @Composable
-fun rememberNavigator(): Navigator {
-    val stack = rememberSaveable(
-        saver = listSaver(
-            save = { list -> list.map { "${it.screen.name}|${it.arg ?: ""}" } },
-            restore = { saved ->
-                mutableStateListOf<Route>().apply {
-                    saved.forEach { s ->
-                        val (name, arg) = s.split('|', limit = 2)
-                        val screen = Screen.entries.firstOrNull { it.name == name }
-                        if (screen != null) add(Route(screen, arg.ifEmpty { null }))
-                    }
-                    if (isEmpty()) add(Route(Screen.HOME))
-                }
-            },
-        ),
-    ) { mutableStateListOf(Route(Screen.HOME)) }
-    return remember(stack) { Navigator(stack) }
+fun rememberNavigator(): Navigator = rememberSaveable(
+    saver = listSaver(
+        save = { saveNavigatorState(it) },
+        restore = { restoreNavigatorState(it) },
+    ),
+) {
+    Navigator(mutableStateListOf(Route(Screen.HOME, id = 0L)), initialNextId = 1L)
 }

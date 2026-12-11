@@ -28,6 +28,7 @@ import com.savsir.honortoolbox.ui.components.SegmentCard
 import kotlinx.coroutines.launch
 
 private const val PREF_HIDDEN = "drift_hidden_signature"
+private var lastDrifted: List<Change> = emptyList()
 
 /** Identifies one set of reset changes, so that hiding the card lasts until something else resets. */
 private fun signature(changes: List<Change>) = changes.map { it.id }.sorted().joinToString("|").hashCode().toString()
@@ -43,12 +44,14 @@ fun rememberDrift(): DriftState {
     val prefs = LocalContext.current.app.prefs
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     val journal by ChangeJournal.changes.collectAsStateWithLifecycle()
-    var drifted by remember { mutableStateOf<List<Change>>(emptyList()) }
+    var drifted by remember { mutableStateOf(if (status.isReady && journal.isNotEmpty()) lastDrifted else emptyList()) }
     var tick by remember { mutableStateOf(0) }
     var hidden by remember { mutableStateOf(prefs.getString(PREF_HIDDEN, null)) }
 
     LaunchedEffect(status, journal, tick) {
-        drifted = if (status.isReady && journal.isNotEmpty()) ChangeJournal.driftedChanges() else emptyList()
+        val result = if (status.isReady && journal.isNotEmpty()) ChangeJournal.driftedChanges() else emptyList()
+        lastDrifted = result
+        drifted = result
     }
     val visible = drifted.takeIf { it.isNotEmpty() && signature(it) != hidden }.orEmpty()
     return DriftState(

@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -27,7 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -119,8 +122,24 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
     ) {
         Box(Modifier.fillMaxSize()) {
             val motion = MaterialTheme.motionScheme
-            AnimatedContent(
-                targetState = nav.current,
+            val stateHolder = rememberSaveableStateHolder()
+            val transition = updateTransition(targetState = nav.current, label = "screen")
+            val seenIds = remember { mutableSetOf<Long>() }
+
+            LaunchedEffect(transition.currentState, transition.targetState, nav.depth) {
+                seenIds.add(transition.currentState.id)
+                seenIds.add(transition.targetState.id)
+                nav.entries.forEach { seenIds.add(it.id) }
+                if (transition.currentState == transition.targetState) {
+                    withFrameNanos {}
+                    val activeIds = nav.entries.mapTo(mutableSetOf()) { it.id }
+                    val stale = seenIds - activeIds
+                    stale.forEach { stateHolder.removeState(it) }
+                    seenIds.removeAll(stale)
+                }
+            }
+
+            transition.AnimatedContent(
                 transitionSpec = {
                     val forward = nav.forward
                     val enter = slideInHorizontally(motion.defaultSpatialSpec()) { w ->
@@ -131,9 +150,11 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
                     } + fadeOut(motion.fastEffectsSpec())
                     enter togetherWith exit
                 },
-                label = "screen",
+                contentKey = { it.id },
             ) { route ->
-                ScreenContent(route, nav)
+                stateHolder.SaveableStateProvider(route.id) {
+                    ScreenContent(route, nav)
+                }
             }
             SnackbarHost(
                 snackbar,
