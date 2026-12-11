@@ -37,6 +37,10 @@ import java.util.zip.ZipOutputStream
  *   glass plate behind every icon, shaped by `icon_path.svg` / `icon_shortcut_mask.svg`, and one
  *   behind folders and the folder's "Add" button, shaped by `folder_path.svg`; all three carry
  *   the style's own outline, or the stock rounded square shows as a second plate.
+ * - `com.hihonor.android.launcher`: the launcher's `folder_add_icon`, the folder's "Add" button,
+ *   as a bare white "+". The stock image has a translucent rounded square baked in, which shows
+ *   as a second plate on top of the glass one in any other shape. Icon-only themes may carry
+ *   such modules (MagicOS 11 Liquid Glass icons does).
  */
 object IconPack {
 
@@ -122,9 +126,51 @@ object IconPack {
             zip.putEntry("preview/icon_small.jpg", preview(previewIcons, bg, fg, 951, 633, 6).toJpgAndRecycle())
             zip.putEntry("preview/preview_icons_0.jpg", preview(previewIcons, bg, fg, 1280, 2405, 4).toJpgAndRecycle())
             zip.putStoredEntry("icons", icons.toByteArray())
+            zip.putStoredEntry(LAUNCHER, launcherModule())
         }
         previewIcons.forEach { it.recycle() }
         file
+    }
+
+    private const val LAUNCHER = "com.hihonor.android.launcher"
+
+    /**
+     * The launcher's resources: `folder_add_icon` without its plate. The stock file is a 256 px
+     * xxxhdpi PNG with a white "+" 93 px long and 10 px thick; the xxhdpi copy is drawn at the
+     * same size on screen. Both day and night folders, as theme lookup keeps them apart.
+     */
+    private fun launcherModule(): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            val images = listOf("drawable-xxxhdpi" to 256, "drawable-xxhdpi" to 192).map { (dir, px) -> dir to addIcon(px) }
+            for (root in listOf("", "night/")) {
+                if (root.isNotEmpty()) zip.putDirectory(root)
+                zip.putDirectory("${root}res/")
+                for ((dir, png) in images) {
+                    zip.putDirectory("${root}res/$dir/")
+                    zip.putEntry("${root}res/$dir/folder_add_icon.png", png)
+                }
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** A white "+" on transparent, [px] square, proportioned like the stock `folder_add_icon`. */
+    private fun addIcon(px: Int): ByteArray {
+        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val k = px / 256f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            strokeWidth = 10f * k
+            strokeCap = Paint.Cap.ROUND
+        }
+        val c = px / 2f
+        val half = 46.5f * k - paint.strokeWidth / 2
+        Canvas(bmp).apply {
+            drawLine(c - half, c, c + half, c, paint)
+            drawLine(c, c - half, c, c + half, paint)
+        }
+        return bmp.toPng().also { bmp.recycle() }
     }
 
     private fun description(style: IconStyle): String {
