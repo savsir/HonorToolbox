@@ -29,11 +29,14 @@ import java.util.zip.ZipOutputStream
  * - `preview/` (the directory entry itself is required: without it the theme is rejected with
  *   "zip file dir error"), `preview/icon_small.jpg`, `preview/preview_icons_0.jpg`.
  * - `icons`: a nested zip with one 192 px PNG per launcher activity, named `<package>.png` and
- *   `<activity class>.png`, plus `transparent_config.xml`. Without that file the launcher gives
+ *   `<activity class>.png`, and one `<package>.png` for every other installed package with an
+ *   icon, system ones included (the framework themes an app's icon wherever it is drawn, e.g. in
+ *   Settings > Apps, not only on the home screen), plus `transparent_config.xml`. Without that file the launcher gives
  *   folders a flat, dark translucent background instead of the frosted-glass one; with
  *   `transparent` and `highlight` on, folders stay glass as in stock themes. That also puts a
- *   glass plate behind every icon, shaped by `icon_path.svg` / `icon_shortcut_mask.svg`, so both
- *   carry the style's own outline.
+ *   glass plate behind every icon, shaped by `icon_path.svg` / `icon_shortcut_mask.svg`, and one
+ *   behind folders and the folder's "Add" button, shaped by `folder_path.svg`; all three carry
+ *   the style's own outline, or the stock rounded square shows as a second plate.
  */
 object IconPack {
 
@@ -66,6 +69,13 @@ object IconPack {
     suspend fun build(context: Context, style: IconStyle, onProgress: (Int, Int) -> Unit): File = withContext(Dispatchers.Default) {
         val (bg, fg) = style.colors(context)
         val list = apps(context)
+        val launcherPackages = list.mapTo(HashSet()) { it.packageName }
+        // Packages with no launcher entry still show their icon in Settings, the share sheet,
+        // notifications and so on; the theme replaces those too.
+        val others = context.packageManager.getInstalledApplications(0)
+            .filter { it.packageName !in launcherPackages && it.icon != 0 }
+            .sortedBy { it.packageName }
+        val total = list.size + others.size
         val icons = ByteArrayOutputStream()
         val previewIcons = mutableListOf<Bitmap>()
         ZipOutputStream(icons).use { zip ->
@@ -75,9 +85,10 @@ object IconPack {
             val outline = style.shape.svg(IconRenderer.SIZE, IconRenderer.MARGIN).toByteArray()
             zip.putEntry("icon_path.svg", outline)
             zip.putEntry("icon_shortcut_mask.svg", outline)
+            zip.putEntry("folder_path.svg", outline)
             val written = HashSet<String>()
             list.forEachIndexed { i, app ->
-                onProgress(i, list.size)
+                onProgress(i, total)
                 val drawable = IconRenderer.loadIcon(context, app.info) ?: return@forEachIndexed
                 val bmp = runCatching {
                     IconRenderer.render(drawable, style, bg, fg, packageName = app.packageName, context = context)
@@ -89,7 +100,19 @@ object IconPack {
                 }
                 if (previewIcons.size < 24) previewIcons += bmp else bmp.recycle()
             }
-            onProgress(list.size, list.size)
+            others.forEachIndexed { i, app ->
+                onProgress(list.size + i, total)
+                val name = "${app.packageName}.png"
+                if (name in written) return@forEachIndexed
+                val drawable = IconRenderer.loadIcon(context, app) ?: return@forEachIndexed
+                val bmp = runCatching {
+                    IconRenderer.render(drawable, style, bg, fg, packageName = app.packageName, context = context)
+                }.getOrNull() ?: return@forEachIndexed
+                zip.putEntry(name, bmp.toPng())
+                written += name
+                bmp.recycle()
+            }
+            onProgress(total, total)
         }
 
         val file = File(context.getExternalFilesDir(null), FILE_NAME)

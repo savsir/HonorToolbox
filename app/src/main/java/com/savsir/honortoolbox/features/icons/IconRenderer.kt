@@ -1,6 +1,7 @@
 package com.savsir.honortoolbox.features.icons
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.res.Resources
 import android.graphics.Bitmap
@@ -38,16 +39,24 @@ object IconRenderer {
      */
     fun loadIcon(context: Context, info: LauncherActivityInfo): Drawable? {
         val ai = info.activityInfo
-        val res = runCatching { context.packageManager.getResourcesForApplication(ai.applicationInfo) }.getOrNull()
+        return loadOwnIcon(context, ai.applicationInfo, ai.iconResource)
+            ?: runCatching { info.getIcon(DisplayMetrics.DENSITY_XXXHIGH) }.getOrNull()
+    }
+
+    /** The icon of an app with no launcher entry (system services and the like), from its resources. */
+    fun loadIcon(context: Context, app: ApplicationInfo): Drawable? = loadOwnIcon(context, app, 0)
+
+    private fun loadOwnIcon(context: Context, app: ApplicationInfo, iconResource: Int): Drawable? {
+        val res = runCatching { context.packageManager.getResourcesForApplication(app) }.getOrNull()
         if (res != null) {
-            val primaryId = ai.iconResource.takeIf { it != 0 } ?: ai.applicationInfo.icon
+            val primaryId = iconResource.takeIf { it != 0 } ?: app.icon
             val primary = loadDrawable(res, primaryId)
             if (primary != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 primary is AdaptiveIconDrawable && primary.monochrome != null
             ) {
                 return primary
             }
-            val fallbackId = ai.applicationInfo.icon
+            val fallbackId = app.icon
             if (fallbackId != 0 && fallbackId != primaryId) {
                 val fallback = loadDrawable(res, fallbackId)
                 if (fallback != null) {
@@ -62,7 +71,7 @@ object IconRenderer {
             }
             if (primary != null) return primary
         }
-        return runCatching { info.getIcon(DisplayMetrics.DENSITY_XXXHIGH) }.getOrNull()
+        return null
     }
 
     private fun loadDrawable(res: Resources, id: Int): Drawable? {
