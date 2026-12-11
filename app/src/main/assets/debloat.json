@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_comment": "Packages are disabled per user (pm disable-user --user 0) or removed for user 0 (pm uninstall -k --user 0); both are reversible. Only packages present on the phone are shown.",
+  "_comment": "Packages are disabled per user (pm disable-user --user 0) or removed for user 0 (pm uninstall -k --user 0); both are reversible. Only packages present on the phone are shown. Optional breaks: what stops working when the package is disabled; the app asks before disabling such a package and leaves it out of batch actions.",
   "packages": [
     {
       "package": "com.hihonor.tips",
@@ -77,7 +77,8 @@
       "name": "Akıllı ekran (sol ekran)",
       "risk": "risky",
       "china": false,
-      "description": "Öneri ve haber kartları. Launcher sol ekranı bu paket üzerinden açar; kapatılırsa sol ekrandaki Google Discover birkaç saniyede bir kendini kapatır."
+      "description": "Öneri ve haber kartları. Launcher sol ekranı bu paket üzerinden açar.",
+      "breaks": ["Sol ekrandaki Google Discover birkaç saniyede bir kendini kapatır"]
     },
     {
       "package": "com.hihonor.hifolder",

@@ -27,6 +27,8 @@ data class DebloatEntry(
     /** Only found on China ROMs (or only useful there). */
     val china: Boolean,
     val description: String,
+    /** What stops working when this package is off, e.g. Discover on the -1 screen without hiboard. */
+    val breaks: List<String> = emptyList(),
 )
 
 data class DebloatItem(val entry: DebloatEntry, val state: Packages.State, val protected: Boolean)
@@ -100,6 +102,7 @@ object Debloat {
                 risk = Risk.of(o.getString("risk")),
                 china = o.optBoolean("china"),
                 description = o.optString("description"),
+                breaks = o.optJSONArray("breaks")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
             )
         }
     }

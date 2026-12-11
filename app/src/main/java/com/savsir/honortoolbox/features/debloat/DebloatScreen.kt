@@ -70,6 +70,14 @@ private suspend fun execute(action: PkgAction, pkg: String): ShellResult = when 
     PkgAction.RESTORE -> Packages.restore(pkg)
 }
 
+/** Safe to include in "turn off all safe apps": safe tier, on, not locked and breaking nothing known. */
+private fun batchSafe(it: DebloatItem) =
+    it.entry.risk == Risk.SAFE && it.state == Packages.State.ENABLED && !it.protected && it.entry.breaks.isEmpty()
+
+/** "Kapatılırsa:" and the list of what breaks, followed by a blank line; empty when nothing is known. */
+private fun breaksText(entry: com.savsir.honortoolbox.data.DebloatEntry) =
+    if (entry.breaks.isEmpty()) "" else "Kapatılırsa:\n" + entry.breaks.joinToString("\n") { "• $it" } + "\n\n"
+
 /**
  * Debloat for Honor packages, grouped as safe, medium and risky. Critical packages (system UI,
  * framework, launcher, keyboard...) are listed but locked. A filter narrows the list to China-only
@@ -105,7 +113,8 @@ fun DebloatScreen(nav: Navigator) {
     fun request(item: DebloatItem, action: PkgAction) {
         if (item.protected) return
         val destructive = action == PkgAction.DISABLE || action == PkgAction.UNINSTALL
-        if (destructive && item.entry.risk != Risk.SAFE) pendingRisky = item to action else perform(item, action)
+        val warn = item.entry.risk != Risk.SAFE || item.entry.breaks.isNotEmpty()
+        if (destructive && warn) pendingRisky = item to action else perform(item, action)
     }
 
     ToolScaffold(
@@ -163,7 +172,7 @@ fun DebloatScreen(nav: Navigator) {
         val shown = all.filter { it.entry.risk in risks }
             .filter { !chinaOnly || it.entry.china }
             .filter { query.isBlank() || it.entry.name.contains(query, true) || it.entry.packageName.contains(query, true) }
-        val safeEnabled = all.filter { it.entry.risk == Risk.SAFE && it.state == Packages.State.ENABLED && !it.protected }
+        val safeEnabled = all.filter(::batchSafe)
         if (safeEnabled.isNotEmpty()) {
             item {
                 Button(onClick = { batch = true }, enabled = status.isReady, modifier = Modifier.fillMaxWidth()) {
@@ -192,6 +201,7 @@ fun DebloatScreen(nav: Navigator) {
                                 else -> Unit
                             }
                             if (it.protected) Badge("Kapatılamaz", cs.errorContainer, cs.onErrorContainer)
+                            if (it.entry.breaks.isNotEmpty()) Badge("Bağımlılık", cs.tertiaryContainer, cs.onTertiaryContainer)
                         }
                     }
                 },
@@ -212,7 +222,7 @@ fun DebloatScreen(nav: Navigator) {
         AlertDialog(
             onDismissRequest = { selected = null },
             title = { Text(item.entry.name) },
-            text = { Text("${item.entry.description}\n\n${item.entry.packageName}".trim()) },
+            text = { Text(("${item.entry.description}\n\n" + breaksText(item.entry) + item.entry.packageName).trim()) },
             confirmButton = {
                 Column {
                     PkgAction.entries.filter { a ->
@@ -233,7 +243,8 @@ fun DebloatScreen(nav: Navigator) {
     pendingRisky?.let { (item, action) ->
         ConfirmDialog(
             title = "${item.entry.risk.label}: ${item.entry.name}",
-            text = "${item.entry.description}\n\nBu işlem telefonun bazı özelliklerini bozabilir. Sorun olursa bu ekrandan " +
+            text = "${item.entry.description}\n\n" + breaksText(item.entry) +
+                "Bu işlem telefonun bazı özelliklerini bozabilir. Sorun olursa bu ekrandan " +
                 "\"Aç\" veya \"Geri yükle\" ile geri alabilirsiniz. Devam edilsin mi?",
             confirm = action.label,
             destructive = true,
@@ -242,7 +253,7 @@ fun DebloatScreen(nav: Navigator) {
         )
     }
     if (batch) {
-        val targets = items.orEmpty().filter { it.entry.risk == Risk.SAFE && it.state == Packages.State.ENABLED && !it.protected }
+        val targets = items.orEmpty().filter(::batchSafe)
         ConfirmDialog(
             title = "${targets.size} uygulama kapatılsın mı?",
             text = targets.joinToString("\n") { "• ${it.entry.name}" },
