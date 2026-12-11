@@ -56,12 +56,10 @@ import com.savsir.honortoolbox.features.theme.ColorPicker
 import com.savsir.honortoolbox.features.theme.MonetTheme
 import com.savsir.honortoolbox.features.theme.WallpaperColorChooser
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
@@ -123,8 +121,7 @@ fun IconsScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(title = "İkon teması", subtitle = "Tüm uygulama ikonlarını tek renkle temalandır", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "İkon teması", subtitle = "Tüm uygulama ikonlarını tek renkle temalandır", onBack = nav::back) {
         if (!hasThemeManager) {
             item { WarningCard("Tema yöneticisi bulunamadı", "Bu özellik Honor'un tema uygulamasını gerektirir.") }
         }

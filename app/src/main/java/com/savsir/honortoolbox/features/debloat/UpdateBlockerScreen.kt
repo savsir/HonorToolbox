@@ -18,13 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.WarningCard
@@ -49,8 +47,7 @@ fun UpdateBlockerScreen(nav: Navigator) {
     fun reload() { states = OUC_PACKAGES.associate { it.first to Packages.state(context, it.first) } }
     LaunchedEffect(status) { reload() }
 
-    ToolScaffold(title = "Sistem güncellemelerini durdur", subtitle = "Otomatik güncellemeleri geçici olarak bekletin", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Sistem güncellemelerini durdur", subtitle = "Otomatik güncellemeleri geçici olarak bekletin", onBack = nav::back) {
         item {
             WarningCard(
                 "Güvenlik yamaları da durur",

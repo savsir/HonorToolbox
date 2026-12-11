@@ -1,8 +1,7 @@
 package com.savsir.honortoolbox.features.performance
 
 import android.content.Context
-import com.savsir.honortoolbox.core.SettingRef
-import com.savsir.honortoolbox.core.SettingsTable
+import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.core.VerifiedWrite
 
@@ -13,7 +12,7 @@ import com.savsir.honortoolbox.core.VerifiedWrite
  */
 object PerformanceMode {
 
-    val REF = SettingRef(SettingsTable.SYSTEM, "SmartModeStatus")
+    val REF = KnownKeys.PERFORMANCE_MODE
 
     private const val PREFS = "performance"
     private const val KEY_ON = "on_value"

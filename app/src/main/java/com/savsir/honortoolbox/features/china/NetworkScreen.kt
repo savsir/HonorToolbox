@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.china
 
+import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.ui.components.TechDetails
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,29 +17,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.savsir.honortoolbox.core.SettingRef
-import com.savsir.honortoolbox.core.SettingsTable
 import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ActionRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.launch
 
-private val VOLTE = SettingRef(SettingsTable.GLOBAL, "volte_vt_enabled")
-private val AGPS = SettingRef(SettingsTable.GLOBAL, "assisted_gps_enabled")
-private val NETWORK_MODE = SettingRef(SettingsTable.GLOBAL, "preferred_network_mode")
+private val VOLTE = KnownKeys.VOLTE
+private val AGPS = KnownKeys.ASSISTED_GPS
+private val NETWORK_MODE = KnownKeys.PREFERRED_NETWORK_MODE
 
 /** Carrier config keys that gate VoLTE, video calling and Wi-Fi calling in the UI. */
 private val CARRIER_KEYS = listOf(
@@ -77,8 +74,7 @@ fun NetworkScreen(nav: Navigator) {
 
     fun runCommands(vararg cmds: String) = scope.launch { show(Shell.runAll(cmds.toList())); reload() }
 
-    ToolScaffold(title = "Ağ ve konum", subtitle = "4.5G (VoLTE), 5G ve konum ayarları", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Ağ ve konum", subtitle = "4.5G (VoLTE), 5G ve konum ayarları", onBack = nav::back) {
         item {
             WarningCard(
                 "Operatörünüz desteklemelidir",

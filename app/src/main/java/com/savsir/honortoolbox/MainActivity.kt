@@ -58,6 +58,7 @@ import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.CommandLogSheet
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.LocalOpenCommandLog
+import com.savsir.honortoolbox.ui.components.LocalOpenSetup
 import com.savsir.honortoolbox.ui.components.Messenger
 import com.savsir.honortoolbox.ui.rememberNavigator
 import com.savsir.honortoolbox.ui.theme.HonorToolboxTheme
@@ -117,6 +118,7 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
     CompositionLocalProvider(
         LocalMessenger provides messenger,
         LocalOpenCommandLog provides { showLog = true },
+        LocalOpenSetup provides { nav.go(Screen.SHIZUKU_SETUP) },
     ) {
         Box(Modifier.fillMaxSize()) {
             val motion = MaterialTheme.motionScheme

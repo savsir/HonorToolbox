@@ -3,8 +3,7 @@ package com.savsir.honortoolbox.features.performance
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.view.Display
-import com.savsir.honortoolbox.core.SettingRef
-import com.savsir.honortoolbox.core.SettingsTable
+import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.core.VerifiedWrite
 import kotlinx.coroutines.delay
@@ -17,10 +16,9 @@ import kotlin.math.roundToInt
  */
 object RefreshRate {
 
-    val PEAK = SettingRef(SettingsTable.SYSTEM, "peak_refresh_rate")
-    val MIN = SettingRef(SettingsTable.SYSTEM, "min_refresh_rate")
-    /** Honor/Huawei key that mirrors the choice in Display settings, on builds that have it. */
-    val HONOR = SettingRef(SettingsTable.SYSTEM, "user_refresh_rate")
+    val PEAK = KnownKeys.PEAK_REFRESH_RATE
+    val MIN = KnownKeys.MIN_REFRESH_RATE
+    val HONOR = KnownKeys.HONOR_REFRESH_RATE
 
     data class Report(
         val writes: List<VerifiedWrite>,

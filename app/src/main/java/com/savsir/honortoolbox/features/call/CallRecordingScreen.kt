@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.SettingRef
@@ -26,19 +27,17 @@ import com.savsir.honortoolbox.core.SettingsTable
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ActionRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.launch
 
-private const val KEY = "enable_record_auto_key"
+private const val KEY = KnownKeys.CALL_RECORDING
 private const val PREF_ACCEPTED = "call_recording_legal_accepted"
 private val DIALERS = listOf("com.hihonor.contacts", "com.huawei.contacts", "com.android.contacts", "com.android.dialer")
 
@@ -67,7 +66,7 @@ fun CallRecordingScreen(nav: Navigator) {
     }
     LaunchedEffect(status) { if (status.isReady) reload() }
 
-    ToolScaffold(title = "Arama kaydı", subtitle = "Telefonun yerleşik arama kaydını açın", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = "Arama kaydı", subtitle = "Telefonun yerleşik arama kaydını açın", onBack = nav::back) {
         item {
             WarningCard(
                 "Yasal uyarı",
@@ -87,7 +86,6 @@ fun CallRecordingScreen(nav: Navigator) {
                 }
             }
         }
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
         item {
             SegmentCard(shape = segmentShape(1, 2)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

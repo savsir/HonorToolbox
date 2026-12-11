@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
@@ -41,7 +40,6 @@ import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ShapedIcon
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import kotlinx.coroutines.Dispatchers
@@ -72,8 +70,7 @@ fun WallpaperScreen(nav: Navigator) {
         current = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.current(context) }
     }
 
-    ToolScaffold(title = "Canlı duvar kağıdı", subtitle = "Hareketli duvar kağıdını kilit ekranında da kullanın", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Canlı duvar kağıdı", subtitle = "Hareketli duvar kağıdını kilit ekranında da kullanın", onBack = nav::back) {
         item {
             SegmentCard {
                 Text("Nereye uygulansın?")

@@ -29,7 +29,6 @@ import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import kotlinx.coroutines.launch
 
@@ -69,8 +68,7 @@ fun PrivacyScreen(nav: Navigator) {
 
     fun recommendedOff(list: List<TweakStatus>) = list.filter { it.tweak.recommended == "off" && it.isOn == true }
 
-    ToolScaffold(title = "Gizlilik ve reklamlar", subtitle = app.device.summary, onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Gizlilik ve reklamlar", subtitle = app.device.summary, onBack = nav::back) {
         item {
             InfoText(
                 "Sistem uygulamalarındaki reklamları, önerileri ve kullanım verisi gönderen servisleri kapatın. " +

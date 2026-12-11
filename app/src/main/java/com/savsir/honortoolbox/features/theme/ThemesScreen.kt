@@ -49,7 +49,6 @@ import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
@@ -155,6 +154,7 @@ fun ThemesScreen(nav: Navigator) {
         .with(ThemeRole.ACCENT, Variant.DARK, dark)
 
     ToolScaffold(
+        needsShizuku = true,
         title = "Renkler ve temalar",
         subtitle = "Sistem vurgu rengini değiştirin veya tema oluşturun",
         onBack = nav::back,
@@ -174,7 +174,6 @@ fun ThemesScreen(nav: Navigator) {
             )
         },
     ) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
         if (!OverlayApplier.isSupported) {
             item { InfoText("Bu özellik Android 12 veya daha yenisini gerektirir; temaları hazırlayıp paylaşabilirsiniz ama bu telefona uygulayamazsınız.") }
         }

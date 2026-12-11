@@ -54,7 +54,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
@@ -62,7 +61,6 @@ import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -114,6 +112,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
 
     val t = theme
     ToolScaffold(
+        needsShizuku = true,
         title = t?.name ?: "Tema",
         subtitle = "Renkleri seçin, önizlemede görün",
         onBack = nav::back,
@@ -192,7 +191,6 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                 }
             }
         }
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
 
         item { SectionHeader("Önizleme") }
         item {

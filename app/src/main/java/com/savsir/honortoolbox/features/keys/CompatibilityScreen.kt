@@ -26,13 +26,11 @@ import com.savsir.honortoolbox.data.DebloatItem
 import com.savsir.honortoolbox.data.TweakStatus
 import com.savsir.honortoolbox.features.theme.OverlayApplier
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfidenceBadge
 import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import kotlinx.coroutines.launch
@@ -49,8 +47,7 @@ fun CompatibilityScreen(nav: Navigator) {
     var scanning by remember { mutableStateOf(false) }
     val d = app.device
 
-    ToolScaffold(title = "Cihaz uyumluluğu", subtitle = d.summary, onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Cihaz uyumluluğu", subtitle = d.summary, onBack = nav::back) {
         item {
             SegmentCard {
                 Text("Telefonunuz", style = MaterialTheme.typography.titleMedium)

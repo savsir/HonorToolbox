@@ -37,14 +37,12 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.Debloat
 import com.savsir.honortoolbox.data.Tweak
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -53,18 +51,6 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-/** Names for keys that screens write without a database entry. */
-private val KNOWN_KEYS = mapOf(
-    "SmartModeStatus" to "Performans modu",
-    "peak_refresh_rate" to "Ekran yenileme hızı (en yüksek)",
-    "min_refresh_rate" to "Ekran yenileme hızı (en düşük)",
-    "user_refresh_rate" to "Ekran yenileme hızı (Honor)",
-    "volte_vt_enabled" to "4.5G aramalar (VoLTE)",
-    "assisted_gps_enabled" to "Hızlı konum (A-GPS)",
-    "preferred_network_mode" to "Tercih edilen ağ türü",
-    "enable_record_auto_key" to "Arama kaydı",
-)
 
 fun stateLabel(state: Packages.State): String = when (state) {
     Packages.State.ENABLED -> "açık"
@@ -80,9 +66,7 @@ suspend fun changeTitles(context: Context, changes: List<Change>): Map<String, S
     return changes.associate { c ->
         c.id to when (c) {
             is Change.Setting ->
-                tweaks.firstOrNull { it is Tweak.Setting && it.ref == c.ref }?.title
-                    ?: KNOWN_KEYS[c.ref.key]
-                    ?: c.ref.key
+                tweaks.firstOrNull { it is Tweak.Setting && it.ref == c.ref }?.title ?: c.ref.key
             is Change.Package ->
                 debloat[c.pkg]
                     ?: tweaks.firstOrNull { it is Tweak.Package && it.packageName == c.pkg }?.title
@@ -146,8 +130,7 @@ fun BackupScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(title = "Yedekle ve geri yükle", subtitle = "Uygulamanın yaptığı değişiklikler", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Yedekle ve geri yükle", subtitle = "Uygulamanın yaptığı değişiklikler", onBack = nav::back) {
         item {
             val reset = drifted?.size ?: 0
             SegmentCard(shape = segmentShape(0, 2)) {

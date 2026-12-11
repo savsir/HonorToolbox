@@ -32,7 +32,6 @@ import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -58,8 +57,7 @@ fun PerformanceScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(title = "Performans ve ekran", subtitle = "Hız, pil ve ekran akıcılığı", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Performans ve ekran", subtitle = "Hız, pil ve ekran akıcılığı", onBack = nav::back) {
         item { SectionHeader("Performans modu") }
         item {
             SegmentCard(shape = segmentShape(0, 3)) {

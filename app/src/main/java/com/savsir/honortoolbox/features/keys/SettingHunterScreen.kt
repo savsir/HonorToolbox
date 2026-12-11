@@ -49,13 +49,11 @@ import com.savsir.honortoolbox.data.DeviceMatch
 import com.savsir.honortoolbox.data.KeyCategory
 import com.savsir.honortoolbox.data.Tweak
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -108,8 +106,7 @@ fun SettingHunterScreen(nav: Navigator) {
         onDispose { cr.unregisterContentObserver(observer) }
     }
 
-    ToolScaffold(title = "Ayar avcısı", subtitle = "Bir ayarın arka planda neyi değiştirdiğini bulun", onBack = nav::back) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
+    ToolScaffold(needsShizuku = true, title = "Ayar avcısı", subtitle = "Bir ayarın arka planda neyi değiştirdiğini bulun", onBack = nav::back) {
         item {
             SegmentCard {
                 Text("Nasıl kullanılır", style = MaterialTheme.typography.titleMedium)

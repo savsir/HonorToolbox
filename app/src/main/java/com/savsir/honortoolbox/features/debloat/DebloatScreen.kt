@@ -49,7 +49,6 @@ import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.RiskBadge
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ShizukuCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.WarningCard
@@ -110,11 +109,11 @@ fun DebloatScreen(nav: Navigator) {
     }
 
     ToolScaffold(
+        needsShizuku = true,
         title = "Gereksiz uygulamalar",
         subtitle = "Kapattıklarınızı istediğiniz zaman geri açabilirsiniz",
         onBack = nav::back,
     ) {
-        item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }, compact = true) }
         item {
             WarningCard(
                 "Geri alınabilir, ama dikkatli olun",

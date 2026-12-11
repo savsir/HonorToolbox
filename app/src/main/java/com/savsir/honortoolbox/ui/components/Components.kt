@@ -98,6 +98,9 @@ val LocalMessenger = compositionLocalOf<Messenger> { error("Messenger not provid
 /** Opens the command log sheet. */
 val LocalOpenCommandLog = compositionLocalOf<() -> Unit> { {} }
 
+/** Opens the Shizuku setup assistant. */
+val LocalOpenSetup = compositionLocalOf<() -> Unit> { {} }
+
 /* ---------- Colours ---------- */
 
 val pageColor: Color
@@ -120,12 +123,15 @@ fun ToolScaffold(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    /** Shows the compact Shizuku status card as the first item, for screens that run shell commands. */
+    needsShizuku: Boolean = false,
     actions: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val openLog = LocalOpenCommandLog.current
+    val openSetup = LocalOpenSetup.current
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor,
@@ -164,8 +170,10 @@ fun ToolScaffold(
                 bottom = padding.calculateBottomPadding() + 96.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            content = content,
-        )
+        ) {
+            if (needsShizuku) item(key = "shizuku-card") { ShizukuCard(onOpenSetup = openSetup, compact = true) }
+            content()
+        }
     }
 }
 
