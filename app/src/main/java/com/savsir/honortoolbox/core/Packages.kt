@@ -30,12 +30,20 @@ object Packages {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)).toString()
     }.getOrNull()
 
-    suspend fun disable(pkg: String) = Shell.run("pm disable-user --user 0 ${Shell.quote(pkg)}")
-    suspend fun enable(pkg: String) = Shell.run("pm enable --user 0 ${Shell.quote(pkg)}")
+    suspend fun disable(pkg: String) = tracked(pkg, State.DISABLED, "pm disable-user --user 0 ${Shell.quote(pkg)}")
+    suspend fun enable(pkg: String) = tracked(pkg, State.ENABLED, "pm enable --user 0 ${Shell.quote(pkg)}")
 
     /** Removes the package for user 0 only; the system image keeps the APK, so it can come back. */
-    suspend fun uninstallForUser(pkg: String) = Shell.run("pm uninstall -k --user 0 ${Shell.quote(pkg)}")
-    suspend fun restore(pkg: String) = Shell.run("cmd package install-existing --user 0 ${Shell.quote(pkg)}")
+    suspend fun uninstallForUser(pkg: String) = tracked(pkg, State.UNINSTALLED, "pm uninstall -k --user 0 ${Shell.quote(pkg)}")
+    suspend fun restore(pkg: String) = tracked(pkg, State.ENABLED, "cmd package install-existing --user 0 ${Shell.quote(pkg)}")
+
+    /** Runs [command] and records the new state of [pkg] in [ChangeJournal] when it succeeds. */
+    private suspend fun tracked(pkg: String, target: State, command: String): ShellResult {
+        val before = ChangeJournal.packageBefore(pkg)
+        val r = Shell.run(command)
+        if (r.isSuccess) ChangeJournal.recordPackage(pkg, before, target)
+        return r
+    }
 
     suspend fun forceStop(pkg: String) = Shell.run("am force-stop ${Shell.quote(pkg)}")
 }

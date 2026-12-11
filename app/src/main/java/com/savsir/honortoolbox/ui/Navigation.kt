@@ -23,6 +23,7 @@ enum class Screen {
     SETTING_HUNTER,
     KEY_DATABASE,
     COMPATIBILITY,
+    BACKUP,
     DEBLOAT,
     UPDATE_BLOCKER,
     NETWORK,

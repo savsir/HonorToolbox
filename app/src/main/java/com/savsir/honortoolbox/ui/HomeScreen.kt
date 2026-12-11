@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SettingsInputAntenna
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -39,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.savsir.honortoolbox.app
+import com.savsir.honortoolbox.features.backup.DriftCard
+import com.savsir.honortoolbox.features.backup.rememberDrift
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.ShapedIcon
 import com.savsir.honortoolbox.ui.components.ShizukuCard
@@ -80,6 +83,7 @@ private val sections = listOf(
     ),
     Section(
         "Gelişmiş", MaterialShapes.Cookie9Sided, listOf(
+            Entry(Screen.BACKUP, Icons.Rounded.SettingsBackupRestore, "Yedekle ve geri yükle", "Yaptığın değişiklikleri yeniden uygula, geri al veya dosyaya kaydet"),
             Entry(Screen.SETTING_HUNTER, Icons.Rounded.Search, "Ayar avcısı", "Bir ayarı değiştirince arkada neyin değiştiğini bul"),
             Entry(Screen.KEY_DATABASE, Icons.Rounded.Storage, "Ayar listesi", "Diğer kullanıcıların bulduğu gizli ayarlar"),
             Entry(Screen.COMPATIBILITY, Icons.Rounded.Verified, "Cihaz uyumluluğu", "Bu telefonda hangi özellikler çalışır?"),
@@ -91,6 +95,7 @@ private val sections = listOf(
 fun HomeScreen(nav: Navigator) {
     val device = LocalContext.current.app.device
     var menuOpen by remember { mutableStateOf(false) }
+    val drift = rememberDrift()
     ToolScaffold(
         title = "Honor Toolbox",
         subtitle = device.summary,
@@ -115,6 +120,7 @@ fun HomeScreen(nav: Navigator) {
         },
     ) {
         item { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }) }
+        if (drift.changes.isNotEmpty()) item(key = "drift") { DriftCard(drift, onDetails = { nav.go(Screen.BACKUP) }) }
         sections.forEach { section ->
             item(key = section.title) { SectionHeader(section.title) }
             section.entries.forEachIndexed { i, e ->

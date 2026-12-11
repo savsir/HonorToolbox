@@ -3,6 +3,7 @@ package com.savsir.honortoolbox
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.core.DeviceInfo
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyDatabase
@@ -24,6 +25,7 @@ class HonorToolboxApp : Application() {
             // SystemProperties is read by reflection for the MagicOS version
             runCatching { HiddenApiBypass.addHiddenApiExemptions("Landroid/os/SystemProperties") }
         }
+        ChangeJournal.init(this)
         ShizukuManager.init(this)
     }
 }

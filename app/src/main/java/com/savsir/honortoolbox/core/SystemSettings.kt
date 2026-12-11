@@ -30,21 +30,37 @@ object SystemSettings {
         return r.stdout.takeIf { it.isNotEmpty() && it != "null" }
     }
 
-    suspend fun put(ref: SettingRef, value: String): ShellResult =
-        Shell.run("settings put ${ref.table.id} ${Shell.quote(ref.key)} ${Shell.quote(value)}")
+    /** Writes [value] and records the change in [ChangeJournal]. */
+    suspend fun put(ref: SettingRef, value: String): ShellResult {
+        val before = if (ChangeJournal.isTracked(ref)) null else get(ref)
+        val r = rawPut(ref, value)
+        if (r.isSuccess) ChangeJournal.recordSetting(ref, before, value)
+        return r
+    }
 
-    suspend fun delete(ref: SettingRef): ShellResult =
-        Shell.run("settings delete ${ref.table.id} ${Shell.quote(ref.key)}")
+    /** Deletes the key and records the change in [ChangeJournal]. */
+    suspend fun delete(ref: SettingRef): ShellResult {
+        val before = if (ChangeJournal.isTracked(ref)) null else get(ref)
+        val r = Shell.run("settings delete ${ref.table.id} ${Shell.quote(ref.key)}")
+        if (r.isSuccess) ChangeJournal.recordSetting(ref, before, null)
+        return r
+    }
+
+    private suspend fun rawPut(ref: SettingRef, value: String): ShellResult =
+        Shell.run("settings put ${ref.table.id} ${Shell.quote(ref.key)} ${Shell.quote(value)}")
 
     /**
      * Writes [value] and reads the key back. Some ROMs accept the write and silently restore the old
-     * value, so a successful exit code alone does not mean the setting took.
+     * value, so a successful exit code alone does not mean the setting took; only a write that took
+     * is recorded in [ChangeJournal].
      */
     suspend fun putVerified(ref: SettingRef, value: String): VerifiedWrite {
         val before = get(ref)
-        val write = put(ref, value)
+        val write = rawPut(ref, value)
         val after = get(ref)
-        return VerifiedWrite(ref, before, value, after, write)
+        return VerifiedWrite(ref, before, value, after, write).also {
+            if (it.verified) ChangeJournal.recordSetting(ref, before, value)
+        }
     }
 
     /** Every key and value of [table]. */

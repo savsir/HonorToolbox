@@ -36,6 +36,13 @@ Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): n
 - Key database: bundled, community (downloaded from `database/keys-community.json`) and your own
 - Compatibility scan: only what exists on this model and MagicOS version is shown
 
+**Backup and restore**
+- Every settings write and package change goes into a change journal with its original value
+- Changes a system update or reset undid are detected; a home screen card re-applies them
+- Undo one change or all of them, back to the state before the app first touched it
+- Export and import a backup file (JSON) with the journal, saved themes and your own keys; on
+  import, protected packages and packages missing on the phone are skipped
+
 **Infrastructure**
 - Shizuku setup and after-reboot assistant with MagicOS-specific steps (home screen menu)
 - In-app update (home screen menu) from GitHub releases; the APK is installed only if its SHA-256 matches

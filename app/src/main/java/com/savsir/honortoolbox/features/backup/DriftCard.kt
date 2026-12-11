@@ -1,0 +1,93 @@
+package com.savsir.honortoolbox.features.backup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.app
+import com.savsir.honortoolbox.core.Change
+import com.savsir.honortoolbox.core.ChangeJournal
+import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.ui.components.LocalMessenger
+import com.savsir.honortoolbox.ui.components.SegmentCard
+import kotlinx.coroutines.launch
+
+private const val PREF_HIDDEN = "drift_hidden_signature"
+
+/** Identifies one set of reset changes, so that hiding the card lasts until something else resets. */
+private fun signature(changes: List<Change>) = changes.map { it.id }.sorted().joinToString("|").hashCode().toString()
+
+/**
+ * Journal entries the phone no longer holds (after a system update or a reset), unless the user
+ * hid the card for exactly this set. Empty while Shizuku is not running.
+ */
+class DriftState(val changes: List<Change>, val hide: () -> Unit, val refresh: () -> Unit)
+
+@Composable
+fun rememberDrift(): DriftState {
+    val prefs = LocalContext.current.app.prefs
+    val status by ShizukuManager.status.collectAsStateWithLifecycle()
+    val journal by ChangeJournal.changes.collectAsStateWithLifecycle()
+    var drifted by remember { mutableStateOf<List<Change>>(emptyList()) }
+    var tick by remember { mutableStateOf(0) }
+    var hidden by remember { mutableStateOf(prefs.getString(PREF_HIDDEN, null)) }
+
+    LaunchedEffect(status, journal, tick) {
+        drifted = if (status.isReady && journal.isNotEmpty()) ChangeJournal.driftedChanges() else emptyList()
+    }
+    val visible = drifted.takeIf { it.isNotEmpty() && signature(it) != hidden }.orEmpty()
+    return DriftState(
+        changes = visible,
+        hide = {
+            val sig = signature(drifted)
+            prefs.edit { putString(PREF_HIDDEN, sig) }
+            hidden = sig
+        },
+        refresh = { tick++ },
+    )
+}
+
+/** Home screen card: some changes were undone by the system; re-apply them or look closer. */
+@Composable
+fun DriftCard(drift: DriftState, onDetails: () -> Unit) {
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val count = drift.changes.size
+
+    SegmentCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Text("$count değişiklik sıfırlanmış", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Bir sistem güncellemesi veya sıfırlama, bu uygulamayla yaptığınız bazı ayarları geri almış görünüyor.",
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    val ok = drift.changes.count { ChangeJournal.reapply(it) }
+                    messenger.show("Yeniden uygulandı: $ok / $count")
+                    busy = false
+                    drift.refresh()
+                }
+            }) { Text("Yeniden uygula") }
+            TextButton(onClick = onDetails) { Text("Ayrıntılar") }
+            TextButton(onClick = drift.hide) { Text("Gizle") }
+        }
+    }
+}

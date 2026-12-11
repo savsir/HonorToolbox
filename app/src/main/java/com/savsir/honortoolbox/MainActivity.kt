@@ -36,6 +36,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.china.NetworkScreen
+import com.savsir.honortoolbox.features.backup.BackupScreen
 import com.savsir.honortoolbox.features.call.CallRecordingScreen
 import com.savsir.honortoolbox.features.debloat.DebloatScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
@@ -157,6 +158,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.SETTING_HUNTER -> SettingHunterScreen(nav)
         Screen.KEY_DATABASE -> KeyDatabaseScreen(nav)
         Screen.COMPATIBILITY -> CompatibilityScreen(nav)
+        Screen.BACKUP -> BackupScreen(nav)
         Screen.DEBLOAT -> DebloatScreen(nav)
         Screen.UPDATE_BLOCKER -> UpdateBlockerScreen(nav)
         Screen.NETWORK -> NetworkScreen(nav)
