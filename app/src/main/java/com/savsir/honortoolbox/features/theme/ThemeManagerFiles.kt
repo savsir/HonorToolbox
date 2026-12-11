@@ -22,14 +22,19 @@ object ThemeManagerFiles {
 
     /**
      * Copies [file] into Theme Manager's folder under its own name. Theme Manager is stopped first
-     * and its unpacked copy of an earlier version removed, or it would keep showing the old one.
+     * and its unpacked copy of an earlier version moved out of the way, or it would keep showing
+     * the old one. Theme Manager owns that copy, so the shell can't delete what is inside it, only
+     * rename it within `.cache/` (moving it into a subfolder is refused too); the copy goes ahead
+     * either way.
      */
     suspend fun install(file: File): ShellResult {
         val dest = "$THEMES_DIR/${file.name}"
+        val cache = Shell.quote("$THEMES_DIR/.cache/${file.name}")
+        val stale = Shell.quote("$THEMES_DIR/.cache/.old_${file.name}_") + "\$(date +%s)"
         return Shell.run(
             "am force-stop $THEME_MANAGER; " +
                 "mkdir -p ${Shell.quote(THEMES_DIR)} && " +
-                "rm -rf ${Shell.quote("$THEMES_DIR/.cache/${file.name}")} && " +
+                "{ [ ! -e $cache ] || rm -rf $cache 2>/dev/null || mv $cache $stale; } ; " +
                 "cp ${Shell.quote(file.absolutePath)} ${Shell.quote(dest)} && " +
                 "chmod 666 ${Shell.quote(dest)}"
         )

@@ -424,14 +424,16 @@ private fun HonorPackDialog(theme: ThemeSpec, onDismiss: () -> Unit, onBuild: (S
                         Variant.entries.forEach { v ->
                             Box(
                                 Modifier.padding(start = 4.dp).size(20.dp)
-                                    .background(Color(theme.color(g.role, v).toInt()), CircleShape)
+                                    .background(Color(g.color(theme, v).toInt()), CircleShape)
                             )
                         }
                     }
                 }
                 Text(
                     "Anahtarlar genel vurgu rengine bağlı olduğundan düğme gibi bazı öğeler de bu renge geçebilir. " +
-                        "Daireler açık ve koyu temadaki rengi gösterir.",
+                        "Daireler açık ve koyu temadaki rengi gösterir. Hızlı ayarlar ve Ayarlar ikonları beyaz simgeli olduğundan " +
+                        "iki temada da açık temanın rengini, gerekirse koyulaştırılmış olarak alır. " +
+                        "Bildirim arka planlarına dokunulmaz.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
