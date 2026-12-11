@@ -8,9 +8,8 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
@@ -84,9 +83,7 @@ private val sections = listOf(
     Section(
         "Gelişmiş", MaterialShapes.Cookie9Sided, listOf(
             Entry(Screen.BACKUP, Icons.Rounded.SettingsBackupRestore, "Yedekle ve geri yükle", "Yaptığın değişiklikleri yeniden uygula, geri al veya dosyaya kaydet"),
-            Entry(Screen.SETTING_HUNTER, Icons.Rounded.Search, "Ayar avcısı", "Bir ayarı değiştirince arkada neyin değiştiğini bul"),
-            Entry(Screen.KEY_DATABASE, Icons.Rounded.Storage, "Ayar listesi", "Diğer kullanıcıların bulduğu gizli ayarlar"),
-            Entry(Screen.COMPATIBILITY, Icons.Rounded.Verified, "Cihaz uyumluluğu", "Bu telefonda hangi özellikler çalışır?"),
+            Entry(Screen.ADVANCED, Icons.Rounded.Search, "Gelişmiş araçlar", "Ayar avcısı, gizli ayar listesi ve cihaz uyumluluğu"),
         )
     ),
 )
@@ -95,6 +92,7 @@ private val sections = listOf(
 fun HomeScreen(nav: Navigator) {
     val device = LocalContext.current.app.device
     var menuOpen by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     val drift = rememberDrift()
     ToolScaffold(
         title = "Honor Toolbox",
@@ -114,6 +112,11 @@ fun HomeScreen(nav: Navigator) {
                         text = { Text("Uygulama güncellemesi") },
                         leadingIcon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null) },
                         onClick = { menuOpen = false; nav.go(Screen.APP_UPDATE) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Hakkında") },
+                        leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                        onClick = { menuOpen = false; showAbout = true },
                     )
                 }
             }
@@ -141,4 +144,5 @@ fun HomeScreen(nav: Navigator) {
             }
         }
     }
+    if (showAbout) AboutDialog(onDismiss = { showAbout = false })
 }

@@ -125,6 +125,8 @@ fun ToolScaffold(
     onBack: (() -> Unit)? = null,
     /** Shows the compact Shizuku status card as the first item, for screens that run shell commands. */
     needsShizuku: Boolean = false,
+    /** Drawn above everything else in the list, e.g. tabs of a screen made of several tools. */
+    header: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
@@ -171,6 +173,7 @@ fun ToolScaffold(
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            if (header != null) item(key = "header") { header() }
             if (needsShizuku) item(key = "shizuku-card") { ShizukuCard(onOpenSetup = openSetup, compact = true) }
             content()
         }

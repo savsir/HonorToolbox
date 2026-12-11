@@ -82,7 +82,7 @@ fun PrivacyScreen(nav: Navigator) {
             list.isEmpty() -> item {
                 SegmentCard {
                     Text("Bilinen $missing ayarın hiçbiri bu telefonda bulunamadı.")
-                    TextButton(onClick = { nav.go(Screen.SETTING_HUNTER) }) { Text("Ayar avcısıyla kendin bul") }
+                    TextButton(onClick = { nav.go(Screen.ADVANCED, "hunter") }) { Text("Ayar avcısıyla kendin bul") }
                 }
             }
             else -> {

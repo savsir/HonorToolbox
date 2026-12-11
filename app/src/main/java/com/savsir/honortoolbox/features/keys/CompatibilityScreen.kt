@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.app
@@ -24,7 +23,6 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.Debloat
 import com.savsir.honortoolbox.data.DebloatItem
 import com.savsir.honortoolbox.data.TweakStatus
-import com.savsir.honortoolbox.features.theme.OverlayApplier
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfidenceBadge
@@ -37,7 +35,7 @@ import kotlinx.coroutines.launch
 
 /** Checks every database key and package against this phone and lists what is really there. */
 @Composable
-fun CompatibilityScreen(nav: Navigator) {
+fun CompatibilityScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     val app = context.app
     val scope = rememberCoroutineScope()
@@ -47,21 +45,11 @@ fun CompatibilityScreen(nav: Navigator) {
     var scanning by remember { mutableStateOf(false) }
     val d = app.device
 
-    ToolScaffold(needsShizuku = true, title = "Cihaz uyumluluğu", subtitle = d.summary, onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, header = tabs, title = "Gelişmiş araçlar", subtitle = "Uyumluluk: bu telefonda neler çalışır", onBack = nav::back) {
         item {
             SegmentCard {
-                Text("Telefonunuz", style = MaterialTheme.typography.titleMedium)
-                InfoText("\"Tara\"ya dokunun; bu uygulamadaki ayarlardan hangilerinin telefonunuzda çalıştığı listelenir.")
-                Text(
-                    "Model: ${d.brand} ${d.model} (${d.device})\n" +
-                        "MagicOS: ${d.magicOs ?: "—"}   EMUI: ${d.emui ?: "—"}\n" +
-                        "Android SDK: ${d.sdk}\n" +
-                        "Yapı: ${d.buildId}\n" +
-                        "Çin sürümü: ${if (d.isChinaRom) "evet" else "hayır"}\n" +
-                        "Tema uygulama: ${if (OverlayApplier.isSupported) "destekleniyor" else "yok (Android 12 gerekir)"}\n" +
-                        "Shizuku: ${ShizukuManager.serviceUid()?.let { if (it == 0) "root" else "shell (uid $it)" } ?: "çalışmıyor"}",
-                    fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
-                )
+                Text("Bu telefonda neler çalışır?", style = MaterialTheme.typography.titleMedium)
+                InfoText("\"Tara\"ya dokunun; bu uygulamadaki ayarlardan hangilerinin telefonunuzda çalıştığı listelenir. Telefon bilgileri ana ekrandaki ⋮ > Hakkında'da.")
                 Button(enabled = status.isReady && !scanning, onClick = {
                     scanning = true
                     scope.launch {

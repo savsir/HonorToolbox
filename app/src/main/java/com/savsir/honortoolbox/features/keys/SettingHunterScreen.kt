@@ -71,7 +71,7 @@ private val NOISY = Regex("""(?i)(time|timestamp|_count$|last_|uptime|battery|vo
  * meanwhile, since the system notifies per key URI.
  */
 @Composable
-fun SettingHunterScreen(nav: Navigator) {
+fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     val app = context.app
     val messenger = LocalMessenger.current
@@ -106,7 +106,7 @@ fun SettingHunterScreen(nav: Navigator) {
         onDispose { cr.unregisterContentObserver(observer) }
     }
 
-    ToolScaffold(needsShizuku = true, title = "Ayar avcısı", subtitle = "Bir ayarın arka planda neyi değiştirdiğini bulun", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, header = tabs, title = "Gelişmiş araçlar", subtitle = "Ayar avcısı: bir ayarın arka planda neyi değiştirdiğini bulun", onBack = nav::back) {
         item {
             SegmentCard {
                 Text("Nasıl kullanılır", style = MaterialTheme.typography.titleMedium)

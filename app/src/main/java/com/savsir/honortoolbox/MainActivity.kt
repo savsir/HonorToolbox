@@ -40,9 +40,7 @@ import com.savsir.honortoolbox.features.backup.BackupScreen
 import com.savsir.honortoolbox.features.call.CallRecordingScreen
 import com.savsir.honortoolbox.features.debloat.DebloatScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
-import com.savsir.honortoolbox.features.keys.CompatibilityScreen
-import com.savsir.honortoolbox.features.keys.KeyDatabaseScreen
-import com.savsir.honortoolbox.features.keys.SettingHunterScreen
+import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
 import com.savsir.honortoolbox.features.performance.PerformanceScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
@@ -157,9 +155,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.ICONS -> IconsScreen(nav)
         Screen.PERFORMANCE -> PerformanceScreen(nav)
         Screen.PRIVACY -> PrivacyScreen(nav)
-        Screen.SETTING_HUNTER -> SettingHunterScreen(nav)
-        Screen.KEY_DATABASE -> KeyDatabaseScreen(nav)
-        Screen.COMPATIBILITY -> CompatibilityScreen(nav)
+        Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
         Screen.BACKUP -> BackupScreen(nav)
         Screen.DEBLOAT -> DebloatScreen(nav)
         Screen.UPDATE_BLOCKER -> UpdateBlockerScreen(nav)

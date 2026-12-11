@@ -124,7 +124,7 @@ fun PerformanceScreen(nav: Navigator) {
                         onClick = { PerformanceMode.setValues(context, onValue, offValue); messenger.show("Kaydedildi") },
                         modifier = Modifier.weight(1f),
                     ) { Text("Kaydet") }
-                    OutlinedButton(onClick = { nav.go(Screen.SETTING_HUNTER) }, modifier = Modifier.weight(1f)) { Text("Ayar avcısı") }
+                    OutlinedButton(onClick = { nav.go(Screen.ADVANCED, "hunter") }, modifier = Modifier.weight(1f)) { Text("Ayar avcısı") }
                 }
             }
         }

@@ -54,7 +54,7 @@ import java.util.Date
  * file and exports the user's keys to send upstream.
  */
 @Composable
-fun KeyDatabaseScreen(nav: Navigator) {
+fun KeyDatabaseScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     val app = context.app
     val db = app.keyDatabase
@@ -79,7 +79,7 @@ fun KeyDatabaseScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(title = "Ayar listesi", subtitle = app.device.summary, onBack = nav::back) {
+    ToolScaffold(header = tabs, title = "Gelişmiş araçlar", subtitle = "Ayar listesi: bilinen gizli ayarlar", onBack = nav::back) {
         item {
             SegmentCard {
                 Text("Kullanıcıların bulduğu ayarlar", style = MaterialTheme.typography.titleMedium)
