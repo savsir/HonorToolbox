@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,13 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +53,6 @@ import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.Messenger
-import com.savsir.honortoolbox.ui.components.ToolSwitch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -116,31 +114,22 @@ fun ThemeManagerReadyDialog(
 }
 
 /**
- * What goes into the Honor colour theme besides its colours: whether the user's themed icons are
- * bundled (remembered between builds) and which wallpaper it carries ([picked] from the gallery,
- * null for the current one). Shown by [HonorIconsOption] and [HonorWallpaperOption].
+ * The wallpaper the Honor colour theme carries: [picked] from the gallery, or null for the
+ * current one. Shown by [HonorWallpaperOption].
  */
 @Stable
-class HonorPackOptions internal constructor(private val context: Context) {
-    var includeIcons by mutableStateOf(prefs(context).getBoolean(KEY_INCLUDE_ICONS, false))
-        private set
+class HonorPackOptions internal constructor() {
     var picked by mutableStateOf<Uri?>(null)
-
-    fun changeIncludeIcons(on: Boolean) {
-        includeIcons = on
-        prefs(context).edit { putBoolean(KEY_INCLUDE_ICONS, on) }
-    }
 
     companion object {
         internal fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        internal const val PREFS = "honor_pack_prefs"
-        private const val KEY_INCLUDE_ICONS = "include_icons"
+        private const val PREFS = "honor_pack_prefs"
     }
 }
 
 /**
  * Builds the Honor colour theme (.hnt) from a [ThemeSpec] and copies it into Theme Manager:
- * optionally bundles the user's themed icons, adds the wallpaper, shows progress, then clear
+ * bundles the user's themed icons, adds the wallpaper, shows progress, then clear
  * numbered steps to apply. [groups] are the areas the theme colours; they are chosen next to the
  * area colours and kept between visits. Call [Dialogs] once in the screen.
  */
@@ -154,7 +143,7 @@ class HonorColorsAction internal constructor(
     /** Honor's Theme Manager is installed, so a colour theme can be added. */
     val available: Boolean = ThemeManagerFiles.isInstalled(context)
 
-    val options = HonorPackOptions(context)
+    val options = HonorPackOptions()
 
     /** Areas the Honor theme colours; the others keep the phone's own colour. */
     var groups by mutableStateOf(loadGroups())
@@ -166,7 +155,6 @@ class HonorColorsAction internal constructor(
     private var pending by mutableStateOf<ThemeSpec?>(null)
     private var iconProgress by mutableStateOf<Pair<Int, Int>?>(null)
     private var done by mutableStateOf(false)
-    private var builtWithIcons by mutableStateOf(false)
 
     /** The last theme was built without the wallpaper, which could not be read. */
     private var wallpaperMissing by mutableStateOf(false)
@@ -182,7 +170,7 @@ class HonorColorsAction internal constructor(
         return HonorColorPack.ALL_REGIONS.filterTo(mutableSetOf()) { it.id !in excluded }
     }
 
-    /** Opens a short sheet for [theme] with the icon and wallpaper options, then builds it. */
+    /** Opens a short sheet for [theme] with the wallpaper choice, then builds it. */
     fun start(theme: ThemeSpec) {
         pending = theme
     }
@@ -200,32 +188,28 @@ class HonorColorsAction internal constructor(
             messenger.show(str(R.string.hnt_no_groups))
             return
         }
-        val includeIcons = options.includeIcons
         val wallpaper = options.picked
         val regions = groups
         building = true
-        builtWithIcons = includeIcons
         scope.launch {
             var iconBundle: IconPack.IconsBundle? = null
             try {
                 runCatching {
-                    if (includeIcons) {
-                        val effectiveShared = sharedColor ?: ActiveColor(
-                            light = theme.color(ThemeRole.ACCENT, Variant.LIGHT),
-                            dark = theme.color(ThemeRole.ACCENT, Variant.DARK),
-                            style = theme.style,
-                            seed = theme.color(ThemeRole.ACCENT, Variant.LIGHT).toInt(),
-                            hasUserSelection = true,
-                        )
-                        iconProgress = 0 to 0
-                        iconBundle = IconPack.buildIconsBundle(
-                            context = context,
-                            style = iconStyle,
-                            shared = effectiveShared,
-                            collectPreview = false,
-                        ) { d, t -> iconProgress = d to t }
-                        iconProgress = null
-                    }
+                    val effectiveShared = sharedColor ?: ActiveColor(
+                        light = theme.color(ThemeRole.ACCENT, Variant.LIGHT),
+                        dark = theme.color(ThemeRole.ACCENT, Variant.DARK),
+                        style = theme.style,
+                        seed = theme.color(ThemeRole.ACCENT, Variant.LIGHT).toInt(),
+                        hasUserSelection = true,
+                    )
+                    iconProgress = 0 to 0
+                    iconBundle = IconPack.buildIconsBundle(
+                        context = context,
+                        style = iconStyle,
+                        shared = effectiveShared,
+                        collectPreview = false,
+                    ) { d, t -> iconProgress = d to t }
+                    iconProgress = null
                     // A whole theme replaces the home wallpaper with its own, so it carries one:
                     // the picked image, else the current wallpaper
                     val jpeg = withContext(Dispatchers.IO) {
@@ -283,7 +267,7 @@ class HonorColorsAction internal constructor(
             val note = if (wallpaperMissing) {
                 stringResource(R.string.hnt_wallpaper_missing)
             } else null
-            ThemeManagerReadyDialog(HntKind.COLORS, withIcons = builtWithIcons, note = note) { done = false }
+            ThemeManagerReadyDialog(HntKind.COLORS, withIcons = true, note = note) { done = false }
         }
     }
 
@@ -303,77 +287,38 @@ fun rememberHonorColorsAction(onOpenIcons: (() -> Unit)? = null): HonorColorsAct
 }
 
 /**
- * The "add my icons" switch with a summary of the icon style and, when on, a few of the icons
- * that will be bundled ([preview]). The style itself is set in the Icons section of the Honor
- * tab; [onOpenIcons] adds a button that goes there, for screens outside it.
+ * The wallpaper the Honor theme carries: the current one, or an image from the gallery.
+ * [onChange] hears the user switch between them, e.g. to take the colour from the new one.
  */
 @Composable
-fun HonorIconsOption(
+fun HonorWallpaperOption(
     options: HonorPackOptions,
-    iconStyle: IconStyle,
-    preview: List<ImageBitmap> = emptyList(),
-    onOpenIcons: (() -> Unit)? = null,
+    showTitle: Boolean = true,
+    onChange: (Uri?) -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { options.changeIncludeIcons(!options.includeIcons) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.hnt_include_icons), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(R.string.hnt_include_icons_body, iconStyle.shape.label, iconStyle.paletteSummary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ToolSwitch(checked = options.includeIcons, onCheckedChange = { options.changeIncludeIcons(it) })
-        }
-        AnimatedVisibility(options.includeIcons && preview.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                preview.take(6).forEach { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
-            }
-        }
-        if (onOpenIcons != null) {
-            TextButton(onClick = onOpenIcons) {
-                Text(stringResource(R.string.hnt_all_icon_settings))
-            }
-        } else {
-            Text(
-                stringResource(R.string.hnt_icons_set_in_tab),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/** The wallpaper the Honor theme carries: the current one, or an image from the gallery. */
-@Composable
-fun HonorWallpaperOption(options: HonorPackOptions) {
     val context = LocalContext.current
     var thumb by remember { mutableStateOf<ImageBitmap?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) options.picked = uri
+        if (uri != null) {
+            options.picked = uri
+            onChange(uri)
+        }
     }
     val picked = options.picked
     LaunchedEffect(picked) {
         thumb = picked?.let { uri -> withContext(Dispatchers.IO) { CurrentWallpaper.thumbnail(context, uri) }?.asImageBitmap() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.common_wallpaper), style = MaterialTheme.typography.titleSmall)
+        if (showTitle) Text(stringResource(R.string.common_wallpaper), style = MaterialTheme.typography.titleSmall)
         ConnectedChoiceRow(
             options = listOf(false, true),
             selected = picked != null,
             onSelect = { useGallery ->
                 if (useGallery) {
                     pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                } else {
+                } else if (picked != null) {
                     options.picked = null
+                    onChange(null)
                 }
             },
         ) { stringResource(if (it) R.string.hnt_pick_gallery else R.string.hnt_current) }
@@ -408,7 +353,7 @@ fun HonorWallpaperOption(options: HonorPackOptions) {
     }
 }
 
-/** Last check before building from the theme editor: icons, wallpaper and the build button. */
+/** Last check before building from the theme editor: the wallpaper and the build button. */
 @Composable
 private fun HonorPackSheet(
     action: HonorColorsAction,
@@ -432,11 +377,16 @@ private fun HonorPackSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.theme_build_honor), style = MaterialTheme.typography.titleLarge)
-            HonorIconsOption(
-                options = action.options,
-                iconStyle = iconStyle,
-                onOpenIcons = onOpenIcons?.let { open -> { onDismiss(); open() } },
+            Text(
+                stringResource(R.string.hnt_icons_included, iconStyle.shape.label, iconStyle.paletteSummary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onOpenIcons != null) {
+                TextButton(onClick = { onDismiss(); onOpenIcons() }) {
+                    Text(stringResource(R.string.hnt_all_icon_settings))
+                }
+            }
             HonorWallpaperOption(action.options)
             Text(
                 stringResource(R.string.hnt_groups_summary, action.groups.size, ThemeRegion.entries.size),

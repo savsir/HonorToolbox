@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +51,7 @@ import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.color.utilities.SchemeVibrant
 import com.google.android.material.color.utilities.Score
 import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.features.wallpaper.CurrentWallpaper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -73,17 +75,31 @@ object WallpaperPalette {
         val colors = runCatching {
             WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
         }.getOrNull() ?: return@withContext emptyList()
+        seedsOf(colors)
+    }
 
+    /** Up to four seed colours from the image at [uri], e.g. a wallpaper picked from the gallery. */
+    suspend fun seeds(context: Context, uri: Uri): List<Int> = withContext(Dispatchers.IO) {
+        if (!isSupported) return@withContext emptyList()
+        val bitmap = CurrentWallpaper.thumbnail(context, uri) ?: return@withContext emptyList()
+        try {
+            runCatching { WallpaperColors.fromBitmap(bitmap) }.getOrNull()?.let(::seedsOf).orEmpty()
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun seedsOf(colors: WallpaperColors): List<Int> {
         val main = listOfNotNull(colors.primaryColor, colors.secondaryColor, colors.tertiaryColor)
             .map { it.toArgb() }
         // Android 12+ keeps the whole quantized population; earlier releases only the three main colours.
         val population: Map<Int, Int> = allColors(colors)?.takeIf { it.isNotEmpty() }
             ?: main.withIndex().associate { (i, c) -> c to (main.size - i) }
-        if (population.isEmpty()) return@withContext emptyList()
+        if (population.isEmpty()) return emptyList()
 
         val ranked = Score.score(population, MAX_SEEDS, FALLBACK_SEED, true)
         // A grey wallpaper scores nothing but the fallback; still offer its own colours after it.
-        (ranked + main).distinct().take(MAX_SEEDS)
+        return (ranked + main).distinct().take(MAX_SEEDS)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -181,13 +197,17 @@ fun WallpaperColorChooser(
     modifier: Modifier = Modifier,
     selectedSeed: Int? = null,
     style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
+    /** An image to take the colours from instead of the current wallpaper. */
+    source: Uri? = null,
 ) {
     val context = LocalContext.current
     var seeds by remember { mutableStateOf<List<Int>?>(null) }
     var selected by remember { mutableStateOf(selectedSeed) }
     var reloadTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(selectedSeed) { selected = selectedSeed }
-    LaunchedEffect(reloadTick) { seeds = WallpaperPalette.seeds(context) }
+    LaunchedEffect(reloadTick, source) {
+        seeds = if (source != null) WallpaperPalette.seeds(context, source) else WallpaperPalette.seeds(context)
+    }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(

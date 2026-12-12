@@ -2,66 +2,49 @@ package com.savsir.honortoolbox.features.theme
 
 import android.content.Context
 import android.net.Uri
-import androidx.activity.compose.ManagedActivityResultLauncher
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
-import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.icons.IconStyle
 import com.savsir.honortoolbox.features.icons.IconsTabState
 import com.savsir.honortoolbox.features.icons.iconsTabContent
 import com.savsir.honortoolbox.str
-import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
-import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.Messenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.WarningCard
-import com.savsir.honortoolbox.ui.components.segmentColors
-import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -134,20 +117,11 @@ class ColorTabState internal constructor(
         }
     }
 
-    fun saveAsTheme(nav: Navigator) {
-        val repo = context.app.themes
+    /** Takes the main colour from [uri]'s best colour, or the current wallpaper's when null. */
+    fun useWallpaper(uri: Uri?) {
         scope.launch {
-            val existing = repo.list().map { it.name }
-            var uniqueName = str(R.string.theme_accent_name)
-            var index = 2
-            while (uniqueName in existing) {
-                uniqueName = str(R.string.theme_accent_name_n, index)
-                index++
-            }
-            val spec = activeColor.state.toThemeSpec(uniqueName)
-            repo.save(spec)
-            messenger.show(str(R.string.theme_saved_to_mine, spec.name))
-            nav.go(Screen.THEME_EDITOR, spec.name)
+            val seeds = if (uri != null) WallpaperPalette.seeds(context, uri) else WallpaperPalette.seeds(context)
+            seeds.firstOrNull()?.let(activeColor::pickWallpaperSeed)
         }
     }
 }
@@ -190,25 +164,12 @@ fun LazyListScope.monetTabContent(
         }
     }
 
-    item(key = "monet-status") {
-        StatusCard(state, shizukuReady)
-    }
-
     item(key = "monet-info") {
-        SegmentCard(modifier = Modifier.padding(top = 8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.monet_info_title), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.monet_info_body) + "\n" +
-                            stringResource(if (exact) R.string.theme_system_exact else R.string.theme_system_monet),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        InfoCard(
+            title = stringResource(R.string.monet_info_title),
+            body = stringResource(R.string.monet_info_body) + "\n" +
+                stringResource(if (exact) R.string.theme_system_exact else R.string.theme_system_monet),
+        )
     }
 
     item(key = "monet-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
@@ -224,14 +185,38 @@ fun LazyListScope.monetTabContent(
             )
         }
     }
+
+    item(key = "monet-status-header") { SectionHeader(stringResource(R.string.theme_status_header)) }
+    item(key = "monet-status") {
+        StatusCard(state, shizukuReady)
+    }
+}
+
+/** A short explanation at the top of a tab: an info icon, a title and a few lines. */
+@Composable
+private fun InfoCard(title: String, body: String) {
+    SegmentCard(modifier = Modifier.padding(top = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 /**
- * The shared colour, picked from the wallpaper, a ready-made swatch or a custom picker; with
- * exact overlays (root) light and dark are picked separately.
+ * The shared colour, picked from the wallpaper ([wallpaper] when an image stands in for it), a
+ * ready-made swatch or a custom picker; with exact overlays (root) light and dark are picked
+ * separately.
  */
 @Composable
-private fun ColorChoiceCard(state: ColorTabState, exact: Boolean) {
+private fun ColorChoiceCard(state: ColorTabState, exact: Boolean, wallpaper: Uri? = null) {
     val c = state.activeColor.state
     var source by rememberSaveable { mutableStateOf(ColorSource.WALLPAPER) }
     SegmentCard {
@@ -248,6 +233,7 @@ private fun ColorChoiceCard(state: ColorTabState, exact: Boolean) {
                 onPick = { seed -> state.activeColor.pickWallpaperSeed(seed) },
                 selectedSeed = c.seed,
                 style = c.style,
+                source = wallpaper,
             )
             ColorSource.PRESET -> SwatchesRow(argb = argb, onSelect = pick)
             ColorSource.CUSTOM -> ColorPicker(argb = argb, onChange = pick, showAlpha = false, showSwatches = false)
@@ -286,9 +272,10 @@ private fun CurrentColorLine(argb: Long) {
 }
 
 /**
- * Honor tab: everything that goes into the Theme Manager colour theme — the colour (shared with
- * the Monet tab), how it is spread over the areas, each area's own colour, the icons and the
- * wallpaper. It is built with the floating button.
+ * Honor tab: everything that goes into the Theme Manager colour theme — the wallpaper, the
+ * colour (shared with the Monet tab, taken from that wallpaper), how it is spread over the areas,
+ * each area's own colour and the icons, which are always bundled. It is built with the floating
+ * button.
  */
 fun LazyListScope.honorTabContent(
     state: ColorTabState,
@@ -306,10 +293,27 @@ fun LazyListScope.honorTabContent(
             WarningCard(stringResource(R.string.icons_no_theme_manager), stringResource(R.string.theme_honor_missing))
         }
     }
-    item(key = "honor-info") { InfoText(stringResource(R.string.theme_honor_body)) }
+    item(key = "honor-info") {
+        InfoCard(
+            title = stringResource(R.string.honor_info_title),
+            body = stringResource(R.string.theme_honor_body),
+        )
+    }
+
+    item(key = "honor-wallpaper-header") { SectionHeader(stringResource(R.string.common_wallpaper)) }
+    item(key = "honor-wallpaper") {
+        SegmentCard {
+            HonorWallpaperOption(honor.options, showTitle = false, onChange = state::useWallpaper)
+            Text(
+                stringResource(R.string.hnt_wallpaper_colors),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 
     item(key = "honor-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
-    item(key = "honor-color") { ColorChoiceCard(state, exact) }
+    item(key = "honor-color") { ColorChoiceCard(state, exact, wallpaper = honor.options.picked) }
 
     item(key = "honor-style-header") { SectionHeader(stringResource(R.string.theme_styles)) }
     item(key = "honor-style") {
@@ -339,18 +343,6 @@ fun LazyListScope.honorTabContent(
         sharedColor = c,
         shizukuReady = shizukuReady,
     )
-
-    item(key = "honor-pack-header") { SectionHeader(stringResource(R.string.hnt_contents)) }
-    item(key = "honor-include-icons") {
-        SegmentCard(shape = segmentShape(0, 2)) {
-            HonorIconsOption(honor.options, icons.style)
-        }
-    }
-    item(key = "honor-wallpaper") {
-        SegmentCard(shape = segmentShape(1, 2)) {
-            HonorWallpaperOption(honor.options)
-        }
-    }
     if (!shizukuReady) {
         item(key = "honor-shizuku") { InfoText(stringResource(R.string.hnt_needs_shizuku)) }
     }
@@ -410,83 +402,4 @@ private fun TechDialog(state: ColorTabState, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
-}
-
-@Stable
-class SavedThemesState internal constructor(
-    val openDoc: ManagedActivityResultLauncher<Array<String>, Uri?>,
-) {
-    var themes by mutableStateOf<List<ThemeSpec>?>(null)
-}
-
-@Composable
-fun rememberSavedThemesState(nav: Navigator): SavedThemesState {
-    val context = LocalContext.current
-    val repo = context.app.themes
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
-    val openDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            runCatching { repo.importFrom(uri) }
-                .onSuccess { theme ->
-                    repo.save(theme)
-                    messenger.show(str(R.string.theme_imported, theme.name))
-                    nav.go(Screen.THEME_EDITOR, theme.name)
-                }
-                .onFailure { messenger.show(str(R.string.import_failed, it.message.orEmpty())) }
-        }
-    }
-    val state = remember(openDoc) { SavedThemesState(openDoc) }
-    LaunchedEffect(Unit) { state.themes = repo.list() }
-    return state
-}
-
-/**
- * Saved themes list: keep the current colours as a theme, open one in the editor, start a new
- * one or import a shared file.
- */
-fun LazyListScope.savedThemesContent(
-    state: SavedThemesState,
-    nav: Navigator,
-    current: ActiveColor,
-    onSaveCurrent: () -> Unit,
-) {
-    item(key = "saved-info") {
-        InfoText(stringResource(R.string.theme_saved_info))
-    }
-    item(key = "saved-current") {
-        SegmentedListItem(
-            onClick = onSaveCurrent,
-            shapes = ListItemDefaults.segmentedShapes(0, 1),
-            colors = segmentColors(),
-            leadingContent = { Swatches(current.toThemeSpec()) },
-            supportingContent = { Text(stringResource(R.string.theme_save_current_body)) },
-        ) { Text(stringResource(R.string.theme_save_current)) }
-    }
-    item(key = "saved-header") { SectionHeader(stringResource(R.string.theme_tab_saved)) }
-    val list = state.themes
-    when {
-        list == null -> item(key = "saved-loading") { LoadingBlock() }
-        list.isEmpty() -> item(key = "saved-empty") {
-            InfoText(stringResource(R.string.theme_saved_empty))
-        }
-        else -> itemsIndexed(list, key = { _, t -> t.name }) { i, t ->
-            SegmentedListItem(
-                onClick = { nav.go(Screen.THEME_EDITOR, t.name) },
-                shapes = ListItemDefaults.segmentedShapes(i, list.size),
-                colors = segmentColors(),
-                leadingContent = { Swatches(t) },
-                supportingContent = { Text("${t.author.ifBlank { stringResource(R.string.theme_own) }} · ${t.style.label}") },
-            ) { Text(t.name) }
-        }
-    }
-}
-
-@Composable
-private fun Swatches(t: ThemeSpec) {
-    Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-        listOf(ThemeRole.ACCENT, ThemeRole.CARD, ThemeRole.PAGE).forEach { role ->
-            Box(Modifier.size(28.dp).background(Color(t.color(role, Variant.LIGHT).toInt()), CircleShape))
-        }
-    }
 }

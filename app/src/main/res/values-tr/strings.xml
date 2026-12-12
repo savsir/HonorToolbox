@@ -213,10 +213,7 @@
     <string name="setup_check_yourself">Bu adımı kendiniz kontrol edin</string>
     <string name="theme_tab_colors">Renkler</string>
     <string name="theme_tab_icons">İkonlar</string>
-    <string name="theme_tab_saved">Temalarım</string>
     <string name="theme_hub_sub_icons">Tüm uygulama ikonlarını tek renkle temalandırın</string>
-    <string name="theme_hub_sub_saved">Kaydettiğiniz ve içe aktardığınız temalar</string>
-    <string name="theme_open_file">Tema dosyası aç</string>
     <string name="theme_new">Yeni tema</string>
     <string name="theme_applying_colors">Renkler uygulanıyor…</string>
     <string name="theme_takes_seconds">Bu birkaç saniye sürebilir.</string>
@@ -230,9 +227,6 @@
     <string name="theme_step_palette_reset">Sistem renk paleti eski hâline</string>
     <string name="theme_already_system">Zaten telefonun kendi rengi kullanılıyor</string>
     <string name="theme_reset_done">Telefonun kendi renklerine dönüldü</string>
-    <string name="theme_accent_name">Vurgu rengi</string>
-    <string name="theme_accent_name_n">Vurgu rengi %1$d</string>
-    <string name="theme_saved_to_mine">\"%1$s\" Temalarım\'a kaydedildi</string>
     <string name="theme_needs_android12">Telefon geneli renk Android 12 veya daha yenisini gerektirir. Honor uygulamalarının rengini ve ikonları yine de değiştirebilirsiniz.</string>
     <string name="theme_preview">Önizleme</string>
     <string name="theme_dark">Koyu tema</string>
@@ -251,9 +245,6 @@
     <string name="theme_tech_body">Root olmadan: renk, Settings.Secure.theme_customization_overlay_packages ayarına Material You tohum rengi (system_palette) olarak yazılır; SystemUI tüm paleti bundan üretir. Honor\'un kendi uygulamaları için Tema Yöneticisi\'ne .hnt paketi eklenir. Root\'lu Shizuku ile renkler doğrudan fabricated overlay olarak da uygulanabilir.</string>
     <string name="theme_active_overlays">Etkin overlay\'ler:</string>
     <string name="import_failed">İçe aktarılamadı: %1$s</string>
-    <string name="theme_saved_info">Her arayüz rolünü ayrı renklendirin, önizlemede görün ve .htbtheme olarak paylaşın.</string>
-    <string name="theme_saved_empty">Henüz tema yok. Başlamak için \"Yeni tema\"ya dokunun.</string>
-    <string name="theme_own">Kendi temanız</string>
     <string name="monet_tonal_spot">Dengeli</string>
     <string name="monet_vibrant">Canlı</string>
     <string name="monet_expressive">Renkli</string>
@@ -363,6 +354,10 @@
     <string name="theme_tab_monet">Monet</string>
     <string name="theme_tab_honor">Honor</string>
     <string name="theme_hub_sub_monet">Material You renk paleti</string>
+    <string name="theme_status_header">Mevcut durum</string>
+    <string name="honor_info_title">Honor uygulamaları</string>
+    <string name="hnt_wallpaper_colors">Aşağıdaki renkler bu duvar kağıdından alınır.</string>
+    <string name="hnt_icons_included">İkonlarınız (%1$s · %2$s) da temaya eklenir.</string>
     <string name="theme_color_choice">Renk seçimi</string>
     <string name="theme_styles">Stiller</string>
     <string name="monet_info_title">Material You (Monet)</string>
@@ -373,9 +368,6 @@
     <string name="color_source_custom">Özel</string>
     <string name="theme_reset_short">Sıfırla</string>
     <string name="theme_needs_shizuku">Rengi uygulamak için Shizuku çalışıyor olmalı.</string>
-    <string name="theme_save_current">Şu anki renkleri tema olarak kaydet</string>
-    <string name="theme_save_current_body">Ana renk ve bölge renkleri, düzenleyicide ince ayar için</string>
-    <string name="hnt_contents">Temada</string>
     <string name="hnt_needs_shizuku">Honor temasını oluşturmak için Shizuku çalışıyor olmalı.</string>
     <string name="hnt_no_groups">En az bir bölgeyi açın</string>
     <string name="hnt_groups_summary">%2$d bölgeden %1$d tanesi temada · Bölgelere göre renkler kısmından seçilir</string>
@@ -420,12 +412,9 @@
     <string name="icons_reading_apps">Uygulamalar okunuyor</string>
     <string name="hnt_packaging">Honor teması paketleniyor…</string>
     <string name="hnt_wallpaper_missing">Mevcut duvar kağıdı okunamadı (Shizuku gerekli), temaya eklenmedi. Tam tema olarak uygulanırsa duvar kağıdı varsayılana döner; Shizuku\'yu açın veya galeriden bir duvar kağıdı seçip temayı yeniden oluşturun.</string>
-    <string name="hnt_include_icons">İkonlarımı da bu temaya ekle</string>
-    <string name="hnt_include_icons_body">%1$s · %2$s · Kapalıyken mevcut ikonlarınız korunur</string>
     <string name="icons_shape_label">İkon şekli: %1$s</string>
     <string name="icons_style">İkon stili</string>
     <string name="icons_vivid">Canlı renkler</string>
-    <string name="hnt_icons_set_in_tab">Şekil ve renkler yukarıdaki İkonlar bölümünden ayarlanır.</string>
     <string name="hnt_all_icon_settings">İkon ayarlarını aç</string>
     <string name="common_wallpaper">Duvar kağıdı</string>
     <string name="hnt_pick_gallery">Galeriden seç</string>
@@ -470,8 +459,6 @@
     <string name="icons_app_monochrome">Uygulamanın kendi tek renkli ikonu</string>
     <string name="icons_app_monochrome_body">Varsa uygulamanın tasarladığı temalı ikonu kullan (Android 13+). Kapalıyken hepsi otomatik çıkarılır.</string>
     <string name="icons_glyph_size">Otomatik simge boyutu: %1$s</string>
-    <string name="icons_tech">Telefondaki her uygulama için 192 px PNG çizilir ve \"%1$s\" adlı bir .hnt ikon temasına paketlenir (transparent_config.xml ve ikon şeklindeki icon_path.svg ile klasörler buzlu camda kalır). Dosya Shizuku ile şu klasöre kopyalanır:</string>
-    <string name="icons_rebuild_hint">Sonradan yeni uygulama yüklerseniz temayı yeniden oluşturun.</string>
     <string name="icons_build_failed">İkon teması oluşturulamadı</string>
     <string name="icons_all_previews">Tüm önizlemeler (%1$d)</string>
     <string name="icons_search">Uygulama veya paket ara…</string>

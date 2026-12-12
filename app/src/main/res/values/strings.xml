@@ -214,10 +214,7 @@
     <string name="setup_check_yourself">Check this step yourself</string>
     <string name="theme_tab_colors">Colours</string>
     <string name="theme_tab_icons">Icons</string>
-    <string name="theme_tab_saved">My themes</string>
     <string name="theme_hub_sub_icons">Theme every app icon in one colour</string>
-    <string name="theme_hub_sub_saved">Themes you saved and imported</string>
-    <string name="theme_open_file">Open a theme file</string>
     <string name="theme_new">New theme</string>
     <string name="theme_applying_colors">Applying colours…</string>
     <string name="theme_takes_seconds">This can take a few seconds.</string>
@@ -231,9 +228,6 @@
     <string name="theme_step_palette_reset">System colour palette back to the original</string>
     <string name="theme_already_system">The phone\'s own colour is already in use</string>
     <string name="theme_reset_done">Back to the phone\'s own colours</string>
-    <string name="theme_accent_name">Accent colour</string>
-    <string name="theme_accent_name_n">Accent colour %1$d</string>
-    <string name="theme_saved_to_mine">Saved \"%1$s\" to My themes</string>
     <string name="theme_needs_android12">A system-wide colour needs Android 12 or newer. You can still change the colour of Honor\'s apps and the icons.</string>
     <string name="theme_preview">Preview</string>
     <string name="theme_dark">Dark theme</string>
@@ -252,9 +246,6 @@
     <string name="theme_tech_body">Without root, the colour is written to Settings.Secure.theme_customization_overlay_packages as the Material You seed colour (system_palette); SystemUI builds the whole palette from it. For Honor\'s own apps a .hnt package is added to Theme Manager. With Shizuku running as root, colours can also be applied directly as fabricated overlays.</string>
     <string name="theme_active_overlays">Active overlays:</string>
     <string name="import_failed">Could not import: %1$s</string>
-    <string name="theme_saved_info">Colour each interface role separately, see it in the preview and share it as .htbtheme.</string>
-    <string name="theme_saved_empty">No themes yet. Tap \"New theme\" to start.</string>
-    <string name="theme_own">Your own theme</string>
     <string name="monet_tonal_spot">Balanced</string>
     <string name="monet_vibrant">Vibrant</string>
     <string name="monet_expressive">Expressive</string>
@@ -364,6 +355,10 @@
     <string name="theme_tab_monet">Monet</string>
     <string name="theme_tab_honor">Honor</string>
     <string name="theme_hub_sub_monet">The Material You colour palette</string>
+    <string name="theme_status_header">Current state</string>
+    <string name="honor_info_title">Honor apps</string>
+    <string name="hnt_wallpaper_colors">The colours below come from this wallpaper.</string>
+    <string name="hnt_icons_included">Your icons (%1$s · %2$s) are added to the theme too.</string>
     <string name="theme_color_choice">Colour choice</string>
     <string name="theme_styles">Styles</string>
     <string name="monet_info_title">Material You (Monet)</string>
@@ -374,9 +369,6 @@
     <string name="color_source_custom">Custom</string>
     <string name="theme_reset_short">Reset</string>
     <string name="theme_needs_shizuku">Applying the colour needs Shizuku running.</string>
-    <string name="theme_save_current">Save the current colours as a theme</string>
-    <string name="theme_save_current_body">Main colour and area colours, to fine-tune in the editor</string>
-    <string name="hnt_contents">In the theme</string>
     <string name="hnt_needs_shizuku">Building the Honor theme needs Shizuku running.</string>
     <string name="hnt_no_groups">Switch on at least one area</string>
     <string name="hnt_groups_summary">%1$d of %2$d areas are in the theme · choose them under Colours by area</string>
@@ -421,12 +413,9 @@
     <string name="icons_reading_apps">Reading apps</string>
     <string name="hnt_packaging">Packaging the Honor theme…</string>
     <string name="hnt_wallpaper_missing">The current wallpaper could not be read (Shizuku is needed), so it was left out of the theme. Applied as a full theme, the wallpaper goes back to the default; start Shizuku or pick a wallpaper from the gallery and build the theme again.</string>
-    <string name="hnt_include_icons">Add my icons to this theme too</string>
-    <string name="hnt_include_icons_body">%1$s · %2$s · When off, your current icons stay</string>
     <string name="icons_shape_label">Icon shape: %1$s</string>
     <string name="icons_style">Icon style</string>
     <string name="icons_vivid">Vivid colours</string>
-    <string name="hnt_icons_set_in_tab">Shape and colours are set in the Icons section above.</string>
     <string name="hnt_all_icon_settings">Open icon settings</string>
     <string name="common_wallpaper">Wallpaper</string>
     <string name="hnt_pick_gallery">From gallery</string>
@@ -471,8 +460,6 @@
     <string name="icons_app_monochrome">The app\'s own monochrome icon</string>
     <string name="icons_app_monochrome_body">Use the themed icon the app designed, if any (Android 13+). When off, every glyph is extracted automatically.</string>
     <string name="icons_glyph_size">Automatic glyph size: %1$s</string>
-    <string name="icons_tech">A 192 px PNG is drawn for every app on the phone and packed into a .hnt icon theme named \"%1$s\" (transparent_config.xml and an icon_path.svg in the icon shape keep folders frosted glass). Shizuku copies the file to this folder:</string>
-    <string name="icons_rebuild_hint">If you install new apps later, build the theme again.</string>
     <string name="icons_build_failed">Could not build the icon theme</string>
     <string name="icons_all_previews">All previews (%1$d)</string>
     <string name="icons_search">Search apps or packages…</string>

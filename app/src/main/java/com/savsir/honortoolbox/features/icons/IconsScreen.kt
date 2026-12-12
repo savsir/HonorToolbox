@@ -34,14 +34,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,10 +64,8 @@ import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
 import com.savsir.honortoolbox.features.theme.ThemeManagerReadyDialog
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
-import com.savsir.honortoolbox.ui.components.ExpandableSection
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.CoroutineScope
@@ -166,7 +164,7 @@ fun LazyListScope.iconsTabContent(
     }
 
     item(key = "icons-preview") {
-        val previewShape = segmentShape(0, 3)
+        val previewShape = segmentShape(0, 4)
         SegmentCard(
             modifier = Modifier.clip(previewShape).clickable { state.showAllPreview = true },
             shape = previewShape,
@@ -196,7 +194,7 @@ fun LazyListScope.iconsTabContent(
     }
 
     item(key = "icons-shape") {
-        SegmentCard(shape = segmentShape(1, 3)) {
+        SegmentCard(shape = segmentShape(1, 4)) {
             Text(stringResource(R.string.icons_shape, style.shape.label), style = MaterialTheme.typography.titleSmall)
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -225,7 +223,7 @@ fun LazyListScope.iconsTabContent(
     }
 
     item(key = "icons-colors") {
-        SegmentCard(shape = segmentShape(2, 3)) {
+        SegmentCard(shape = segmentShape(2, 4)) {
             Text(stringResource(R.string.theme_tab_colors), style = MaterialTheme.typography.titleSmall)
             ConnectedChoiceRow(IconPalette.entries, style.palette, { state.update(style.copy(palette = it)) }) { it.label }
             if (style.palette != IconPalette.CUSTOM) {
@@ -325,16 +323,9 @@ fun LazyListScope.iconsTabContent(
         }
     }
 
-    item(key = "icons-build") {
-        Button(
-            enabled = shizukuReady && state.hasThemeManager && state.progress == null,
-            onClick = { state.buildIconTheme(sharedColor) },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) { Text(stringResource(R.string.icons_build)) }
-    }
-
     item(key = "icons-tuning") {
-        ExpandableSection(stringResource(R.string.icons_fine_tuning), modifier = Modifier.padding(top = 12.dp), shape = segmentShape(0, 2)) {
+        SegmentCard(shape = segmentShape(3, 4)) {
+            Text(stringResource(R.string.icons_fine_tuning), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.icons_app_monochrome), style = MaterialTheme.typography.titleSmall)
@@ -359,14 +350,12 @@ fun LazyListScope.iconsTabContent(
         }
     }
 
-    item(key = "icons-tech") {
-        TechDetails(shape = segmentShape(1, 2)) {
-            InfoText(
-                stringResource(R.string.icons_tech, IconPack.TITLE)
-            )
-            Text(ThemeManagerFiles.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
-            InfoText(stringResource(R.string.icons_rebuild_hint))
-        }
+    item(key = "icons-build") {
+        Button(
+            enabled = shizukuReady && state.hasThemeManager && state.progress == null,
+            onClick = { state.buildIconTheme(sharedColor) },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) { Text(stringResource(R.string.icons_build)) }
     }
 }
 
