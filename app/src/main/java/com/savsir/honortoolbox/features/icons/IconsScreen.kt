@@ -1,6 +1,9 @@
 package com.savsir.honortoolbox.features.icons
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,6 +68,7 @@ import com.savsir.honortoolbox.features.theme.ThemeManagerReadyDialog
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
+import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -81,9 +85,10 @@ class IconsTabState internal constructor(
     val context: Context,
     private val scope: CoroutineScope,
     initialSeed: Int,
-    val allApps: List<IconPack.App>,
     val hasThemeManager: Boolean,
 ) {
+    /** Every launcher app, read in the background; null until then. */
+    var allApps by mutableStateOf<List<IconPack.App>?>(null)
     var style by mutableStateOf(IconStyle.load(context))
     var lastMonetSeed by mutableStateOf(style.monetSeed ?: initialSeed)
     var editingForeground by mutableStateOf(false)
@@ -91,7 +96,8 @@ class IconsTabState internal constructor(
     var done by mutableStateOf(false)
     var failure by mutableStateOf<String?>(null)
     var showAllPreview by mutableStateOf(false)
-    var preview by mutableStateOf<List<ImageBitmap>>(emptyList())
+    /** The live preview icons; null until the first set is drawn. */
+    var preview by mutableStateOf<List<ImageBitmap>?>(null)
 
     fun update(s: IconStyle) {
         style = s
@@ -118,14 +124,20 @@ class IconsTabState internal constructor(
 fun rememberIconsTabState(activeColor: ActiveColor): IconsTabState {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val allApps = remember { IconPack.apps(context) }
-    val previewApps = remember(allApps) { allApps.take(PREVIEW_COUNT) }
     val hasThemeManager = remember { ThemeManagerFiles.isInstalled(context) }
     val state = remember(context, scope) {
-        IconsTabState(context, scope, activeColor.effectiveSeed(), allApps, hasThemeManager)
+        IconsTabState(context, scope, activeColor.effectiveSeed(), hasThemeManager)
     }
 
-    LaunchedEffect(state.style, activeColor) {
+    // Listing apps loads every label: keep it off the main thread so the screen opens at once.
+    LaunchedEffect(state) {
+        if (state.allApps == null) state.allApps = withContext(Dispatchers.IO) { IconPack.apps(context) }
+    }
+
+    val allApps = state.allApps
+    LaunchedEffect(state.style, activeColor, allApps) {
+        if (allApps == null) return@LaunchedEffect
+        val previewApps = allApps.take(PREVIEW_COUNT)
         state.preview = withContext(Dispatchers.Default) {
             val (bg, fg) = state.style.colors(context, activeColor)
             previewApps.mapNotNull { app ->
@@ -165,8 +177,9 @@ fun LazyListScope.iconsTabContent(
 
     item(key = "icons-preview") {
         val previewShape = segmentShape(0, 4)
+        val apps = state.allApps
         SegmentCard(
-            modifier = Modifier.clip(previewShape).clickable { state.showAllPreview = true },
+            modifier = Modifier.clip(previewShape).clickable(enabled = apps != null) { state.showAllPreview = true },
             shape = previewShape,
         ) {
             Row(
@@ -175,18 +188,28 @@ fun LazyListScope.iconsTabContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.theme_preview), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(R.string.icons_see_all, state.allApps.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                AnimatedVisibility(apps != null, enter = fadeIn()) {
+                    Text(
+                        stringResource(R.string.icons_see_all, apps?.size ?: 0),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
-            val rows = state.preview.chunked(6)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                rows.forEach { row ->
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) }
-                        repeat(6 - row.size) { Box(Modifier.size(48.dp)) }
+            // The first preview is drawn in the background: pulse in its place until it is ready.
+            // Later style changes keep the old icons on screen until the new ones are drawn.
+            Crossfade(state.preview, label = "iconsPreview") { ready ->
+                val placeholder = style.shape.polygon.toShape()
+                val cells: List<ImageBitmap?> = ready ?: List(PREVIEW_COUNT) { null }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    cells.chunked(6).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            row.forEach { icon ->
+                                if (icon == null) PlaceholderSwatch(shape = placeholder)
+                                else Image(icon, contentDescription = null, modifier = Modifier.size(48.dp))
+                            }
+                            repeat(6 - row.size) { Box(Modifier.size(48.dp)) }
+                        }
                     }
                 }
             }
@@ -388,7 +411,7 @@ fun IconsTabDialogs(state: IconsTabState, sharedColor: ActiveColor) {
     }
     if (state.showAllPreview) {
         AllIconsPreviewDialog(
-            apps = state.allApps,
+            apps = state.allApps.orEmpty(),
             style = state.style,
             sharedColor = sharedColor,
             onDismiss = { state.showAllPreview = false },

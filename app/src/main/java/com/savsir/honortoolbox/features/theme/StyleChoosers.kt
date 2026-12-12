@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,15 +27,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A round swatch like the wallpaper colour picker's: one colour fills it, two split it top and
- * bottom, three put the first on top and the others side by side below.
+ * bottom, three put the first on top and the others side by side below. Null [colors] (still
+ * being worked out) pulse as a placeholder; new colours slide in instead of snapping.
  */
 @Composable
-fun PaletteSwatch(colors: List<Long>, selected: Boolean, modifier: Modifier = Modifier) {
+fun PaletteSwatch(colors: List<Long>?, selected: Boolean, modifier: Modifier = Modifier) {
+    if (colors.isNullOrEmpty()) {
+        PlaceholderSwatch(modifier = modifier)
+        return
+    }
     val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
-    fun c(i: Int) = Color(colors[i.coerceAtMost(colors.lastIndex)].toInt())
+    val c0 by animateColorAsState(Color(colors[0].toInt()), label = "swatch0")
+    val c1 by animateColorAsState(Color(colors[1.coerceAtMost(colors.lastIndex)].toInt()), label = "swatch1")
+    val c2 by animateColorAsState(Color(colors[2.coerceAtMost(colors.lastIndex)].toInt()), label = "swatch2")
+    fun c(i: Int) = when (i) { 0 -> c0; 1 -> c1; else -> c2 }
     Box(
         modifier
             .size(48.dp)
@@ -58,7 +71,7 @@ fun PaletteSwatch(colors: List<Long>, selected: Boolean, modifier: Modifier = Mo
 @Composable
 private fun StyleOption(
     label: String,
-    colors: List<Long>,
+    colors: List<Long>?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -88,7 +101,7 @@ private fun <T> StyleRow(
     selected: T,
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
-    colors: (T) -> List<Long>,
+    colors: (T) -> List<Long>?,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
@@ -110,15 +123,10 @@ fun MonetStyleChooser(
     selected: MonetTheme.Style,
     onSelect: (MonetTheme.Style) -> Unit,
 ) {
-    val swatches = remember(seed) {
-        MonetTheme.Style.entries.associateWith { style ->
-            val light = WallpaperPalette.roleColors(seed, false, style)
-            val dark = WallpaperPalette.roleColors(seed, true, style)
-            listOf(
-                light.getValue(ThemeRole.ACCENT),
-                dark.getValue(ThemeRole.ACCENT),
-                light.getValue(ThemeRole.FLOATING),
-            )
+    // Eight Material You schemes: worked out off the main thread so the screen opens at once.
+    val swatches by produceState<Map<MonetTheme.Style, List<Long>>?>(null, seed) {
+        value = withContext(Dispatchers.Default) {
+            MonetTheme.Style.entries.associateWith { style -> WallpaperPalette.swatchColors(seed, style) }
         }
     }
     StyleRow(
@@ -126,7 +134,7 @@ fun MonetStyleChooser(
         selected = selected,
         onSelect = onSelect,
         label = { it.label },
-        colors = { swatches.getValue(it) },
+        colors = { swatches?.get(it) },
     )
 }
 
@@ -151,12 +159,14 @@ fun HarmonyChooser(
     onSelect: (RegionHarmony?) -> Unit,
 ) {
     val options = listOf<RegionHarmony?>(null) + RegionHarmony.entries
-    val swatches = remember(light, dark, seed, style) {
-        options.associateWith { h ->
-            if (h == null) listOf(light)
-            else {
-                val s = RegionPalette.suggest(light, dark, seed, style, h)
-                listOf(ThemeRegion.QS_TILES, ThemeRegion.QS_SLIDERS, ThemeRegion.BOTTOM_TABS).map { s.getValue(it).light }
+    val swatches by produceState<Map<RegionHarmony?, List<Long>>?>(null, light, dark, seed, style) {
+        value = withContext(Dispatchers.Default) {
+            options.associateWith { h ->
+                if (h == null) listOf(light)
+                else {
+                    val s = RegionPalette.suggest(light, dark, seed, style, h)
+                    listOf(ThemeRegion.QS_TILES, ThemeRegion.QS_SLIDERS, ThemeRegion.BOTTOM_TABS).map { s.getValue(it).light }
+                }
             }
         }
     }
@@ -165,6 +175,6 @@ fun HarmonyChooser(
         selected = selected,
         onSelect = onSelect,
         label = { it?.label ?: stringResource(R.string.region_harmony_none) },
-        colors = { swatches.getValue(it) },
+        colors = { if (it == null) listOf(light) else swatches?.get(it) },
     )
 }

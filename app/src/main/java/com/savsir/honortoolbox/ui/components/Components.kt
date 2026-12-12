@@ -4,6 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +62,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
@@ -65,6 +72,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -408,6 +416,32 @@ fun LoadingBlock(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
         androidx.compose.material3.LoadingIndicator()
     }
+}
+
+/**
+ * A softly pulsing filled [shape] standing in for content that is still being read or drawn,
+ * e.g. wallpaper colours or icon previews, so the layout keeps its size while it waits.
+ */
+@Composable
+fun Modifier.loadingPulse(shape: Shape = CircleShape): Modifier {
+    val alpha by rememberInfiniteTransition(label = "loadingPulse").animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "loadingPulseAlpha",
+    )
+    val color = MaterialTheme.colorScheme.surfaceContainerHighest
+    val description = stringResource(R.string.common_loading)
+    return this
+        .semantics { contentDescription = description }
+        .clip(shape)
+        .drawBehind { drawRect(color, alpha = alpha) }
+}
+
+/** An empty [size] box of [shape] pulsing with [loadingPulse]. */
+@Composable
+fun PlaceholderSwatch(size: Dp = 48.dp, shape: Shape = CircleShape, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).loadingPulse(shape))
 }
 
 /**

@@ -8,14 +8,11 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -30,12 +27,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +49,7 @@ import com.google.android.material.color.utilities.SchemeVibrant
 import com.google.android.material.color.utilities.Score
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.wallpaper.CurrentWallpaper
+import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -108,6 +106,20 @@ object WallpaperPalette {
         return runCatching {
             HiddenApiBypass.invoke(WallpaperColors::class.java, colors, "getAllColors") as? Map<Int, Int>
         }.getOrNull()
+    }
+
+    /**
+     * The three colours a palette circle shows for [seed] in [style]: the light accent, the dark
+     * accent and the light container tone. Builds two schemes, so call it off the main thread.
+     */
+    fun swatchColors(seed: Int, style: MonetTheme.Style): List<Long> {
+        val light = roleColors(seed, false, style)
+        val dark = roleColors(seed, true, style)
+        return listOf(
+            light.getValue(ThemeRole.ACCENT),
+            dark.getValue(ThemeRole.ACCENT),
+            light.getValue(ThemeRole.FLOATING),
+        )
     }
 
     internal fun schemeFor(seed: Int, dark: Boolean, style: MonetTheme.Style): DynamicScheme {
@@ -206,7 +218,14 @@ fun WallpaperColorChooser(
     var reloadTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(selectedSeed) { selected = selectedSeed }
     LaunchedEffect(reloadTick, source) {
+        seeds = null
         seeds = if (source != null) WallpaperPalette.seeds(context, source) else WallpaperPalette.seeds(context)
+    }
+    // Each circle's colours come from two Material You schemes: worked out off the main thread.
+    val swatches by produceState<List<List<Long>>?>(null, seeds, style) {
+        val list = seeds
+        value = if (list == null) null
+        else withContext(Dispatchers.Default) { list.map { WallpaperPalette.swatchColors(it, style) } }
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,55 +246,60 @@ fun WallpaperColorChooser(
             }
         }
         val list = seeds
-        when {
-            !WallpaperPalette.isSupported ->
-                Text(stringResource(R.string.palette_unsupported), style = MaterialTheme.typography.bodySmall)
-            list == null -> Unit
-            list.isEmpty() -> Text(
-                stringResource(R.string.palette_unreadable),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                list.forEachIndexed { i, seed ->
-                    SeedSwatch(
-                        seed = seed,
-                        selected = seed == selected,
-                        style = style,
-                        description = stringResource(R.string.palette_color_n, i + 1),
-                        onClick = { selected = seed; onPick(seed) },
+        val colors = swatches
+        if (!WallpaperPalette.isSupported) {
+            Text(stringResource(R.string.palette_unsupported), style = MaterialTheme.typography.bodySmall)
+        } else {
+            // Reading the wallpaper takes a moment: pulse in the circles' place until it is done.
+            val phase = when {
+                list == null || (list.isNotEmpty() && colors?.size != list.size) -> SeedsPhase.LOADING
+                list.isEmpty() -> SeedsPhase.EMPTY
+                else -> SeedsPhase.READY
+            }
+            Crossfade(phase, label = "wallpaperSeeds") { p ->
+                when {
+                    p == SeedsPhase.EMPTY -> Text(
+                        stringResource(R.string.palette_unreadable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    p == SeedsPhase.READY && list != null && colors != null && colors.size == list.size ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            list.forEachIndexed { i, seed ->
+                                SeedSwatch(
+                                    colors = colors[i],
+                                    selected = seed == selected,
+                                    description = stringResource(R.string.palette_color_n, i + 1),
+                                    onClick = { selected = seed; onPick(seed) },
+                                )
+                            }
+                        }
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(PLACEHOLDER_SEEDS) { PlaceholderSwatch() }
+                    }
                 }
             }
         }
     }
 }
 
+private enum class SeedsPhase { LOADING, EMPTY, READY }
+
+private const val PLACEHOLDER_SEEDS = 4
+
 @Composable
 private fun SeedSwatch(
-    seed: Int,
+    colors: List<Long>,
     selected: Boolean,
-    style: MonetTheme.Style,
     description: String,
     onClick: () -> Unit,
 ) {
-    val light = remember(seed, style) { WallpaperPalette.roleColors(seed, false, style) }
-    val dark = remember(seed, style) { WallpaperPalette.roleColors(seed, true, style) }
-    val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
-    Box(
-        Modifier
-            .size(48.dp)
-            .border(3.dp, ring, CircleShape)
+    PaletteSwatch(
+        colors = colors,
+        selected = selected,
+        modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = description },
-    ) {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().weight(1f).background(Color(light.getValue(ThemeRole.ACCENT).toInt())))
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                Box(Modifier.fillMaxSize().weight(1f).background(Color(dark.getValue(ThemeRole.ACCENT).toInt())))
-                Box(Modifier.fillMaxSize().weight(1f).background(Color(light.getValue(ThemeRole.FLOATING).toInt())))
-            }
-        }
-    }
+    )
 }

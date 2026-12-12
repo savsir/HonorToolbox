@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Honor Toolbox</string>
     <string name="tile_performance">Performance mode</string>
+    <string name="common_loading">Loading</string>
     <string name="common_applied">Applied</string>
     <string name="common_error">Error: %1$s</string>
     <string name="common_exit_code">code %1$d</string>

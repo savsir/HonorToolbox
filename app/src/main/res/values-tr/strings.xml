@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tile_performance">Performans modu</string>
+    <string name="common_loading">Yükleniyor</string>
     <string name="common_applied">Uygulandı</string>
     <string name="common_error">Hata: %1$s</string>
     <string name="common_exit_code">kod %1$d</string>
