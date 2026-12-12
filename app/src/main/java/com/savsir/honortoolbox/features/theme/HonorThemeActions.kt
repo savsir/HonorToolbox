@@ -125,7 +125,7 @@ class HonorPackOptions internal constructor(private val context: Context) {
         private set
     var picked by mutableStateOf<Uri?>(null)
 
-    fun setIncludeIcons(on: Boolean) {
+    fun changeIncludeIcons(on: Boolean) {
         includeIcons = on
         prefs(context).edit { putBoolean(KEY_INCLUDE_ICONS, on) }
     }
@@ -316,7 +316,7 @@ fun HonorIconsOption(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable { options.setIncludeIcons(!options.includeIcons) },
+                .clickable { options.changeIncludeIcons(!options.includeIcons) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -328,7 +328,7 @@ fun HonorIconsOption(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            ToolSwitch(checked = options.includeIcons, onCheckedChange = { options.setIncludeIcons(it) })
+            ToolSwitch(checked = options.includeIcons, onCheckedChange = { options.changeIncludeIcons(it) })
         }
         if (onOpenIcons != null) {
             TextButton(onClick = onOpenIcons) {
