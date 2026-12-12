@@ -7,6 +7,7 @@ import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.core.DeviceInfo
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyDatabase
+import com.savsir.honortoolbox.features.backup.AutoReapply
 import com.savsir.honortoolbox.features.theme.ThemeRepository
 import com.savsir.honortoolbox.features.wallpaper.LiveWallpaperRepository
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -27,6 +28,7 @@ class HonorToolboxApp : Application() {
         }
         ChangeJournal.init(this)
         ShizukuManager.init(this)
+        AutoReapply.init(this)
     }
 }
 

@@ -1,10 +1,14 @@
 package com.savsir.honortoolbox.features.backup
 
+import android.Manifest
 import android.content.Context
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -24,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -43,6 +48,7 @@ import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -93,6 +99,8 @@ fun BackupScreen(nav: Navigator) {
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     val changes by ChangeJournal.changes.collectAsStateWithLifecycle()
     val journalProblem by ChangeJournal.storageProblem.collectAsStateWithLifecycle()
+    val lastAutoRun by AutoReapply.lastRun.collectAsStateWithLifecycle()
+    var autoReapply by remember { mutableStateOf(AutoReapply.isEnabled(context)) }
     var titles by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var drifted by remember { mutableStateOf<Set<String>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -101,7 +109,7 @@ fun BackupScreen(nav: Navigator) {
     var pendingImport by remember { mutableStateOf<BackupFile?>(null) }
 
     LaunchedEffect(changes) { titles = changeTitles(context, changes) }
-    LaunchedEffect(status, changes) {
+    LaunchedEffect(status, changes, lastAutoRun) {
         drifted = if (status.isReady) ChangeJournal.driftedChanges().map { it.id }.toSet() else null
     }
 
@@ -123,6 +131,16 @@ fun BackupScreen(nav: Navigator) {
                 .onFailure { messenger.show("Yedeklenemedi: ${it.message}") }
         }
     }
+    // Turning the option on asks for notifications; it stays on without them, only silent
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun setAutoReapply(on: Boolean) {
+        AutoReapply.setEnabled(context, on)
+        autoReapply = on
+        if (on && !AutoReapply.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             runCatching { Backup.read(context, uri) }
@@ -135,7 +153,7 @@ fun BackupScreen(nav: Navigator) {
         journalProblem?.let { p -> item { JournalProblemCard(p) } }
         item {
             val reset = drifted?.size ?: 0
-            SegmentCard(shape = segmentShape(0, 2)) {
+            SegmentCard(shape = segmentShape(0, 3)) {
                 Text(
                     if (changes.isEmpty()) "Henüz bir değişiklik yok" else "${changes.size} değişiklik",
                     style = MaterialTheme.typography.titleMedium,
@@ -164,7 +182,32 @@ fun BackupScreen(nav: Navigator) {
             }
         }
         item {
-            SegmentCard(shape = segmentShape(1, 2)) {
+            SegmentCard(shape = segmentShape(1, 3)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Güncellemeden sonra yeniden uygula", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Telefon yeniden başladığında veya sistem güncellendiğinde sıfırlanan değişiklikler, Shizuku " +
+                                "hazır olur olmaz kendiliğinden yeniden uygulanır ve bir bildirimle haber verilir.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    ToolSwitch(checked = autoReapply, onCheckedChange = ::setAutoReapply)
+                }
+                if (autoReapply) {
+                    Text(
+                        "Shizuku root olmadan çalışıyorsa her açılıştan sonra onu başlatmanız gerekir; uygulama işini " +
+                            "Shizuku başlayınca yapar. MagicOS'ta Ayarlar > Pil > Uygulama başlatma bölümünden Honor " +
+                            "Toolbox'u elle yönetilen yapıp otomatik ve ikincil başlatmaya izin verin.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+        }
+        item {
+            SegmentCard(shape = segmentShape(2, 3)) {
                 Text("Yedek dosyası", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Değişiklikler, kayıtlı temalarınız ve bulduğunuz ayarlar tek bir dosyaya kaydedilir. Sıfırlamadan sonra " +

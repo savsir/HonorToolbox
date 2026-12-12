@@ -48,7 +48,9 @@ fun rememberDrift(): DriftState {
     var tick by remember { mutableStateOf(0) }
     var hidden by remember { mutableStateOf(prefs.getString(PREF_HIDDEN, null)) }
 
-    LaunchedEffect(status, journal, tick) {
+    val lastAutoRun by AutoReapply.lastRun.collectAsStateWithLifecycle()
+
+    LaunchedEffect(status, journal, tick, lastAutoRun) {
         val result = if (status.isReady && journal.isNotEmpty()) ChangeJournal.driftedChanges() else emptyList()
         lastDrifted = result
         drifted = result

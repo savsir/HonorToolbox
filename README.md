@@ -43,6 +43,9 @@ Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): n
 **Backup and restore**
 - Every settings write and package change goes into a change journal with its original value
 - Changes a system update or reset undid are detected; a home screen card re-applies them
+- Optional automatic re-apply: after a reboot or system update, reset changes are put back as soon
+  as Shizuku is ready (at boot with root, otherwise when Shizuku is started) and a notification
+  reports the result
 - Undo one change or all of them, back to the state before the app first touched it
 - Export and import a backup file (JSON) with the journal, saved themes and your own keys; on
   import, protected packages and packages missing on the phone are skipped

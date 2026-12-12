@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Clear the lock-screen wallpaper so it follows the home screen again -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Re-apply changes a reboot or system update undid, and report it -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Every installed package is a debloat candidate -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -60,6 +63,15 @@
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
         </service>
+
+        <!-- After boot: re-apply changes a system update undid (when the user turned it on) -->
+        <receiver
+            android:name=".features.backup.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Downloaded update APKs and exported themes -->
         <provider
