@@ -112,6 +112,39 @@ object HonorColorPack {
         "qs_tile_tint_on_black",
     )
 
+    /**
+     * Fill of the Control Center's brightness and volume sliders (`hncentralslider_progress_color`,
+     * a selector over `hnnotification_brightness_slider_color` at `central_slider_process_alpha`
+     * 0.95, stock #FAFAFA). The selector is overridden by its own name, so they take the "on" tile
+     * colour like the tiles.
+     */
+    private val QS_SLIDER_FILLS = listOf(
+        "hncentralslider_progress_color",
+        "hnnotification_brightness_slider_color",
+    )
+    private const val QS_SLIDER_FILL_ALPHA = "F2"
+
+    /**
+     * Icons sitting on the slider fill: volume (stock `qs_tile_tint_on_color1`, which the template
+     * set to the tile colour itself, so it vanished on a white fill) and brightness (stock yellow
+     * `qs_tile_tint_on_color11`). Tinted via [qsContentColor] like an "on" tile's glyph.
+     */
+    private val QS_SLIDER_ICONS = listOf(
+        "hncontroller_volume_icon_color",
+        "hncontroller_brightness_icon_color",
+    )
+
+    /**
+     * Do Not Disturb / focus mode glyph colours, picked per mode from `ZenModeInteractor.ICON_COLOR`
+     * (MagicUI kit, `framework-res-hnext`). Written only to SystemUI's own kit file so the mode
+     * colour picker in Settings keeps its colours; tinted via [qsContentColor].
+     */
+    private val ZEN_ICON_COLORS = listOf(
+        "gray", "blue", "purple", "light_blue", "light_green", "pink", "orange", "orange_yellow", "yellow", "green",
+    ).map { "zen_mode_icon_color_$it" }
+
+    private val SYSTEM_UI_HNEXT_FILES = setOf("framework-res-hnext/theme.xml", "night/framework-res-hnext/theme.xml")
+
     /** Text sitting on dark frosted glass cards (Wi-Fi/BT large tiles, media player): always white. */
     private val QS_GLASS_TEXT = listOf(
         "qs_tint_on_textcolor",
@@ -373,15 +406,31 @@ object HonorColorPack {
         val iconColors = SETTINGS_ICON_COLORS[module]?.takeIf { Group.SETTINGS_ICONS in groups }.orEmpty()
         val extras = EXTRA_COLORS[module].orEmpty().filter { it.group in groups }
         val extraMain = iconColors.isNotEmpty() || extras.isNotEmpty()
-        val paths = files.keys + (if (extraMain) MAIN_FILES else emptySet())
+        val qsSystemUi = module == SYSTEM_UI && Group.QUICK_SETTINGS in groups
+        val paths = files.keys + (if (extraMain) MAIN_FILES else emptySet()) +
+            (if (qsSystemUi) MAIN_FILES + SYSTEM_UI_HNEXT_FILES else emptySet())
         for (path in paths) {
             val variant = if (path.startsWith("night/")) Variant.DARK else Variant.LIGHT
             val emitted = HashSet<String>()
+            // SystemUI colours set here win over the template's value for the same name
+            val forced = HashMap<String, Pair<String, Long>>()
+            if (qsSystemUi) {
+                val tile = Group.QUICK_SETTINGS.color(theme, variant)
+                val onTile = qsContentColor(tile)
+                if (path in MAIN_FILES) {
+                    QS_SLIDER_FILLS.forEach { forced[it] = QS_SLIDER_FILL_ALPHA to tile }
+                    QS_SLIDER_ICONS.forEach { forced[it] = "" to onTile }
+                } else if (path in SYSTEM_UI_HNEXT_FILES) {
+                    ZEN_ICON_COLORS.forEach { forced[it] = "" to onTile }
+                }
+            }
             val lines = files[path].orEmpty().mapNotNull { (name, alpha) ->
+                forced[name]?.let { (a, c) -> emitted += name; return@mapNotNull colorLine(name, a, c) }
                 val group = classify(module, name)?.takeIf { it in groups && it != Group.SETTINGS_ICONS } ?: return@mapNotNull null
                 emitted += name
                 colorLine(name, alpha, group.color(theme, variant))
             }.toMutableList()
+            forced.forEach { (name, v) -> if (emitted.add(name)) lines += colorLine(name, v.first, v.second) }
             if (path in MAIN_FILES) {
                 extras.forEach {
                     if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.group.color(theme, variant))
