@@ -66,8 +66,12 @@ class ThemeColorStateTest {
     }
 
     @Test
-    fun `qsContentColor uses white on dark tiles and dark on-primary on pastel tiles`() {
-        assertEquals(0xFFFFFFFFL, HonorColorPack.qsContentColor(0xFF904B3CL))
+    fun `qsContentColor uses a pale Monet tone on dark tiles and dark on-primary on pastel tiles`() {
+        val dark = 0xFF904B3CL
+        val onDark = HonorColorPack.qsContentColor(dark)
+        assertNotEquals(0xFFFFFFFFL, onDark)
+        val darkContrast = (wcagLum(onDark) + 0.05) / (wcagLum(dark) + 0.05)
+        assertTrue("Expected contrast >= 4.5 on a dark tile, got $darkContrast", darkContrast >= 4.5)
         val pastel = 0xFFFFB4A4L
         val onPastel = HonorColorPack.qsContentColor(pastel)
         assertNotEquals(0xFFFFFFFFL, onPastel)
@@ -79,9 +83,10 @@ class ThemeColorStateTest {
     }
 
     @Test
-    fun `Group QUICK_SETTINGS stays uniform pastel across light and dark modes`() {
+    fun `Group QUICK_SETTINGS uses the light-mode Settings icon colours in both modes`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec()
-        val expected = spec.color(ThemeRole.CONTROL_CENTER, Variant.DARK)
+        val expected = HonorColorPack.Group.SETTINGS_ICONS.color(spec, Variant.LIGHT)
+        assertEquals(HonorColorPack.qsContentColor(expected), HonorColorPack.qsGlyphColor(spec))
         assertEquals(expected, HonorColorPack.Group.QUICK_SETTINGS.color(spec, Variant.LIGHT))
         assertEquals(expected, HonorColorPack.Group.QUICK_SETTINGS.color(spec, Variant.DARK))
     }
@@ -111,8 +116,9 @@ class ThemeColorStateTest {
         assertEquals(spec.color(ThemeRole.SETTINGS_ICON, Variant.LIGHT), lightPlate)
         assertEquals(spec.color(ThemeRole.SETTINGS_ICON, Variant.DARK), darkPlate)
         assertNotEquals(lightPlate, darkPlate)
-        assertEquals(0xFFFFFFFFL, HonorColorPack.qsContentColor(lightPlate))
+        assertNotEquals(0xFFFFFFFFL, HonorColorPack.qsContentColor(lightPlate))
         assertNotEquals(0xFFFFFFFFL, HonorColorPack.qsContentColor(darkPlate))
+        assertTrue(wcagLum(HonorColorPack.qsContentColor(lightPlate)) > wcagLum(lightPlate))
     }
 
     @Test

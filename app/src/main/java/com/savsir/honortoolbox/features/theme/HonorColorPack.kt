@@ -58,7 +58,7 @@ object HonorColorPack {
 
     /** Parts of the system UI that can be coloured separately, each from one role of the theme. */
     enum class Group(@StringRes private val labelRes: Int, @StringRes private val descriptionRes: Int, val role: ThemeRole) {
-        QUICK_SETTINGS(R.string.group_quick_settings, R.string.group_quick_settings_desc, ThemeRole.CONTROL_CENTER),
+        QUICK_SETTINGS(R.string.group_quick_settings, R.string.group_quick_settings_desc, ThemeRole.SETTINGS_ICON),
         CONTROLS(R.string.group_controls, R.string.group_controls_desc, ThemeRole.ACCENT),
         TAB_BAR(R.string.group_tab_bar, R.string.group_tab_bar_desc, ThemeRole.ACCENT),
         FLOATING(R.string.role_floating, R.string.group_floating_desc, ThemeRole.FLOATING),
@@ -70,13 +70,14 @@ object HonorColorPack {
 
         /**
          * The colour this group gets in [variant]. MagicOS Control Center mixes day and night
-         * resources on dark frosted glass even in light mode, so both modes share the luminous
-         * Material You dark accent with matching [qsContentColor] icons. Switches, checkboxes
-         * and FABs carry fixed white thumbs/glyphs. Settings icons follow each mode's [SETTINGS_ICON]
+         * resources on dark frosted glass even in light mode, so both modes share one pair: the
+         * light-mode Settings icon plate for "on" tiles, slider fills and the volume panel fill, and
+         * its glyph colour ([qsGlyphColor]) for their icons, so they match the Settings list icons.
+         * Switches, checkboxes and FABs carry fixed white thumbs/glyphs. Settings icons follow each mode's [SETTINGS_ICON]
          * colour with matching [qsContentColor] glyphs.
          */
         fun color(theme: ThemeSpec, variant: Variant): Long = when (this) {
-            QUICK_SETTINGS -> theme.color(role, Variant.DARK)
+            QUICK_SETTINGS -> SETTINGS_ICONS.color(theme, Variant.LIGHT)
             CONTROLS, FLOATING -> darkForWhite(theme.color(role, variant), 3.2)
             else -> theme.color(role, variant)
         }
@@ -105,7 +106,7 @@ object HonorColorPack {
     /** The app's own colour files, as opposed to the MagicUI kit ones under `framework-res-hnext/`. */
     private val MAIN_FILES = setOf("theme.xml", "night/theme.xml")
 
-    /** Icon inside an "on" quick settings tile circle, tinted via [qsContentColor]. */
+    /** Icon inside an "on" quick settings tile circle, tinted via [qsGlyphColor]. */
     private val QS_ON_ICONS = listOf(
         "qs_tile_tint_on",
         "qs_tile_tint_on_color1",
@@ -127,7 +128,7 @@ object HonorColorPack {
     /**
      * Icons sitting on the slider fill: volume (stock `qs_tile_tint_on_color1`, which the template
      * set to the tile colour itself, so it vanished on a white fill) and brightness (stock yellow
-     * `qs_tile_tint_on_color11`). Tinted via [qsContentColor] like an "on" tile's glyph.
+     * `qs_tile_tint_on_color11`). Tinted via [qsGlyphColor] like an "on" tile's glyph.
      */
     private val QS_SLIDER_ICONS = listOf(
         "hncontroller_volume_icon_color",
@@ -137,11 +138,23 @@ object HonorColorPack {
     /**
      * Do Not Disturb / focus mode glyph colours, picked per mode from `ZenModeInteractor.ICON_COLOR`
      * (MagicUI kit, `framework-res-hnext`). Written only to SystemUI's own kit file so the mode
-     * colour picker in Settings keeps its colours; tinted via [qsContentColor].
+     * colour picker in Settings keeps its colours; tinted via [qsGlyphColor].
      */
     private val ZEN_ICON_COLORS = listOf(
         "gray", "blue", "purple", "light_blue", "light_green", "pink", "orange", "orange_yellow", "yellow", "green",
     ).map { "zen_mode_icon_color_$it" }
+
+    /**
+     * Inactive row icon of the volume panel without transparent (glass) mode
+     * (`HnVolumePanelDialog.mInactiveTint`): the selector `volume_dialog_icon_color` over stock
+     * black `icon_volume_dialog_color`. The panel's fill, `volume_image_color`, already follows
+     * the template's Quick Settings colour.
+     *
+     * Not themable: with transparent mode on, the icon colour is written in code
+     * (`TransparentModeConst.getVolumeIconColor`, #F2F2F2 fading to #8C8C8C as the level rises),
+     * so no colour name reaches it.
+     */
+    private val VOLUME_PANEL_ICONS = listOf("volume_dialog_icon_color", "icon_volume_dialog_color")
 
     private val SYSTEM_UI_HNEXT_FILES = setOf("framework-res-hnext/theme.xml", "night/framework-res-hnext/theme.xml")
 
@@ -151,16 +164,28 @@ object HonorColorPack {
         "qs_large_tile_text_color",
     )
 
+    /** Glyph colour on an "on" Quick Settings tile, the same as on a light-mode Settings icon plate. */
+    fun qsGlyphColor(theme: ThemeSpec): Long = qsContentColor(Group.QUICK_SETTINGS.color(theme, Variant.LIGHT))
+
     /**
-     * Foreground colour (icon and text) on an active Quick Settings tile painted [tileBg].
-     * Dark/saturated tiles get crisp white; light/pastel tiles (such as Material You dark-mode
-     * primary) get a deep same-hue Material You onPrimary tone (HCT tone 12).
+     * Foreground colour (icon glyph and text) on a plate painted [tileBg]: a Quick Settings "on"
+     * tile or a Settings list icon. Like Pixel's Material You icons it is a same-hue Monet tone,
+     * never plain white or black: dark plates get a pale primaryContainer-like tone (HCT tone 95,
+     * raised until it reads at 4.5:1), light/pastel plates a deep onPrimary-like tone (tone 12).
      */
     fun qsContentColor(tileBg: Long): Long {
         val c = tileBg or 0xFF000000L
-        if (luminance(c) <= 0.20) return 0xFFFFFFFFL
         val hct = Hct.fromInt(c.toInt())
-        return Hct.from(hct.hue, hct.chroma.coerceAtMost(48.0), 12.0).toInt().toLong() and 0xFFFFFFFFL
+        val chroma = hct.chroma.coerceAtMost(36.0)
+        if (luminance(c) > 0.20) {
+            return Hct.from(hct.hue, hct.chroma.coerceAtMost(48.0), 12.0).toInt().toLong() and 0xFFFFFFFFL
+        }
+        val bgLum = luminance(c)
+        for (tone in listOf(95.0, 97.0)) {
+            val fg = Hct.from(hct.hue, chroma, tone).toInt().toLong() and 0xFFFFFFFFL
+            if ((luminance(fg) + 0.05) / (bgLum + 0.05) >= 4.5) return fg
+        }
+        return Hct.from(hct.hue, chroma.coerceAtMost(8.0), 99.0).toInt().toLong() and 0xFFFFFFFFL
     }
 
     private enum class Shade { LIGHTER, BASE }
@@ -416,10 +441,11 @@ object HonorColorPack {
             val forced = HashMap<String, Pair<String, Long>>()
             if (qsSystemUi) {
                 val tile = Group.QUICK_SETTINGS.color(theme, variant)
-                val onTile = qsContentColor(tile)
+                val onTile = qsGlyphColor(theme)
                 if (path in MAIN_FILES) {
                     QS_SLIDER_FILLS.forEach { forced[it] = QS_SLIDER_FILL_ALPHA to tile }
                     QS_SLIDER_ICONS.forEach { forced[it] = "" to onTile }
+                    VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onTile }
                 } else if (path in SYSTEM_UI_HNEXT_FILES) {
                     ZEN_ICON_COLORS.forEach { forced[it] = "" to onTile }
                 }
@@ -436,7 +462,7 @@ object HonorColorPack {
                     if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.group.color(theme, variant))
                 }
                 if (module == SYSTEM_UI && Group.QUICK_SETTINGS in groups) {
-                    val qsOn = qsContentColor(Group.QUICK_SETTINGS.color(theme, variant))
+                    val qsOn = qsGlyphColor(theme)
                     QS_ON_ICONS.forEach {
                         if (emitted.add(it)) lines += colorLine(it, "", qsOn)
                     }
