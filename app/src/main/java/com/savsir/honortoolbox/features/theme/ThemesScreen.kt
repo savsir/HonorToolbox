@@ -5,19 +5,22 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +31,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.features.icons.IconStyle
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
@@ -48,14 +54,20 @@ import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.Messenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.TechDetails
+import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Shared title of every tab of the theme screen. */
+/** Where the main colour is picked from in the System tab. */
+enum class ColorSource(@StringRes val label: Int) {
+    WALLPAPER(R.string.color_source_wallpaper),
+    PRESET(R.string.color_source_preset),
+    CUSTOM(R.string.color_source_custom),
+}
 
+/** State behind the System and Honor tabs: the shared colour, applying it and undoing it. */
 @Stable
 class ColorTabState internal constructor(
     private val context: Context,
@@ -69,6 +81,10 @@ class ColorTabState internal constructor(
     var hasMonetBackup by mutableStateOf(MonetTheme.hasBackup(context))
     var steps by mutableStateOf<List<OverlayApplier.Step>?>(null)
     var busy by mutableStateOf<String?>(null)
+    var techOpen by mutableStateOf(false)
+
+    /** The phone's colours were changed with this app, so there is something to undo. */
+    val changed: Boolean get() = overlays.isNotEmpty() || hasMonetBackup
 
     fun reload() {
         scope.launch {
@@ -149,49 +165,67 @@ fun rememberColorTabState(
     return state
 }
 
+/** Exact overlays can be written (root), so light and dark get their own colour. */
+private fun exactColors(shizukuReady: Boolean) = shizukuReady && MonetTheme.overlaysPossible
+
 /**
- * One colour, two places to put it: the system accent (Material You palette, or exact overlays
- * with root) and Honor's own apps (a Theme Manager colour theme). Also previews and undoes both.
+ * System tab: the main colour and where it comes from, applied system-wide with the floating
+ * button. Per-area colours live in the Honor tab, so the preview here shows the main colour alone.
  */
-fun LazyListScope.colorTabContent(
+fun LazyListScope.systemTabContent(
     state: ColorTabState,
-    nav: Navigator,
     shizukuReady: Boolean,
-    onOpenSaved: () -> Unit,
 ) {
-    val exact = shizukuReady && MonetTheme.overlaysPossible
+    val exact = exactColors(shizukuReady)
     val c = state.activeColor.state
-    val colorTheme = c.toThemeSpec()
 
     if (!OverlayApplier.isSupported) {
-        item(key = "color-compat") {
+        item(key = "system-compat") {
             InfoText(stringResource(R.string.theme_needs_android12))
         }
     }
 
-    item(key = "color-preview-header") { SectionHeader(stringResource(R.string.theme_preview)) }
-    item(key = "color-preview") {
-        CompactThemePreview(colorTheme)
+    item(key = "system-status") {
+        StatusCard(state, shizukuReady)
     }
 
-    item(key = "color-pick-header") { SectionHeader(stringResource(R.string.theme_step_pick)) }
-    item(key = "color-pick") {
-        SegmentCard {
+    item(key = "system-preview-header") { SectionHeader(stringResource(R.string.theme_preview)) }
+    item(key = "system-preview") {
+        CompactThemePreview(c.toThemeSpec().copy(regions = emptyMap()))
+    }
+
+    item(key = "system-color-header") { SectionHeader(stringResource(R.string.theme_main_color)) }
+    item(key = "system-color") {
+        var source by rememberSaveable { mutableStateOf(ColorSource.WALLPAPER) }
+        SegmentCard(shape = segmentShape(0, if (exact) 1 else 2)) {
+            ConnectedChoiceRow(ColorSource.entries, source, { source = it }) { stringResource(it.label) }
             if (exact) {
                 ConnectedChoiceRow(listOf(false, true), state.editingDark, { state.editingDark = it }) {
                     stringResource(if (it) R.string.theme_dark else R.string.theme_light)
                 }
             }
-            ColorSelector(
-                argb = if (exact && state.editingDark) c.dark else c.light,
-                onChange = { state.activeColor.pickColor(it, state.editingDark, exact) },
-                showWallpaper = true,
-                selectedSeed = c.seed,
-                style = c.style,
-                onPickWallpaperSeed = { seed -> state.activeColor.pickWallpaperSeed(seed) },
-                showAlpha = false,
+            val argb = if (exact && state.editingDark) c.dark else c.light
+            val pick: (Long) -> Unit = { state.activeColor.pickColor(it, state.editingDark, exact) }
+            when (source) {
+                ColorSource.WALLPAPER -> WallpaperColorChooser(
+                    onPick = { seed -> state.activeColor.pickWallpaperSeed(seed) },
+                    selectedSeed = c.seed,
+                    style = c.style,
+                )
+                ColorSource.PRESET -> SwatchesRow(argb = argb, onSelect = pick)
+                ColorSource.CUSTOM -> ColorPicker(argb = argb, onChange = pick, showAlpha = false, showSwatches = false)
+            }
+            if (source != ColorSource.CUSTOM) CurrentColorLine(argb)
+            Text(
+                stringResource(if (exact) R.string.theme_system_exact else R.string.theme_system_monet),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!exact) {
+        }
+    }
+    if (!exact) {
+        item(key = "system-style") {
+            SegmentCard(shape = segmentShape(1, 2)) {
                 Text(stringResource(R.string.theme_palette_style), style = MaterialTheme.typography.titleSmall)
                 ConnectedChoiceRow(
                     MonetTheme.Style.entries,
@@ -201,10 +235,92 @@ fun LazyListScope.colorTabContent(
             }
         }
     }
+}
 
-    item(key = "color-regions-header") { SectionHeader(stringResource(R.string.regions_header)) }
-    item(key = "color-regions") {
-        val controller = state.activeColor
+/** What the phone uses right now, with the way back when this app changed it. */
+@Composable
+private fun StatusCard(state: ColorTabState, shizukuReady: Boolean) {
+    SegmentCard(
+        color = if (state.changed) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(if (state.changed) R.string.theme_status_changed else R.string.theme_status_system),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.changed) {
+                TextButton(enabled = shizukuReady, onClick = state::resetColors) {
+                    Text(stringResource(R.string.theme_reset_short))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurrentColorLine(argb: Long) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ColorPreviewSwatch(argb = argb, showAlpha = false, size = 28.dp)
+        Text(formatColorHex(argb, false), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/**
+ * Honor tab: everything that goes into the Theme Manager colour theme — the colour of each area,
+ * which areas it covers, the icons and the wallpaper. It is built with the floating button.
+ */
+fun LazyListScope.honorTabContent(
+    state: ColorTabState,
+    shizukuReady: Boolean,
+    iconStyle: IconStyle,
+    onEditMainColor: () -> Unit,
+    onOpenIcons: () -> Unit,
+) {
+    val honor = state.honor
+    val controller = state.activeColor
+    val c = controller.state
+    val colorTheme = c.toThemeSpec()
+
+    if (!honor.available) {
+        item(key = "honor-missing") {
+            WarningCard(stringResource(R.string.icons_no_theme_manager), stringResource(R.string.theme_honor_missing))
+        }
+    }
+    item(key = "honor-info") { InfoText(stringResource(R.string.theme_honor_body)) }
+
+    item(key = "honor-preview") {
+        CompactThemePreview(colorTheme)
+    }
+
+    item(key = "honor-main") {
+        SegmentCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                    listOf(c.light, c.dark).forEach { argb ->
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .background(Color(argb.toInt()), CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.theme_main_color), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.theme_main_color_from_system),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onEditMainColor) { Text(stringResource(R.string.common_change)) }
+            }
+        }
+    }
+
+    item(key = "honor-regions-header") { SectionHeader(stringResource(R.string.regions_header)) }
+    item(key = "honor-regions") {
         SegmentCard {
             RegionColorsContent(
                 theme = colorTheme,
@@ -213,90 +329,44 @@ fun LazyListScope.colorTabContent(
                 onSetColor = { region, argb, dark -> controller.setRegionColor(region, argb, dark, exact = dark) },
                 onClear = controller::clearRegion,
                 onClearAll = controller::clearRegions,
+                included = honor.groups,
+                onIncluded = honor::setIncluded,
             )
         }
     }
 
-    item(key = "color-apply-header") { SectionHeader(stringResource(R.string.theme_step_apply)) }
-    item(key = "color-apply-system") {
+    item(key = "honor-pack-header") { SectionHeader(stringResource(R.string.hnt_contents)) }
+    item(key = "honor-icons") {
         SegmentCard(shape = segmentShape(0, 2)) {
-            Text(stringResource(R.string.theme_system_wide), style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (exact) stringResource(R.string.theme_system_exact)
-                else stringResource(R.string.theme_system_monet),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                enabled = shizukuReady && OverlayApplier.isSupported,
-                onClick = { state.applyToPhone(exact) },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.theme_apply_phone)) }
+            HonorIconsOption(honor.options, iconStyle, onOpenIcons)
         }
     }
-    item(key = "color-apply-honor") {
+    item(key = "honor-wallpaper") {
         SegmentCard(shape = segmentShape(1, 2)) {
-            Text(stringResource(R.string.theme_honor_apps), style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (state.honor.available) stringResource(R.string.theme_honor_body)
-                else stringResource(R.string.theme_honor_missing),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                enabled = shizukuReady && state.honor.available && !state.honor.building,
-                onClick = {
-                    state.honor.start(
-                        theme = colorTheme,
-                        showRoles = false,
-                        sharedColor = c,
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.theme_build_honor)) }
+            HonorWallpaperOption(honor.options)
         }
     }
+    if (!shizukuReady) {
+        item(key = "honor-shizuku") { InfoText(stringResource(R.string.hnt_needs_shizuku)) }
+    }
+}
 
-    item(key = "color-status-header") { SectionHeader(stringResource(R.string.theme_status_tools)) }
-    item(key = "color-status") {
-        SegmentCard(shape = segmentShape(0, 2)) {
-            Text(
-                if (state.overlays.isNotEmpty() || state.hasMonetBackup) stringResource(R.string.theme_status_changed)
-                else stringResource(R.string.theme_status_system)
-            )
-            OutlinedButton(
-                enabled = shizukuReady,
-                onClick = state::resetColors,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.theme_reset)) }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { state.saveAsTheme(nav) }) {
-                    Text(stringResource(R.string.theme_save_to_mine))
-                }
-                TextButton(onClick = onOpenSaved) {
-                    Text(stringResource(R.string.theme_detailed))
-                }
-            }
-        }
+/** Builds the Honor theme from the shared colour, or says why it can't yet. */
+fun ColorTabState.buildHonor(shizukuReady: Boolean, iconStyle: IconStyle, messenger: Messenger) {
+    when {
+        !honor.available -> messenger.show(str(R.string.theme_honor_missing))
+        !shizukuReady -> messenger.show(str(R.string.hnt_needs_shizuku))
+        honor.building -> Unit
+        else -> honor.build(activeColor.state.toThemeSpec(), iconStyle, activeColor.state)
     }
-    item(key = "color-tech") {
-        TechDetails(shape = segmentShape(1, 2)) {
-            InfoText(
-                stringResource(R.string.theme_tech_body)
-            )
-            Text(
-                "cmd overlay fabricate --user 0 --target android --name htb_accent_light_0 " +
-                    "android:color/accent_device_default_light 0x1c 0x%08x".format(c.light and 0xFFFFFFFF),
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (state.overlays.isNotEmpty()) {
-                Text(stringResource(R.string.theme_active_overlays), style = MaterialTheme.typography.titleSmall)
-                state.overlays.forEach { (id, on) ->
-                    Text("${if (on) "●" else "○"} $id", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
+}
+
+/** Applies the main colour system-wide, or says why it can't. */
+fun ColorTabState.applySystem(shizukuReady: Boolean, messenger: Messenger) {
+    when {
+        !OverlayApplier.isSupported -> messenger.show(str(R.string.theme_needs_android12))
+        !shizukuReady -> messenger.show(str(R.string.theme_needs_shizuku))
+        else -> applyToPhone(exactColors(shizukuReady))
     }
 }
 
@@ -304,6 +374,37 @@ fun LazyListScope.colorTabContent(
 fun ColorTabDialogs(state: ColorTabState) {
     state.busy?.let { ApplyingDialog(it) }
     state.steps?.let { StepsDialog(it) { state.steps = null } }
+    if (state.techOpen) TechDialog(state) { state.techOpen = false }
+}
+
+/** How the colour reaches the system, the command it runs and the overlays this app installed. */
+@Composable
+private fun TechDialog(state: ColorTabState, onDismiss: () -> Unit) {
+    val c = state.activeColor.state
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.common_tech_details)) },
+        text = {
+            SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.theme_tech_body), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "cmd overlay fabricate --user 0 --target android --name htb_accent_light_0 " +
+                            "android:color/accent_device_default_light 0x1c 0x%08x".format(c.light and 0xFFFFFFFF),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (state.overlays.isNotEmpty()) {
+                        Text(stringResource(R.string.theme_active_overlays), style = MaterialTheme.typography.titleSmall)
+                        state.overlays.forEach { (id, on) ->
+                            Text("${if (on) "●" else "○"} $id", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
+    )
 }
 
 @Stable
@@ -335,11 +436,29 @@ fun rememberSavedThemesState(nav: Navigator): SavedThemesState {
     return state
 }
 
-/** Saved themes list: open one in the editor, start a new one or import a shared file. */
-fun LazyListScope.savedThemesContent(state: SavedThemesState, nav: Navigator) {
+/**
+ * Saved themes list: keep the current colours as a theme, open one in the editor, start a new
+ * one or import a shared file.
+ */
+fun LazyListScope.savedThemesContent(
+    state: SavedThemesState,
+    nav: Navigator,
+    current: ActiveColor,
+    onSaveCurrent: () -> Unit,
+) {
     item(key = "saved-info") {
         InfoText(stringResource(R.string.theme_saved_info))
     }
+    item(key = "saved-current") {
+        SegmentedListItem(
+            onClick = onSaveCurrent,
+            shapes = ListItemDefaults.segmentedShapes(0, 1),
+            colors = segmentColors(),
+            leadingContent = { Swatches(current.toThemeSpec()) },
+            supportingContent = { Text(stringResource(R.string.theme_save_current_body)) },
+        ) { Text(stringResource(R.string.theme_save_current)) }
+    }
+    item(key = "saved-header") { SectionHeader(stringResource(R.string.theme_tab_saved)) }
     val list = state.themes
     when {
         list == null -> item(key = "saved-loading") { LoadingBlock() }

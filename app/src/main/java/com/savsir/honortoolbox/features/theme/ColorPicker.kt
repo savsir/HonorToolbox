@@ -80,7 +80,7 @@ private val ColorSliderTrackHeight = 18.dp
 private val ColorSliderThumbSize = 26.dp
 private val CheckerCellSize = 6.dp
 
-private fun formatColorHex(argb: Long, showAlpha: Boolean): String =
+internal fun formatColorHex(argb: Long, showAlpha: Boolean): String =
     if (showAlpha) ThemeSpec.toHex(argb) else "#%06X".format(argb and 0xFFFFFF)
 
 /** Pure-Kotlin HSV colour state that preserves hue/saturation across achromatic edits and 360° wraps. */
@@ -201,7 +201,7 @@ fun ColorSelector(
 }
 
 @Composable
-private fun SwatchesRow(argb: Long, onSelect: (Long) -> Unit) {
+internal fun SwatchesRow(argb: Long, onSelect: (Long) -> Unit) {
     val currentRgb = argb and 0xFFFFFF
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(Swatches) { c ->
@@ -327,7 +327,7 @@ fun ColorPicker(
 }
 
 @Composable
-private fun ColorPreviewSwatch(argb: Long, showAlpha: Boolean, size: Dp) {
+internal fun ColorPreviewSwatch(argb: Long, showAlpha: Boolean, size: Dp) {
     val previewShape = MaterialShapes.Cookie9Sided.toShape()
     val checkerLight = MaterialTheme.colorScheme.surfaceContainerLowest
     val checkerDark = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)

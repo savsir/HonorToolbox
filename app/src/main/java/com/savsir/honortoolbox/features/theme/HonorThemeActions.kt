@@ -5,36 +5,27 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -46,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -57,8 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.icons.IconPack
-import com.savsir.honortoolbox.features.icons.IconPalette
-import com.savsir.honortoolbox.features.icons.IconShape
 import com.savsir.honortoolbox.features.icons.IconStyle
 import com.savsir.honortoolbox.features.wallpaper.CurrentWallpaper
 import com.savsir.honortoolbox.str
@@ -127,9 +115,33 @@ fun ThemeManagerReadyDialog(
 }
 
 /**
+ * What goes into the Honor colour theme besides its colours: whether the user's themed icons are
+ * bundled (remembered between builds) and which wallpaper it carries ([picked] from the gallery,
+ * null for the current one). Shown by [HonorIconsOption] and [HonorWallpaperOption].
+ */
+@Stable
+class HonorPackOptions internal constructor(private val context: Context) {
+    var includeIcons by mutableStateOf(prefs(context).getBoolean(KEY_INCLUDE_ICONS, false))
+        private set
+    var picked by mutableStateOf<Uri?>(null)
+
+    fun setIncludeIcons(on: Boolean) {
+        includeIcons = on
+        prefs(context).edit { putBoolean(KEY_INCLUDE_ICONS, on) }
+    }
+
+    companion object {
+        internal fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        internal const val PREFS = "honor_pack_prefs"
+        private const val KEY_INCLUDE_ICONS = "include_icons"
+    }
+}
+
+/**
  * Builds the Honor colour theme (.hnt) from a [ThemeSpec] and copies it into Theme Manager:
- * optionally bundles and configures the user's themed icons, picks the wallpaper, shows progress,
- * then clear numbered steps to apply. Call [Dialogs] once in the screen.
+ * optionally bundles the user's themed icons, adds the wallpaper, shows progress, then clear
+ * numbered steps to apply. [groups] are the areas the theme colours; they are chosen next to the
+ * area colours and kept between visits. Call [Dialogs] once in the screen.
  */
 @Stable
 class HonorColorsAction internal constructor(
@@ -137,21 +149,20 @@ class HonorColorsAction internal constructor(
     private val scope: CoroutineScope,
     private val messenger: Messenger,
     private val onOpenIcons: (() -> Unit)? = null,
-    private val onIconStyleChanged: ((IconStyle) -> Unit)? = null,
 ) {
     /** Honor's Theme Manager is installed, so a colour theme can be added. */
     val available: Boolean = ThemeManagerFiles.isInstalled(context)
 
+    val options = HonorPackOptions(context)
+
+    /** Areas the Honor theme colours; the others keep the phone's own colour. */
+    var groups by mutableStateOf(loadGroups())
+        private set
+
     var building by mutableStateOf(false)
         private set
 
-    private data class Request(
-        val theme: ThemeSpec,
-        val showRoles: Boolean,
-        val sharedColor: ActiveColor?,
-    )
-
-    private var pending by mutableStateOf<Request?>(null)
+    private var pending by mutableStateOf<ThemeSpec?>(null)
     private var iconProgress by mutableStateOf<Pair<Int, Int>?>(null)
     private var done by mutableStateOf(false)
     private var builtWithIcons by mutableStateOf(false)
@@ -159,30 +170,38 @@ class HonorColorsAction internal constructor(
     /** The last theme was built without the wallpaper, which could not be read. */
     private var wallpaperMissing by mutableStateOf(false)
 
-    private fun prefs() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    /**
-     * Opens the Honor pack sheet for [theme]. [showRoles] names each group's role (useful in the
-     * theme editor).
-     */
-    fun start(
-        theme: ThemeSpec,
-        showRoles: Boolean = false,
-        sharedColor: ActiveColor? = null,
-    ) {
-        pending = Request(theme, showRoles, sharedColor)
+    fun setIncluded(region: ThemeRegion, on: Boolean) {
+        groups = if (on) groups + region else groups - region
+        val excluded = ThemeRegion.entries.filter { it !in groups }.map { it.id }.toSet()
+        HonorPackOptions.prefs(context).edit { putStringSet(KEY_EXCLUDED, excluded) }
     }
 
-    /** [wallpaper] is an image picked from the gallery; null takes the current wallpaper. */
-    private fun build(
+    private fun loadGroups(): Set<ThemeRegion> {
+        val excluded = HonorPackOptions.prefs(context).getStringSet(KEY_EXCLUDED, emptySet()).orEmpty()
+        return HonorColorPack.ALL_REGIONS.filterTo(mutableSetOf()) { it.id !in excluded }
+    }
+
+    /** Opens a short sheet for [theme] with the icon and wallpaper options, then builds it. */
+    fun start(theme: ThemeSpec) {
+        pending = theme
+    }
+
+    /**
+     * Builds [theme] with the current [options] and [groups] at once. [sharedColor] colours the
+     * bundled icons; without it they take the theme's accent.
+     */
+    fun build(
         theme: ThemeSpec,
-        groups: Set<ThemeRegion>,
-        wallpaper: Uri?,
-        includeIcons: Boolean,
-        iconStyle: IconStyle,
-        sharedColor: ActiveColor?,
+        iconStyle: IconStyle = IconStyle.load(context),
+        sharedColor: ActiveColor? = null,
     ) {
-        prefs().edit { putBoolean(KEY_INCLUDE_ICONS, includeIcons) }
+        if (groups.isEmpty()) {
+            messenger.show(str(R.string.hnt_no_groups))
+            return
+        }
+        val includeIcons = options.includeIcons
+        val wallpaper = options.picked
+        val regions = groups
         building = true
         builtWithIcons = includeIcons
         scope.launch {
@@ -214,7 +233,7 @@ class HonorColorsAction internal constructor(
                         } else CurrentWallpaper.readJpeg(context)
                     }
                     wallpaperMissing = jpeg == null
-                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, groups, jpeg, iconBundle))
+                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle))
                 }
                     .onSuccess { r -> if (r.isSuccess) done = true else messenger.result(r) }
                     .onFailure { messenger.show(str(R.string.hnt_build_failed, it.message.orEmpty())) }
@@ -228,19 +247,14 @@ class HonorColorsAction internal constructor(
 
     @Composable
     fun Dialogs() {
-        pending?.let { req ->
-            val savedIncludeIcons = remember(req) { prefs().getBoolean(KEY_INCLUDE_ICONS, false) }
+        pending?.let { theme ->
             HonorPackSheet(
-                theme = req.theme,
-                showRoles = req.showRoles,
-                initialGroups = HonorColorPack.ALL_REGIONS,
-                initialIncludeIcons = savedIncludeIcons,
-                onIconStyleChanged = onIconStyleChanged,
+                action = this,
                 onOpenIcons = onOpenIcons,
                 onDismiss = { pending = null },
-                onBuild = { groups, wallpaper, includeIcons, iconStyle ->
+                onBuild = {
                     pending = null
-                    build(req.theme, groups, wallpaper, includeIcons, iconStyle, req.sharedColor)
+                    build(theme)
                 },
             )
         }
@@ -272,60 +286,127 @@ class HonorColorsAction internal constructor(
         }
     }
 
-    companion object {
-        private const val PREFS = "honor_pack_prefs"
-        private const val KEY_INCLUDE_ICONS = "include_icons"
+    private companion object {
+        const val KEY_EXCLUDED = "excluded_regions"
     }
 }
 
 @Composable
-fun rememberHonorColorsAction(
-    onOpenIcons: (() -> Unit)? = null,
-    onIconStyleChanged: ((IconStyle) -> Unit)? = null,
-): HonorColorsAction {
+fun rememberHonorColorsAction(onOpenIcons: (() -> Unit)? = null): HonorColorsAction {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val messenger = LocalMessenger.current
-    return remember(context, scope, messenger, onOpenIcons, onIconStyleChanged) {
-        HonorColorsAction(context, scope, messenger, onOpenIcons, onIconStyleChanged)
+    return remember(context, scope, messenger, onOpenIcons) {
+        HonorColorsAction(context, scope, messenger, onOpenIcons)
     }
 }
 
+/**
+ * The "add my icons" switch with a summary of the icon style; the style itself is set in the
+ * Icons tab, which [onOpenIcons] opens.
+ */
 @Composable
-private fun HonorPackSheet(
-    theme: ThemeSpec,
-    showRoles: Boolean,
-    initialGroups: Set<ThemeRegion>,
-    initialIncludeIcons: Boolean,
-    onIconStyleChanged: ((IconStyle) -> Unit)?,
+fun HonorIconsOption(
+    options: HonorPackOptions,
+    iconStyle: IconStyle,
     onOpenIcons: (() -> Unit)?,
-    onDismiss: () -> Unit,
-    onBuild: (Set<ThemeRegion>, Uri?, Boolean, IconStyle) -> Unit,
 ) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { options.setIncludeIcons(!options.includeIcons) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.hnt_include_icons), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.hnt_include_icons_body, iconStyle.shape.label, iconStyle.paletteSummary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            ToolSwitch(checked = options.includeIcons, onCheckedChange = { options.setIncludeIcons(it) })
+        }
+        if (onOpenIcons != null) {
+            TextButton(onClick = onOpenIcons) {
+                Text(stringResource(R.string.hnt_all_icon_settings))
+            }
+        }
+    }
+}
+
+/** The wallpaper the Honor theme carries: the current one, or an image from the gallery. */
+@Composable
+fun HonorWallpaperOption(options: HonorPackOptions) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var iconStyle by remember { mutableStateOf(IconStyle.load(context)) }
-    var includeIcons by remember { mutableStateOf(initialIncludeIcons) }
-    var groups by remember { mutableStateOf(initialGroups) }
-    var groupsExpanded by remember { mutableStateOf(showRoles) }
-    var picked by remember { mutableStateOf<Uri?>(null) }
     var thumb by remember { mutableStateOf<ImageBitmap?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) picked = uri
+        if (uri != null) options.picked = uri
     }
+    val picked = options.picked
     LaunchedEffect(picked) {
         thumb = picked?.let { uri -> withContext(Dispatchers.IO) { CurrentWallpaper.thumbnail(context, uri) }?.asImageBitmap() }
     }
-
-    fun updateIconStyle(next: IconStyle) {
-        iconStyle = next
-        next.save(context)
-        onIconStyleChanged?.invoke(next)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.common_wallpaper), style = MaterialTheme.typography.titleSmall)
+        ConnectedChoiceRow(
+            options = listOf(false, true),
+            selected = picked != null,
+            onSelect = { useGallery ->
+                if (useGallery) {
+                    pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                } else {
+                    options.picked = null
+                }
+            },
+        ) { stringResource(if (it) R.string.hnt_pick_gallery else R.string.hnt_current) }
+        if (picked != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    .padding(vertical = 4.dp),
+            ) {
+                thumb?.let {
+                    Image(
+                        it,
+                        contentDescription = stringResource(R.string.hnt_picked_wallpaper),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(40.dp, 64.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+                    )
+                }
+                Text(
+                    stringResource(R.string.hnt_picked_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     }
+}
 
+/** Last check before building from the theme editor: icons, wallpaper and the build button. */
+@Composable
+private fun HonorPackSheet(
+    action: HonorColorsAction,
+    onOpenIcons: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    onBuild: () -> Unit,
+) {
+    val context = LocalContext.current
+    val iconStyle = remember { IconStyle.load(context) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
             modifier = Modifier
@@ -337,201 +418,20 @@ private fun HonorPackSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.theme_build_honor), style = MaterialTheme.typography.titleLarge)
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { includeIcons = !includeIcons },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(stringResource(R.string.hnt_include_icons), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(R.string.hnt_include_icons_body, iconStyle.shape.label, iconStyle.paletteSummary),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        ToolSwitch(checked = includeIcons, onCheckedChange = { includeIcons = it })
-                    }
-
-                    AnimatedVisibility(includeIcons) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(stringResource(R.string.icons_shape_label, iconStyle.shape.label), style = MaterialTheme.typography.labelMedium)
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                items(IconShape.entries, key = { it.name }) { shape ->
-                                    val selected = shape == iconStyle.shape
-                                    val outline = shape.polygon.toShape()
-                                    Box(
-                                        Modifier
-                                            .size(38.dp)
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                                                outline,
-                                            )
-                                            .then(
-                                                if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, outline)
-                                                else Modifier
-                                            )
-                                            .clip(outline)
-                                            .clickable { updateIconStyle(iconStyle.copy(shape = shape)) }
-                                    )
-                                }
-                            }
-                            Text(stringResource(R.string.icons_style), style = MaterialTheme.typography.labelMedium)
-                            ConnectedChoiceRow(
-                                IconPalette.entries,
-                                iconStyle.palette,
-                                { updateIconStyle(iconStyle.copy(palette = it)) },
-                            ) { it.label }
-                            if (iconStyle.palette != IconPalette.CUSTOM) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        stringResource(R.string.icons_vivid),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    ToolSwitch(iconStyle.vivid) { updateIconStyle(iconStyle.copy(vivid = it)) }
-                                }
-                            }
-                        }
-                    }
-
-                    if (onOpenIcons != null) {
-                        TextButton(
-                            onClick = {
-                                onDismiss()
-                                onOpenIcons()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.hnt_all_icon_settings))
-                        }
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.common_wallpaper), style = MaterialTheme.typography.titleSmall)
-                ConnectedChoiceRow(
-                    options = listOf(false, true),
-                    selected = picked != null,
-                    onSelect = { useGallery ->
-                        if (useGallery) {
-                            pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        } else {
-                            picked = null
-                        }
-                    },
-                ) { stringResource(if (it) R.string.hnt_pick_gallery else R.string.hnt_current) }
-                if (picked != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                            .padding(vertical = 4.dp),
-                    ) {
-                        thumb?.let {
-                            Image(
-                                it,
-                                contentDescription = stringResource(R.string.hnt_picked_wallpaper),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(40.dp, 64.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
-                            )
-                        }
-                        Text(
-                            stringResource(R.string.hnt_picked_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(
-                    onClick = { groupsExpanded = !groupsExpanded },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        (if (groupsExpanded) "▾ " else "▸ ") +
-                            stringResource(R.string.hnt_customise_groups, groups.size, ThemeRegion.entries.size),
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                AnimatedVisibility(groupsExpanded) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ThemeRegion.entries.groupBy { it.category }.forEach { (category, regions) ->
-                            Text(
-                                category.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-                            )
-                            regions.forEach { g ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { groups = if (g in groups) groups - g else groups + g }
-                                        .padding(vertical = 4.dp),
-                                ) {
-                                    Checkbox(
-                                        checked = g in groups,
-                                        onCheckedChange = { groups = if (it) groups + g else groups - g },
-                                    )
-                                    Column(Modifier.weight(1f)) {
-                                        Text(g.label, style = MaterialTheme.typography.bodyMedium)
-                                        Text(
-                                            if (showRoles) "${g.description} · ${g.fallbackRole.label}" else g.description,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    (if (g.singleVariant) listOf(Variant.LIGHT) else Variant.entries).forEach { v ->
-                                        Box(
-                                            Modifier
-                                                .padding(start = 4.dp)
-                                                .size(18.dp)
-                                                .background(Color(g.color(theme, v).toInt()), CircleShape)
-                                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
+            HonorIconsOption(
+                options = action.options,
+                iconStyle = iconStyle,
+                onOpenIcons = onOpenIcons?.let { open -> { onDismiss(); open() } },
+            )
+            HonorWallpaperOption(action.options)
+            Text(
+                stringResource(R.string.hnt_groups_summary, action.groups.size, ThemeRegion.entries.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Button(
-                onClick = { onBuild(groups, picked, includeIcons, iconStyle) },
-                enabled = groups.isNotEmpty(),
+                onClick = onBuild,
+                enabled = action.groups.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.hnt_build))

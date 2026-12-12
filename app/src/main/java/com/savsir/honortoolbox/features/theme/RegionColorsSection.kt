@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -35,18 +40,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
+import com.savsir.honortoolbox.ui.components.ToolSwitch
 
 /**
  * Theme Park-style colours per part of the Honor UI: a harmony that spreads suggested colours
- * over the [ThemeRegion]s, and a row per region that opens a picker for a colour of its own.
- * Used inside a card; the caller keeps the state.
+ * over the [ThemeRegion]s, and the regions under collapsible category headings, each opening a
+ * picker for a colour of its own. Used inside a card; the caller keeps the state.
  *
  * [onSetColor] gets the edited variant: a light pick derives the dark tone, a dark pick changes
  * only the dark colour. [onClear] hands a region back to the suggestion or the main colour.
+ * With [included], each region also gets a switch that puts it in the Honor theme or leaves it
+ * on the phone's own colour.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -57,8 +66,11 @@ fun ColumnScope.RegionColorsContent(
     onSetColor: (region: ThemeRegion, argb: Long, editingDark: Boolean) -> Unit,
     onClear: (ThemeRegion) -> Unit,
     onClearAll: () -> Unit,
+    included: Set<ThemeRegion>? = null,
+    onIncluded: ((ThemeRegion, Boolean) -> Unit)? = null,
 ) {
     var editing by rememberSaveable { mutableStateOf<ThemeRegion?>(null) }
+    var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
     Text(stringResource(R.string.region_harmony), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -77,14 +89,26 @@ fun ColumnScope.RegionColorsContent(
     )
 
     ThemeRegion.entries.groupBy { it.category }.forEach { (category, regions) ->
-        Text(
-            category.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 4.dp),
+        val expanded = category.name in open
+        CategoryHeader(
+            theme = theme,
+            category = category,
+            regions = regions,
+            included = included,
+            expanded = expanded,
+            onClick = { open = if (expanded) open - category.name else open + category.name },
         )
-        regions.forEach { region ->
-            RegionRow(theme, region) { editing = region }
+        AnimatedVisibility(expanded) {
+            Column {
+                regions.forEach { region ->
+                    RegionRow(
+                        theme = theme,
+                        region = region,
+                        included = included?.let { region in it },
+                        onIncluded = onIncluded?.let { set -> { on: Boolean -> set(region, on) } },
+                    ) { editing = region }
+                }
+            }
         }
     }
 
@@ -108,31 +132,95 @@ fun ColumnScope.RegionColorsContent(
     }
 }
 
+/** A category's heading: its regions' colours at a glance and how many have a colour of their own. */
 @Composable
-private fun RegionRow(theme: ThemeSpec, region: ThemeRegion, onClick: () -> Unit) {
+private fun CategoryHeader(
+    theme: ThemeSpec,
+    category: RegionCategory,
+    regions: List<ThemeRegion>,
+    included: Set<ThemeRegion>?,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    val own = regions.count { theme.regions[it]?.manual == true }
+    val off = included?.let { set -> regions.count { it !in set } } ?: 0
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(category.label, style = MaterialTheme.typography.titleSmall)
+            Text(
+                buildList {
+                    add(pluralStringResource(R.plurals.region_cat_count, regions.size, regions.size))
+                    if (own > 0) add(pluralStringResource(R.plurals.region_cat_own, own, own))
+                    if (off > 0) add(pluralStringResource(R.plurals.region_cat_off, off, off))
+                }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+            regions.forEach { region ->
+                Box(
+                    Modifier
+                        .size(20.dp)
+                        .background(Color(region.color(theme, Variant.LIGHT).toInt()), CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                )
+            }
+        }
+        Icon(
+            if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun RegionRow(
+    theme: ThemeSpec,
+    region: ThemeRegion,
+    included: Boolean?,
+    onIncluded: ((Boolean) -> Unit)?,
+    onClick: () -> Unit,
+) {
     val own = theme.regions[region]
+    val inTheme = included != false
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(enabled = inTheme, onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(region.label, style = MaterialTheme.typography.bodyMedium)
             Text(
                 when {
+                    !inTheme -> stringResource(R.string.region_excluded)
                     own?.manual == true -> stringResource(R.string.region_manual)
                     own != null -> stringResource(R.string.region_suggested)
                     else -> region.description
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (own?.manual == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (inTheme && own?.manual == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        RegionSwatches(theme, region)
+        if (inTheme) RegionSwatches(theme, region)
+        if (included != null && onIncluded != null) {
+            ToolSwitch(checked = included, onCheckedChange = onIncluded)
+        }
     }
 }
 
