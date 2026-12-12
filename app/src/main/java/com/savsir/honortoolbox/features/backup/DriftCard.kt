@@ -94,3 +94,16 @@ fun DriftCard(drift: DriftState, onDetails: () -> Unit) {
         }
     }
 }
+
+/**
+ * Shown when the change journal could not be read or saved: without it, undo and re-apply after a
+ * system update lose track of the original values.
+ */
+@Composable
+fun JournalProblemCard(problem: String) {
+    SegmentCard(color = MaterialTheme.colorScheme.errorContainer) {
+        Text("Değişiklik günlüğünde sorun", style = MaterialTheme.typography.titleMedium)
+        Text(problem, color = MaterialTheme.colorScheme.onErrorContainer)
+        TextButton(onClick = ChangeJournal::dismissStorageProblem) { Text("Tamam") }
+    }
+}

@@ -2,6 +2,7 @@ package com.savsir.honortoolbox.data
 
 import android.content.Context
 import com.savsir.honortoolbox.core.DeviceInfo
+import com.savsir.honortoolbox.core.SafeFile
 import com.savsir.honortoolbox.core.SettingRef
 import com.savsir.honortoolbox.core.SettingsTable
 import kotlinx.coroutines.Dispatchers
@@ -127,23 +128,26 @@ class KeyDatabase(private val context: Context) {
 
     private val communityFile get() = File(context.filesDir, "keys-community.json")
     private val userFile get() = File(context.filesDir, "keys-user.json")
+    private val userLock = Any()
 
     suspend fun load(): List<Tweak> = withContext(Dispatchers.IO) {
         val merged = LinkedHashMap<String, Tweak>()
         val bundled = context.assets.open("keys.json").bufferedReader().use { it.readText() }
         parse(bundled).forEach { merged[it.id] = it }
-        runCatching { if (communityFile.exists()) parse(communityFile.readText()).forEach { merged[it.id] = it } }
+        runCatching { SafeFile.read(communityFile)?.let { parse(it) }?.forEach { merged[it.id] = it } }
         userTweaks().forEach { merged[it.id] = it }
         merged.values.toList()
     }
 
-    fun userTweaks(): List<Tweak> =
-        runCatching { if (userFile.exists()) parse(userFile.readText()) else emptyList() }.getOrDefault(emptyList())
+    /** The user's own keys; empty when the file is missing or unreadable. */
+    fun userTweaks(): List<Tweak> = runCatching { readUserTweaks() }.getOrDefault(emptyList())
+
+    /** Throws when the file exists but cannot be read, so a write never replaces keys it could not see. */
+    private fun readUserTweaks(): List<Tweak> = SafeFile.read(userFile)?.let { parse(it) }.orEmpty()
 
     /** Version and entry count of the downloaded community file, if any. */
     fun communityInfo(): Pair<Long, Int>? = runCatching {
-        if (!communityFile.exists()) null
-        else communityFile.lastModified() to parse(communityFile.readText()).size
+        SafeFile.read(communityFile)?.let { communityFile.lastModified() to parse(it).size }
     }.getOrNull()
 
     /** Downloads the community database. Returns the number of entries, or throws. */
@@ -157,20 +161,29 @@ class KeyDatabase(private val context: Context) {
             if (conn.responseCode != 200) error("HTTP ${conn.responseCode}")
             val text = conn.inputStream.bufferedReader().use { it.readText() }
             val entries = parse(text) // validate before replacing the cached copy
-            communityFile.writeText(text)
+            SafeFile.write(communityFile, text)
             entries.size
         } finally {
             conn.disconnect()
         }
     }
 
-    fun addUserTweak(tweak: Tweak) {
-        val list = userTweaks().filterNot { it.id == tweak.id } + tweak
-        userFile.writeText(serialize(list))
+    /** Adds or replaces [tweaks] among the user's keys. Throws if the file cannot be read or saved. */
+    fun addUserTweaks(tweaks: List<Tweak>) {
+        if (tweaks.isEmpty()) return
+        val ids = tweaks.map { it.id }.toSet()
+        synchronized(userLock) {
+            SafeFile.write(userFile, serialize(readUserTweaks().filterNot { it.id in ids } + tweaks))
+        }
     }
 
+    fun addUserTweak(tweak: Tweak) = addUserTweaks(listOf(tweak))
+
+    /** Throws if the file cannot be read or saved. */
     fun removeUserTweak(id: String) {
-        userFile.writeText(serialize(userTweaks().filterNot { it.id == id }))
+        synchronized(userLock) {
+            SafeFile.write(userFile, serialize(readUserTweaks().filterNot { it.id == id }))
+        }
     }
 
     /** The user's own keys as a database file to share or send upstream. */

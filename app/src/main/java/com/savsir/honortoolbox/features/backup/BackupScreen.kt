@@ -92,6 +92,7 @@ fun BackupScreen(nav: Navigator) {
     val scope = rememberCoroutineScope()
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     val changes by ChangeJournal.changes.collectAsStateWithLifecycle()
+    val journalProblem by ChangeJournal.storageProblem.collectAsStateWithLifecycle()
     var titles by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var drifted by remember { mutableStateOf<Set<String>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -131,6 +132,7 @@ fun BackupScreen(nav: Navigator) {
     }
 
     ToolScaffold(needsShizuku = true, title = "Yedekle ve geri yükle", subtitle = "Uygulamanın yaptığı değişiklikler", onBack = nav::back) {
+        journalProblem?.let { p -> item { JournalProblemCard(p) } }
         item {
             val reset = drifted?.size ?: 0
             SegmentCard(shape = segmentShape(0, 2)) {
@@ -274,8 +276,9 @@ fun BackupScreen(nav: Navigator) {
                     pendingImport = null
                     busy = true
                     scope.launch {
-                        val r = Backup.restore(context, file, applyChanges = true)
-                        messenger.show("${r.applied} uygulandı, ${r.failed} başarısız, ${r.skipped} atlandı · ${r.themes} tema")
+                        runCatching { Backup.restore(context, file, applyChanges = true) }
+                            .onSuccess { r -> messenger.show("${r.applied} uygulandı, ${r.failed} başarısız, ${r.skipped} atlandı · ${r.themes} tema") }
+                            .onFailure { messenger.show("Geri yüklenemedi: ${it.message}") }
                         busy = false
                     }
                 }) { Text("Uygula") }
@@ -286,8 +289,9 @@ fun BackupScreen(nav: Navigator) {
                     TextButton(onClick = {
                         pendingImport = null
                         scope.launch {
-                            val r = Backup.restore(context, file, applyChanges = false)
-                            messenger.show("${r.themes} tema ve ${r.userTweaks} ayar kaydedildi")
+                            runCatching { Backup.restore(context, file, applyChanges = false) }
+                                .onSuccess { r -> messenger.show("${r.themes} tema ve ${r.userTweaks} ayar kaydedildi") }
+                                .onFailure { messenger.show("Kaydedilemedi: ${it.message}") }
                         }
                     }) { Text("Yalnızca kaydet") }
                 }

@@ -83,7 +83,7 @@ object Backup {
         file.themes.forEach { app.themes.save(it) }
         val known = app.keyDatabase.userTweaks().map { it.id }.toSet()
         val newTweaks = file.userTweaks.filter { it.id !in known }
-        newTweaks.forEach { app.keyDatabase.addUserTweak(it) }
+        app.keyDatabase.addUserTweaks(newTweaks)
 
         var applied = 0
         var failed = 0

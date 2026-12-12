@@ -158,7 +158,11 @@ fun KeyDatabaseScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
                     },
                     trailingContent = if (t.confidence == Confidence.USER) {
                         {
-                            IconButton(onClick = { db.removeUserTweak(t.id); reloadTick++ }) {
+                            IconButton(onClick = {
+                                runCatching { db.removeUserTweak(t.id) }
+                                    .onFailure { messenger.show("Silinemedi: ${it.message}") }
+                                reloadTick++
+                            }) {
                                 Icon(Icons.Rounded.Delete, "Sil")
                             }
                         }

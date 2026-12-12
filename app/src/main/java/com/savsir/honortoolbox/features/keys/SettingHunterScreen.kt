@@ -188,9 +188,10 @@ fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
             change = c,
             onDismiss = { adding = null },
             onSave = { tweak ->
-                app.keyDatabase.addUserTweak(tweak)
                 adding = null
-                messenger.show("\"${tweak.title}\" veritabanınıza eklendi")
+                runCatching { app.keyDatabase.addUserTweak(tweak) }
+                    .onSuccess { messenger.show("\"${tweak.title}\" veritabanınıza eklendi") }
+                    .onFailure { messenger.show("Kaydedilemedi: ${it.message}") }
             },
         )
     }

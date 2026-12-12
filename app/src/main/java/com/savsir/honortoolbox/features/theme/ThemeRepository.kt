@@ -2,6 +2,7 @@ package com.savsir.honortoolbox.features.theme
 
 import android.content.Context
 import android.net.Uri
+import com.savsir.honortoolbox.core.SafeFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -14,15 +15,15 @@ class ThemeRepository(private val context: Context) {
     suspend fun list(): List<ThemeSpec> = withContext(Dispatchers.IO) {
         dir.listFiles { f -> f.extension == ThemeSpec.FILE_EXTENSION }.orEmpty()
             .sortedByDescending { it.lastModified() }
-            .mapNotNull { runCatching { ThemeSpec.fromJson(it.readText()) }.getOrNull() }
+            .mapNotNull { f -> runCatching { SafeFile.read(f)?.let { ThemeSpec.fromJson(it) } }.getOrNull() }
     }
 
     suspend fun save(theme: ThemeSpec) = withContext(Dispatchers.IO) {
-        File(dir, fileName(theme.name)).writeText(theme.toJson())
+        SafeFile.write(File(dir, fileName(theme.name)), theme.toJson())
     }
 
     suspend fun delete(name: String) = withContext(Dispatchers.IO) {
-        File(dir, fileName(name)).delete()
+        SafeFile.delete(File(dir, fileName(name)))
     }
 
     suspend fun exportTo(theme: ThemeSpec, uri: Uri) = withContext(Dispatchers.IO) {

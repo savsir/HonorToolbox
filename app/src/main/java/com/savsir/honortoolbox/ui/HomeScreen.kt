@@ -37,8 +37,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.app
+import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.features.backup.DriftCard
+import com.savsir.honortoolbox.features.backup.JournalProblemCard
 import com.savsir.honortoolbox.features.backup.rememberDrift
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.ShapedIcon
@@ -92,6 +95,8 @@ fun HomeScreen(nav: Navigator) {
     var menuOpen by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     val drift = rememberDrift()
+    val journalProblem by ChangeJournal.storageProblem.collectAsStateWithLifecycle()
+
     ToolScaffold(
         title = "Honor Toolbox",
         subtitle = device.summary,
@@ -121,6 +126,7 @@ fun HomeScreen(nav: Navigator) {
         },
     ) {
         item(key = "shizuku") { ShizukuCard(onOpenSetup = { nav.go(Screen.SHIZUKU_SETUP) }) }
+        journalProblem?.let { p -> item(key = "journal-problem") { JournalProblemCard(p) } }
         if (drift.changes.isNotEmpty()) item(key = "drift") { DriftCard(drift, onDetails = { nav.go(Screen.BACKUP) }) }
         sections.forEach { section ->
             item(key = section.title) { SectionHeader(section.title) }

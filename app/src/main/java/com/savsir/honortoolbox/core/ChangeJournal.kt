@@ -81,10 +81,27 @@ object ChangeJournal {
     /** Newest first. */
     val changes: StateFlow<List<Change>> = _changes.asStateFlow()
 
+    private var readProblem: String? = null
+    private var writeProblem: String? = null
+    private val _storageProblem = MutableStateFlow<String?>(null)
+
+    /** Why the journal file could not be read or saved, for the UI; null when all is well. */
+    val storageProblem: StateFlow<String?> = _storageProblem.asStateFlow()
+
     fun init(context: Context) {
         appContext = context.applicationContext
         file = File(appContext.filesDir, "changes.json")
         _changes.value = read()
+    }
+
+    /** Hides a read problem the user has seen; a failing save stays until a save succeeds. */
+    fun dismissStorageProblem() = synchronized(lock) {
+        readProblem = null
+        publishProblem()
+    }
+
+    private fun publishProblem() {
+        _storageProblem.value = writeProblem ?: readProblem
     }
 
     private val ready get() = ::file.isInitialized
@@ -189,14 +206,39 @@ object ChangeJournal {
         synchronized(lock) {
             val next = transform(_changes.value)
             _changes.value = next
-            runCatching { file.writeText(toJson(next).toString()) }
+            writeProblem = runCatching { SafeFile.write(file, toJson(next).toString()) }
+                .exceptionOrNull()
+                ?.let { "Değişiklik günlüğü kaydedilemedi: ${it.message ?: it.javaClass.simpleName}" }
+            publishProblem()
         }
     }
 
-    private fun read(): List<Change> = runCatching {
-        if (!file.exists()) return emptyList()
-        fromJson(JSONArray(file.readText()))
-    }.getOrDefault(emptyList())
+    /**
+     * Loads the journal. A file that cannot be parsed is moved aside rather than dropped, so the
+     * next save does not overwrite the only copy of the original values.
+     */
+    private fun read(): List<Change> {
+        val text = try {
+            SafeFile.read(file) ?: return emptyList()
+        } catch (e: Exception) {
+            readProblem = "Değişiklik günlüğü okunamadı: ${e.message ?: e.javaClass.simpleName}"
+            publishProblem()
+            return emptyList()
+        }
+        return try {
+            fromJson(JSONArray(text))
+        } catch (e: Exception) {
+            val aside = File(file.parentFile, "changes.corrupt-${System.currentTimeMillis()}.json")
+            val kept = runCatching { SafeFile.write(aside, text) }.isSuccess
+            readProblem = if (kept) {
+                "Değişiklik günlüğü bozuk olduğu için boş başlatıldı; eski dosya ${aside.name} olarak saklandı."
+            } else {
+                "Değişiklik günlüğü bozuk olduğu için boş başlatıldı."
+            }
+            publishProblem()
+            emptyList()
+        }
+    }
 
     fun toJson(list: List<Change>): JSONArray = JSONArray().apply { list.forEach { put(it.toJson()) } }
 
