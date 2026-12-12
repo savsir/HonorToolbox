@@ -351,8 +351,6 @@
     <string name="group_settings_icons_desc">Icons in the Settings list: a plate in the theme colour, white glyph</string>
     <string name="group_other">Other blue accents</string>
     <string name="group_other_desc">Buttons, links and the remaining blue details</string>
-    <string name="group_surfaces">Cards, background and bars</string>
-    <string name="group_surfaces_desc">The page background, cards and top/bottom bars in Honor\'s apps</string>
     <string name="pack_need_group">Pick at least one section</string>
     <string name="hnt_steps_colors_icons">1. Open Theme Manager.\n2. In Me → Themes, choose the \"%1$s\" theme.\n3. Tap Apply — colours, wallpaper and icons are applied at once.</string>
     <string name="hnt_steps_colors">1. Open Theme Manager.\n2. In Me → Themes, choose the \"%1$s\" theme.\n3. Tap Apply — your current icons and lock screen clock style stay.</string>

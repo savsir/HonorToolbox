@@ -232,7 +232,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.theme_system_wide)) }
                     Button(
-                        onClick = { honor.start(t, showRoles = true, includeSurfacesByDefault = true) },
+                        onClick = { honor.start(t, showRoles = true) },
                         enabled = status.isReady && honor.available && !honor.building,
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.theme_honor_apps)) }

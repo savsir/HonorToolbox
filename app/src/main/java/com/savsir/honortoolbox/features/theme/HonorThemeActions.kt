@@ -148,7 +148,6 @@ class HonorColorsAction internal constructor(
     private data class Request(
         val theme: ThemeSpec,
         val showRoles: Boolean,
-        val includeSurfacesByDefault: Boolean,
         val sharedColor: ActiveColor?,
     )
 
@@ -164,15 +163,14 @@ class HonorColorsAction internal constructor(
 
     /**
      * Opens the Honor pack sheet for [theme]. [showRoles] names each group's role (useful in the
-     * theme editor); [includeSurfacesByDefault] selects [HonorColorPack.Group.SURFACES] initially.
+     * theme editor).
      */
     fun start(
         theme: ThemeSpec,
         showRoles: Boolean = false,
-        includeSurfacesByDefault: Boolean = false,
         sharedColor: ActiveColor? = null,
     ) {
-        pending = Request(theme, showRoles, includeSurfacesByDefault, sharedColor)
+        pending = Request(theme, showRoles, sharedColor)
     }
 
     /** [wallpaper] is an image picked from the gallery; null takes the current wallpaper. */
@@ -235,7 +233,7 @@ class HonorColorsAction internal constructor(
             HonorPackSheet(
                 theme = req.theme,
                 showRoles = req.showRoles,
-                initialGroups = if (req.includeSurfacesByDefault) HonorColorPack.ALL_GROUPS else HonorColorPack.ACCENT_GROUPS,
+                initialGroups = HonorColorPack.ACCENT_GROUPS,
                 initialIncludeIcons = savedIncludeIcons,
                 onIconStyleChanged = onIconStyleChanged,
                 onOpenIcons = onOpenIcons,

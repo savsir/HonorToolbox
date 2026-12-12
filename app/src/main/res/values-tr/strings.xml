@@ -350,8 +350,6 @@
     <string name="group_settings_icons_desc">Ayarlar listesindeki ikonlar: tema renginde zemin, beyaz simge</string>
     <string name="group_other">Diğer mavi vurgular</string>
     <string name="group_other_desc">Düğmeler, bağlantılar ve kalan mavi ayrıntılar</string>
-    <string name="group_surfaces">Kartlar, arka plan ve çubuklar</string>
-    <string name="group_surfaces_desc">Honor uygulamalarındaki sayfa arka planı, kartlar ve üst/alt çubuklar</string>
     <string name="pack_need_group">En az bir bölüm seçin</string>
     <string name="hnt_steps_colors_icons">1. Tema Yöneticisi\'ni açın.\n2. Ben → Temalar bölümünden \"%1$s\" temasını seçin.\n3. Uygula\'ya dokunun — renkler, duvar kağıdı ve ikonlar tek seferde uygulanır.</string>
     <string name="hnt_steps_colors">1. Tema Yöneticisi\'ni açın.\n2. Ben → Temalar bölümünden \"%1$s\" temasını seçin.\n3. Uygula\'ya dokunun — mevcut ikonlarınız ve kilit ekranı saat stiliniz korunur.</string>

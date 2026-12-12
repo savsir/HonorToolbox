@@ -63,8 +63,7 @@ object HonorColorPack {
         TAB_BAR(R.string.group_tab_bar, R.string.group_tab_bar_desc, ThemeRole.ACCENT),
         FLOATING(R.string.role_floating, R.string.group_floating_desc, ThemeRole.FLOATING),
         SETTINGS_ICONS(R.string.role_settings_icon, R.string.group_settings_icons_desc, ThemeRole.SETTINGS_ICON),
-        OTHER(R.string.group_other, R.string.group_other_desc, ThemeRole.ACCENT),
-        SURFACES(R.string.group_surfaces, R.string.group_surfaces_desc, ThemeRole.CARD);
+        OTHER(R.string.group_other, R.string.group_other_desc, ThemeRole.ACCENT);
 
         val label: String get() = str(labelRes)
         val description: String get() = str(descriptionRes)
@@ -83,8 +82,12 @@ object HonorColorPack {
         }
     }
 
-    val ACCENT_GROUPS: Set<Group> = Group.entries.filter { it != Group.SURFACES }.toSet()
-    val ALL_GROUPS: Set<Group> = Group.entries.toSet()
+    /**
+     * Every group. Page, card and bar backgrounds are never themed: apps' glass bars, the gradient
+     * under them and the search bar take their tint from `magic_toolbar_bg`, and users want stock
+     * backgrounds (Dark_Olive-style surface colours in `framework-res-hnext` still tinted them).
+     */
+    val ACCENT_GROUPS: Set<Group> = Group.entries.toSet()
 
     /** Modules whose colours all belong to the quick settings / control center. */
     private val QS_MODULES = setOf("com.android.systemui", "com.hihonor.controlcenter", "com.hihonor.desktop.systemui")
@@ -98,51 +101,9 @@ object HonorColorPack {
     )
 
     private const val SYSTEM_UI = "com.android.systemui"
-    private const val SETTINGS = "com.android.settings"
-    private const val HNEXT = "framework-res-hnext"
 
     /** The app's own colour files, as opposed to the MagicUI kit ones under `framework-res-hnext/`. */
     private val MAIN_FILES = setOf("theme.xml", "night/theme.xml")
-    private val HNEXT_FILES = setOf("$HNEXT/theme.xml", "night/$HNEXT/theme.xml")
-    private val SURFACE_SKIP_MODULES = QS_MODULES + setOf("framework-res", "stock", HNEXT, IconPack.LAUNCHER)
-
-    /**
-     * MagicUI card, page background and bar resource names (verified from MagicOS 11 themes,
-     * `SettingsOversea.apk`, and `framework-res-hnext.apk`). Excluded from [QS_MODULES] so
-     * lock-screen notifications and control-center glass remain untouched.
-     */
-    private val SURFACE_HNEXT_COLORS: Map<String, ThemeRole> = linkedMapOf(
-        "magic_card_bg" to ThemeRole.CARD,
-        "magic_card_bg_2" to ThemeRole.CARD,
-        "magic_listcard_bg" to ThemeRole.CARD,
-        "hwchips_background_color" to ThemeRole.CARD,
-        "magic_color_bg" to ThemeRole.PAGE,
-        "magic_color_bg_cardview" to ThemeRole.PAGE,
-        "magic_appbar_bg" to ThemeRole.BAR,
-        "magic_navigationbar_bg" to ThemeRole.BAR,
-        "navigationbar_magic_light" to ThemeRole.BAR,
-        "magic_subtab_bg" to ThemeRole.BAR,
-        "magic_toolbar_bg" to ThemeRole.BAR,
-    )
-
-    private val SURFACE_DARK_HNEXT_COLORS: Map<String, ThemeRole> = linkedMapOf(
-        "magic_card_bg_dark" to ThemeRole.CARD,
-        "magic_card_bg_2_dark" to ThemeRole.CARD,
-        "magic_listcard_bg_dark" to ThemeRole.CARD,
-        "magic_color_bg_dark" to ThemeRole.PAGE,
-        "magic_color_bg_cardview_dark" to ThemeRole.PAGE,
-        "magic_appbar_bg_dark" to ThemeRole.BAR,
-        "magic_navigationbar_bg_dark" to ThemeRole.BAR,
-        "magic_subtab_bg_dark" to ThemeRole.BAR,
-        "magic_toolbar_bg_dark" to ThemeRole.BAR,
-    )
-
-    /** Settings root & subpage container backgrounds (`settings_without_drawer.xml`, `base_layout.xml`). */
-    private val SETTINGS_PAGE_COLORS = listOf(
-        "searchview_background_color",
-        "status_bar_background_global_color",
-        "status_bar_background_china_color",
-    )
 
     /** Icon inside an "on" quick settings tile circle, tinted via [qsContentColor]. */
     private val QS_ON_ICONS = listOf(
@@ -411,13 +372,8 @@ object HonorColorPack {
         val entries = mutableListOf<Pair<String, ByteArray>>()
         val iconColors = SETTINGS_ICON_COLORS[module]?.takeIf { Group.SETTINGS_ICONS in groups }.orEmpty()
         val extras = EXTRA_COLORS[module].orEmpty().filter { it.group in groups }
-        val withSurfaces = Group.SURFACES in groups
-        val emitMainSurfaces = withSurfaces && (module == HNEXT || module !in SURFACE_SKIP_MODULES)
-        val extraMain = iconColors.isNotEmpty() || extras.isNotEmpty() || emitMainSurfaces
-        val extraHnext = withSurfaces && module !in SURFACE_SKIP_MODULES
-        val paths = files.keys +
-            (if (extraMain) MAIN_FILES else emptySet()) +
-            (if (extraHnext) HNEXT_FILES else emptySet())
+        val extraMain = iconColors.isNotEmpty() || extras.isNotEmpty()
+        val paths = files.keys + (if (extraMain) MAIN_FILES else emptySet())
         for (path in paths) {
             val variant = if (path.startsWith("night/")) Variant.DARK else Variant.LIGHT
             val emitted = HashSet<String>()
@@ -426,16 +382,6 @@ object HonorColorPack {
                 emitted += name
                 colorLine(name, alpha, group.color(theme, variant))
             }.toMutableList()
-            fun appendSurfaceColors() {
-                SURFACE_HNEXT_COLORS.forEach { (name, role) ->
-                    if (emitted.add(name)) lines += colorLine(name, "FF", theme.color(role, variant))
-                }
-                if (variant == Variant.DARK) {
-                    SURFACE_DARK_HNEXT_COLORS.forEach { (name, role) ->
-                        if (emitted.add(name)) lines += colorLine(name, "FF", theme.color(role, variant))
-                    }
-                }
-            }
             if (path in MAIN_FILES) {
                 extras.forEach {
                     if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.group.color(theme, variant))
@@ -456,15 +402,6 @@ object HonorColorPack {
                         lines += colorLine(name, "", if (shade == Shade.LIGHTER) blend(base, 0xFFFFFFFF, 0.3) else base)
                     }
                 }
-                if (withSurfaces && module == SETTINGS) {
-                    SETTINGS_PAGE_COLORS.forEach { name ->
-                        if (emitted.add(name)) lines += colorLine(name, "FF", theme.color(ThemeRole.PAGE, variant))
-                    }
-                }
-                if (emitMainSurfaces) appendSurfaceColors()
-            }
-            if (extraHnext && path in HNEXT_FILES) {
-                appendSurfaceColors()
             }
             if (lines.isNotEmpty()) {
                 val xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n" + lines.joinToString("\n") + "\n</resources>\n"
@@ -540,7 +477,7 @@ object HonorColorPack {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val shown = Group.entries.filter { it in groups && it != Group.SURFACES }
+        val shown = Group.entries.filter { it in groups }
             .ifEmpty { listOf(Group.CONTROLS) }
         for ((i, variant) in Variant.entries.withIndex()) {
             val left = w / 2f * i

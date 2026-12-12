@@ -234,7 +234,6 @@ fun LazyListScope.colorTabContent(
                     state.honor.start(
                         theme = colorTheme,
                         showRoles = false,
-                        includeSurfacesByDefault = false,
                         sharedColor = c,
                     )
                 },
