@@ -16,8 +16,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import com.savsir.honortoolbox.BuildConfig
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
@@ -54,20 +57,19 @@ fun AppUpdateScreen(nav: Navigator) {
     }
     LaunchedEffect(Unit) { check() }
 
-    ToolScaffold(title = "Uygulama güncellemesi", subtitle = "Sürüm ${BuildConfig.VERSION_NAME}", onBack = nav::back) {
+    ToolScaffold(title = stringResource(R.string.app_update_title), subtitle = stringResource(R.string.app_update_version, BuildConfig.VERSION_NAME), onBack = nav::back) {
         item {
             InfoText(
-                "Yeni sürümler uygulamanın resmi GitHub sayfasından indirilir. Güvenliğiniz için dosya kurulmadan önce " +
-                    "bozulmamış olduğu ve kurulu uygulamayla aynı anahtarla imzalandığı denetlenir."
+                stringResource(R.string.app_update_info)
             )
         }
         if (checking) item { LoadingBlock() }
         error?.let { e ->
             item {
                 SegmentCard {
-                    Text("Denetlenemedi", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.app_update_check_failed), style = MaterialTheme.typography.titleMedium)
                     Text(e, color = MaterialTheme.colorScheme.error)
-                    OutlinedButton(onClick = ::check) { Text("Tekrar dene") }
+                    OutlinedButton(onClick = ::check) { Text(stringResource(R.string.common_retry)) }
                 }
             }
         }
@@ -76,13 +78,13 @@ fun AppUpdateScreen(nav: Navigator) {
             item {
                 SegmentCard {
                     Text(
-                        if (newer) "Yeni sürüm: ${r.name}" else "Güncelsiniz (${r.name})",
+                        if (newer) stringResource(R.string.app_update_new, r.name) else stringResource(R.string.app_update_current, r.name),
                         style = MaterialTheme.typography.headlineSmall,
                     )
-                    Text("İndirme boyutu: ${"%.1f".format(r.apkSize / 1_048_576f)} MB")
+                    Text(stringResource(R.string.app_update_size, r.apkSize / 1_048_576f))
                     if (r.sha256 == null) {
                         Text(
-                            "Bu sürüm için güvenlik denetimi bilgisi yayınlanmamış; bu yüzden uygulama içinden kurulamaz.",
+                            stringResource(R.string.app_update_no_sha),
                             color = MaterialTheme.colorScheme.error,
                         )
                     } else {
@@ -101,7 +103,7 @@ fun AppUpdateScreen(nav: Navigator) {
                             enabled = job == null,
                             onClick = {
                                 if (!Updater.canInstall(context)) {
-                                    messenger.show("Önce bu uygulamaya uygulama kurma izni verin")
+                                    messenger.show(str(R.string.app_update_need_install_permission))
                                     launch(Updater.installPermissionIntent(context))
                                     return@Button
                                 }
@@ -109,22 +111,22 @@ fun AppUpdateScreen(nav: Navigator) {
                                 job = scope.launch {
                                     runCatching { Updater.download(context, r) { progress = it } }
                                         .onSuccess { file ->
-                                            messenger.show("Dosya denetlendi, kurulum başlıyor")
+                                            messenger.show(str(R.string.app_update_verified))
                                             Updater.install(context, file)
                                         }
-                                        .onFailure { messenger.show("Kurulmadı: ${it.message}") }
+                                        .onFailure { messenger.show(str(R.string.app_update_not_installed, it.message.orEmpty())) }
                                     progress = -1f
                                     job = null
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Güncelle") }
+                        ) { Text(stringResource(R.string.app_update_update)) }
                     }
-                    OutlinedButton(onClick = { launch(urlIntent(r.htmlUrl)) }) { Text("GitHub'da aç") }
+                    OutlinedButton(onClick = { launch(urlIntent(r.htmlUrl)) }) { Text(stringResource(R.string.app_update_open_github)) }
                 }
             }
             if (r.notes.isNotBlank()) {
-                item { SectionHeader("Yenilikler") }
+                item { SectionHeader(stringResource(R.string.app_update_whats_new)) }
                 item { SegmentCard { Text(r.notes.take(4000)) } }
             }
         }

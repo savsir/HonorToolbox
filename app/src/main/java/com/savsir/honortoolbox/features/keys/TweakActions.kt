@@ -1,12 +1,14 @@
 package com.savsir.honortoolbox.features.keys
 
 import android.content.Context
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.data.Compatibility
 import com.savsir.honortoolbox.data.Tweak
 import com.savsir.honortoolbox.data.TweakStatus
+import com.savsir.honortoolbox.str
 
 /** Turns a tweak on or off and reports whether the phone really took the change. */
 object TweakActions {
@@ -19,12 +21,12 @@ object TweakActions {
             Outcome(
                 w.verified,
                 if (w.verified) "${tweak.title}: ${w.before ?: "—"} → ${w.after}"
-                else "${tweak.title} doğrulanamadı (okunan: ${w.after ?: "—"}) ${w.write.output.take(100)}",
+                else str(R.string.tweak_not_verified, tweak.title, w.after ?: "—", w.write.output.take(100)),
             )
         }
         is Tweak.Package -> {
             val r: ShellResult = if (on) Packages.enable(tweak.packageName) else Packages.disable(tweak.packageName)
-            Outcome(r.isSuccess, if (r.isSuccess) "${tweak.title} ${if (on) "açıldı" else "kapatıldı"}" else "Hata: ${r.output.take(120)}")
+            Outcome(r.isSuccess, if (r.isSuccess) str(if (on) R.string.tweak_on else R.string.tweak_off, tweak.title) else str(R.string.common_error, r.output.take(120)))
         }
     }
 

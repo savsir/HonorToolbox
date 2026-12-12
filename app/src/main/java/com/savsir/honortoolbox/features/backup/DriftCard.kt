@@ -16,13 +16,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Change
 import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import kotlinx.coroutines.launch
@@ -76,9 +80,9 @@ fun DriftCard(drift: DriftState, onDetails: () -> Unit) {
     val count = drift.changes.size
 
     SegmentCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
-        Text("$count değişiklik sıfırlanmış", style = MaterialTheme.typography.titleMedium)
+        Text(pluralStringResource(R.plurals.drift_title, count, count), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Bir sistem güncellemesi veya sıfırlama, bu uygulamayla yaptığınız bazı ayarları geri almış görünüyor.",
+            stringResource(R.string.drift_body),
             color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -86,13 +90,13 @@ fun DriftCard(drift: DriftState, onDetails: () -> Unit) {
                 busy = true
                 scope.launch {
                     val ok = drift.changes.count { ChangeJournal.reapply(it) }
-                    messenger.show("Yeniden uygulandı: $ok / $count")
+                    messenger.show(str(R.string.reapplied_count, ok, count))
                     busy = false
                     drift.refresh()
                 }
-            }) { Text("Yeniden uygula") }
-            TextButton(onClick = onDetails) { Text("Ayrıntılar") }
-            TextButton(onClick = drift.hide) { Text("Gizle") }
+            }) { Text(stringResource(R.string.reapply)) }
+            TextButton(onClick = onDetails) { Text(stringResource(R.string.common_details)) }
+            TextButton(onClick = drift.hide) { Text(stringResource(R.string.common_hide)) }
         }
     }
 }
@@ -104,8 +108,8 @@ fun DriftCard(drift: DriftState, onDetails: () -> Unit) {
 @Composable
 fun JournalProblemCard(problem: String) {
     SegmentCard(color = MaterialTheme.colorScheme.errorContainer) {
-        Text("Değişiklik günlüğünde sorun", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.journal_problem_title), style = MaterialTheme.typography.titleMedium)
         Text(problem, color = MaterialTheme.colorScheme.onErrorContainer)
-        TextButton(onClick = ChangeJournal::dismissStorageProblem) { Text("Tamam") }
+        TextButton(onClick = ChangeJournal::dismissStorageProblem) { Text(stringResource(R.string.common_ok)) }
     }
 }

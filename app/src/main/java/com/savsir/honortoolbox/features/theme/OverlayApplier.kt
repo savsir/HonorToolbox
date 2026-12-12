@@ -3,9 +3,11 @@ package com.savsir.honortoolbox.features.theme
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 
 /**
  * Applies theme colours as fabricated runtime overlays (Android 12+). Fabricated overlays are
@@ -53,7 +55,7 @@ object OverlayApplier {
             val color = (theme.color(t.role, t.variant) and 0xFFFFFFFF).toInt()
             Planned(
                 target = t,
-                label = "${t.role.label} (${if (t.variant == Variant.DARK) "koyu" else "açık"}) → ${t.resource}",
+                label = str(R.string.overlay_step_role, t.role.label, str(if (t.variant == Variant.DARK) R.string.variant_dark else R.string.variant_light), t.resource),
                 op = OverlayBinder.Op.Fabricate(t.targetPackage, overlayName(t, index), t.resource, color, config),
             )
         }
@@ -78,13 +80,13 @@ object OverlayApplier {
             }
             val r = Shell.run(fabricate)
             if (!r.isSuccess) {
-                steps += Step(p.label, fabricate, ShellResult.failure("Yardımcı: ${viaHelper.output}\nKomut: ${r.output}"))
+                steps += Step(p.label, fabricate, ShellResult.failure(str(R.string.overlay_helper_and_command, viaHelper.output, r.output)))
                 continue
             }
             steps += Step(p.label, fabricate, r)
             val owner = ownerOf(p.op.target, p.op.name) ?: OverlayBinder.OWNER
             val enable = "cmd overlay enable --user 0 $owner:${p.op.name}"
-            steps += Step("Etkinleştir ${p.op.name}", enable, Shell.run(enable))
+            steps += Step(str(R.string.overlay_step_enable, p.op.name), enable, Shell.run(enable))
         }
         return steps
     }
@@ -118,9 +120,9 @@ object OverlayApplier {
         val results = OverlayBinder.run(ids.map { OverlayBinder.Op.Remove(it) })
         return ids.map { id ->
             val viaHelper = results.getValue(id)
-            if (viaHelper.isSuccess) return@map Step("Kaldır $id", "OverlayMain remove $id", viaHelper)
+            if (viaHelper.isSuccess) return@map Step(str(R.string.overlay_step_remove, id), "OverlayMain remove $id", viaHelper)
             val cmd = "cmd overlay disable --user 0 $id"
-            Step("Kapat $id", cmd, Shell.run(cmd))
+            Step(str(R.string.overlay_step_disable, id), cmd, Shell.run(cmd))
         }
     }
 

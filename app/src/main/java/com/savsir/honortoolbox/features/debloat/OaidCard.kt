@@ -14,11 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import kotlinx.coroutines.launch
@@ -50,37 +53,35 @@ fun OaidCard() {
     fun openOaid() {
         if (openDirect()) return
         if (!status.isReady) {
-            messenger.show("Ekran açılamadı; Shizuku'yu başlatıp tekrar deneyin")
+            messenger.show(str(R.string.oaid_open_failed_shizuku))
             return
         }
         scope.launch {
             val r = Shell.run("am start -n $OAID_PACKAGE/$OAID_ACTIVITY")
             val failed = !r.isSuccess || r.output.contains("Error", ignoreCase = true)
-            messenger.show(if (failed) "Açılamadı: ${r.output.take(140)}" else "Açıldı")
+            messenger.show(if (failed) str(R.string.oaid_open_failed, r.output.take(140)) else str(R.string.oaid_opened))
         }
     }
 
     SegmentCard {
-        Text("Kişiselleştirilmiş reklam", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.oaid_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Honor telefonlar size özel reklam göstermek için bir reklam kimliği (OAID) kullanır. Bu ayar Honor ID'nin " +
-                "içinde, menülerde zor bulunan bir ekranda; oradan kişiselleştirilmiş reklamları kapatıp kimliği sıfırlayabilirsiniz.",
+            stringResource(R.string.oaid_body),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            if (installed) "MagicOS 10'da denendi. Diğer sürümlerde bu ekran bulunmayabilir; o zaman Ayarlar > Güvenlik ve " +
-                "gizlilik > Diğer ayarlar > Reklamlar ve gizlilik yolunu deneyin (menü adları sürüme göre değişir)."
-            else "Bu telefonda Honor ID uygulaması yok; gizlilik ayarlarından reklam ayarını arayın.",
+            if (installed) stringResource(R.string.oaid_tested)
+            else stringResource(R.string.oaid_no_honor_id),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = installed, onClick = ::openOaid) { Text("Reklam ayarını aç") }
+            Button(enabled = installed, onClick = ::openOaid) { Text(stringResource(R.string.oaid_open)) }
             OutlinedButton(onClick = {
                 runCatching {
                     context.startActivity(Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }.onFailure { messenger.show("Gizlilik ayarları açılamadı") }
-            }) { Text("Gizlilik ayarları") }
+                }.onFailure { messenger.show(str(R.string.oaid_privacy_failed)) }
+            }) { Text(stringResource(R.string.oaid_privacy_settings)) }
         }
     }
 }

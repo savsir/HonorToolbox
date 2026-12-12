@@ -51,14 +51,17 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.icons.IconPack
 import com.savsir.honortoolbox.features.icons.IconPalette
 import com.savsir.honortoolbox.features.icons.IconShape
 import com.savsir.honortoolbox.features.icons.IconStyle
 import com.savsir.honortoolbox.features.wallpaper.CurrentWallpaper
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.Messenger
@@ -90,18 +93,13 @@ fun ThemeManagerReadyDialog(
     val body = buildString {
         when {
             kind == HntKind.COLORS && withIcons -> {
-                append("1. Tema Yöneticisi'ni açın.\n")
-                append("2. Ben → Temalar bölümünden \"${kind.title}\" temasını seçin.\n")
-                append("3. Uygula'ya dokunun — renkler, duvar kağıdı ve ikonlar tek seferde uygulanır.")
+                append(str(R.string.hnt_steps_colors_icons, kind.title))
             }
             kind == HntKind.COLORS -> {
-                append("1. Tema Yöneticisi'ni açın.\n")
-                append("2. Ben → Temalar bölümünden \"${kind.title}\" temasını seçin.\n")
-                append("3. Uygula'ya dokunun — mevcut ikonlarınız ve kilit ekranı saat stiliniz korunur.")
+                append(str(R.string.hnt_steps_colors, kind.title))
             }
             else -> {
-                append("1. Tema Yöneticisi'ni açın.\n")
-                append("2. Karma → İkonlar (veya Ben → Temalar) bölümünden \"${kind.title}\" temasını uygulayın.")
+                append(str(R.string.hnt_steps_icons, kind.title))
             }
         }
         if (note != null) append("\n\n$note")
@@ -111,9 +109,9 @@ fun ThemeManagerReadyDialog(
         title = {
             Text(
                 when {
-                    kind == HntKind.COLORS && withIcons -> "Renk ve ikon teması hazır"
-                    kind == HntKind.COLORS -> "Honor renk teması hazır"
-                    else -> "İkon teması hazır"
+                    kind == HntKind.COLORS && withIcons -> stringResource(R.string.hnt_ready_colors_icons)
+                    kind == HntKind.COLORS -> stringResource(R.string.hnt_ready_colors)
+                    else -> stringResource(R.string.hnt_ready_icons)
                 }
             )
         },
@@ -121,10 +119,10 @@ fun ThemeManagerReadyDialog(
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()
-                if (!ThemeManagerFiles.open(context)) messenger.show("Tema yöneticisi açılamadı")
-            }) { Text("Tema yöneticisini aç") }
+                if (!ThemeManagerFiles.open(context)) messenger.show(str(R.string.hnt_open_failed))
+            }) { Text(stringResource(R.string.hnt_open_theme_manager)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
 }
 
@@ -214,14 +212,14 @@ class HonorColorsAction internal constructor(
                     // the picked image, else the current wallpaper
                     val jpeg = withContext(Dispatchers.IO) {
                         if (wallpaper != null) {
-                            CurrentWallpaper.jpegFromUri(context, wallpaper) ?: error("Seçilen resim açılamadı")
+                            CurrentWallpaper.jpegFromUri(context, wallpaper) ?: error(str(R.string.hnt_image_open_failed))
                         } else CurrentWallpaper.readJpeg(context)
                     }
                     wallpaperMissing = jpeg == null
                     ThemeManagerFiles.install(HonorColorPack.build(context, theme, groups, jpeg, iconBundle))
                 }
                     .onSuccess { r -> if (r.isSuccess) done = true else messenger.result(r) }
-                    .onFailure { messenger.show("Honor teması oluşturulamadı: ${it.message}") }
+                    .onFailure { messenger.show(str(R.string.hnt_build_failed, it.message.orEmpty())) }
             } finally {
                 iconProgress = null
                 iconBundle?.recyclePreviews()
@@ -254,24 +252,23 @@ class HonorColorsAction internal constructor(
             AlertDialog(
                 onDismissRequest = {},
                 confirmButton = {},
-                title = { Text("İkonlar çiziliyor…") },
+                title = { Text(stringResource(R.string.icons_drawing)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LinearWavyProgressIndicator(
                             progress = { if (t == 0) 0f else d / t.toFloat() },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Text(if (t == 0) "Uygulamalar okunuyor" else "$d / $t", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (t == 0) stringResource(R.string.icons_reading_apps) else "$d / $t", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
             )
         } else if (building) {
-            ApplyingDialog("Honor teması paketleniyor…")
+            ApplyingDialog(stringResource(R.string.hnt_packaging))
         }
         if (done) {
             val note = if (wallpaperMissing) {
-                "Mevcut duvar kağıdı okunamadı (Shizuku gerekli), temaya eklenmedi. Tam tema olarak uygulanırsa " +
-                    "duvar kağıdı varsayılana döner; Shizuku'yu açın veya galeriden bir duvar kağıdı seçip temayı yeniden oluşturun."
+                stringResource(R.string.hnt_wallpaper_missing)
             } else null
             ThemeManagerReadyDialog(HntKind.COLORS, withIcons = builtWithIcons, note = note) { done = false }
         }
@@ -341,7 +338,7 @@ private fun HonorPackSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Honor teması oluştur", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.theme_build_honor), style = MaterialTheme.typography.titleLarge)
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -361,9 +358,9 @@ private fun HonorPackSheet(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("İkonlarımı da bu temaya ekle", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.hnt_include_icons), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${iconStyle.shape.label} · ${iconStyle.paletteSummary} · Kapalıyken mevcut ikonlarınız korunur",
+                                stringResource(R.string.hnt_include_icons_body, iconStyle.shape.label, iconStyle.paletteSummary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -373,7 +370,7 @@ private fun HonorPackSheet(
 
                     AnimatedVisibility(includeIcons) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("İkon şekli: ${iconStyle.shape.label}", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.icons_shape_label, iconStyle.shape.label), style = MaterialTheme.typography.labelMedium)
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -397,7 +394,7 @@ private fun HonorPackSheet(
                                     )
                                 }
                             }
-                            Text("İkon stili", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.icons_style), style = MaterialTheme.typography.labelMedium)
                             ConnectedChoiceRow(
                                 IconPalette.entries,
                                 iconStyle.palette,
@@ -409,7 +406,7 @@ private fun HonorPackSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        "Canlı renkler",
+                                        stringResource(R.string.icons_vivid),
                                         style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.weight(1f),
                                     )
@@ -427,14 +424,14 @@ private fun HonorPackSheet(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Tüm ikon ayarları ve önizleme →")
+                            Text(stringResource(R.string.hnt_all_icon_settings))
                         }
                     }
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Duvar kağıdı", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.common_wallpaper), style = MaterialTheme.typography.titleSmall)
                 ConnectedChoiceRow(
                     options = listOf(false, true),
                     selected = picked != null,
@@ -445,7 +442,7 @@ private fun HonorPackSheet(
                             picked = null
                         }
                     },
-                ) { if (it) "Galeriden seç" else "Mevcut" }
+                ) { stringResource(if (it) R.string.hnt_pick_gallery else R.string.hnt_current) }
                 if (picked != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -459,7 +456,7 @@ private fun HonorPackSheet(
                         thumb?.let {
                             Image(
                                 it,
-                                contentDescription = "Seçilen duvar kağıdı",
+                                contentDescription = stringResource(R.string.hnt_picked_wallpaper),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(40.dp, 64.dp)
@@ -468,7 +465,7 @@ private fun HonorPackSheet(
                             )
                         }
                         Text(
-                            "Galeriden seçildi · değiştirmek için dokunun",
+                            stringResource(R.string.hnt_picked_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -483,7 +480,7 @@ private fun HonorPackSheet(
                 ) {
                     Text(
                         (if (groupsExpanded) "▾ " else "▸ ") +
-                            "Bölümleri özelleştir (${groups.size}/${HonorColorPack.Group.entries.size})",
+                            stringResource(R.string.hnt_customise_groups, groups.size, HonorColorPack.Group.entries.size),
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -531,7 +528,7 @@ private fun HonorPackSheet(
                 enabled = groups.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Honor temasını oluştur")
+                Text(stringResource(R.string.hnt_build))
             }
         }
     }

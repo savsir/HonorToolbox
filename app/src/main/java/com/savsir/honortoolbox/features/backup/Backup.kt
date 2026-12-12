@@ -2,6 +2,7 @@ package com.savsir.honortoolbox.features.backup
 
 import android.content.Context
 import android.net.Uri
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Change
 import com.savsir.honortoolbox.core.ChangeJournal
@@ -10,6 +11,7 @@ import com.savsir.honortoolbox.data.Debloat
 import com.savsir.honortoolbox.data.KeyDatabase
 import com.savsir.honortoolbox.data.Tweak
 import com.savsir.honortoolbox.features.theme.ThemeSpec
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -47,20 +49,20 @@ object Backup {
             .put("themes", JSONArray().apply { app.themes.list().forEach { put(JSONObject(it.toJson())) } })
             .put("userTweaks", JSONObject(KeyDatabase.serialize(app.keyDatabase.userTweaks())))
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toString(2).toByteArray()) }
-            ?: error("Dosya açılamadı")
+            ?: error(str(R.string.file_open_failed))
     }
 
     suspend fun read(context: Context, uri: Uri): BackupFile = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-            ?: error("Dosya okunamadı")
-        require(text.length < MAX_SIZE) { "Dosya çok büyük" }
+            ?: error(str(R.string.file_read_failed))
+        require(text.length < MAX_SIZE) { str(R.string.file_too_large) }
         parse(text)
     }
 
     fun parse(text: String): BackupFile {
         val o = JSONObject(text)
-        require(o.optString("format") == FORMAT) { "Bu bir Honor Toolbox yedeği değil" }
-        require(o.optInt("version") <= VERSION) { "Yedek, uygulamanın daha yeni bir sürümüyle yapılmış" }
+        require(o.optString("format") == FORMAT) { str(R.string.backup_not_ours) }
+        require(o.optInt("version") <= VERSION) { str(R.string.backup_too_new) }
         val themes = o.optJSONArray("themes") ?: JSONArray()
         return BackupFile(
             created = o.optLong("created"),

@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import android.util.Log
+import androidx.annotation.StringRes
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuBinderWrapper
@@ -15,7 +18,11 @@ import rikka.shizuku.SystemServiceHelper
 import java.lang.reflect.Method
 
 /** Which screen(s) a live wallpaper is bound to. */
-enum class Target(val label: String) { BOTH("İkisi de"), LOCK("Kilit ekranı"), HOME("Ana ekran") }
+enum class Target(@StringRes private val labelRes: Int) {
+    BOTH(R.string.wallpaper_both), LOCK(R.string.wallpaper_lock), HOME(R.string.wallpaper_home);
+
+    val label: String get() = str(labelRes)
+}
 
 /**
  * Binds any live wallpaper service to the lock screen, the home screen or both, through Shizuku.

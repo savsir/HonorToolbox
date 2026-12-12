@@ -1,9 +1,11 @@
 package com.savsir.honortoolbox.features.performance
 
 import android.content.Context
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.core.VerifiedWrite
+import com.savsir.honortoolbox.str
 
 /**
  * MagicOS/EMUI performance mode, stored in `system/SmartModeStatus`. The value for each mode is not
@@ -21,11 +23,12 @@ object PerformanceMode {
     const val DEFAULT_OFF = "1"
 
     /** Values reported for SmartModeStatus; labels are what users saw in Battery settings. */
-    val KNOWN_VALUES = listOf(
-        "1" to "Normal (bildirilen)",
-        "3" to "Performans (bildirilen)",
-        "4" to "Güç tasarrufu (bildirilen)",
-    )
+    val KNOWN_VALUES: List<Pair<String, String>>
+        get() = listOf(
+            "1" to str(R.string.perf_value_normal),
+            "3" to str(R.string.perf_value_performance),
+            "4" to str(R.string.perf_value_saver),
+        )
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

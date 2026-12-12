@@ -8,8 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.data.Tweak
 import com.savsir.honortoolbox.data.TweakStatus
 import com.savsir.honortoolbox.ui.components.ConfidenceBadge
@@ -34,16 +36,17 @@ fun TweakRow(
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (t.description.isNotBlank()) Text(t.description)
+                val absent = stringResource(R.string.setting_absent)
                 val where = when (t) {
-                    is Tweak.Setting -> "${t.ref} = ${status.current ?: "yok"}  (açık ${t.onValue} / kapalı ${t.offValue})"
-                    is Tweak.Package -> "${t.packageName} · ${status.current?.lowercase() ?: "yok"}"
+                    is Tweak.Setting -> stringResource(R.string.tweak_setting_where, t.ref.toString(), status.current ?: absent, t.onValue, t.offValue)
+                    is Tweak.Package -> "${t.packageName} · ${status.current?.lowercase() ?: absent}"
                 }
                 Text(where, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ConfidenceBadge(t.confidence)
                     if (!status.matchesDevice) {
                         com.savsir.honortoolbox.ui.components.Badge(
-                            "Başka telefon için bildirilmiş",
+                            stringResource(R.string.tweak_other_device),
                             MaterialTheme.colorScheme.errorContainer,
                             MaterialTheme.colorScheme.onErrorContainer,
                         )
@@ -53,7 +56,7 @@ fun TweakRow(
         },
         trailingContent = {
             when (val on = status.isOn) {
-                null -> Text(if (status.present) "?" else "Bu telefonda yok", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                null -> Text(if (status.present) "?" else stringResource(R.string.tweak_missing), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> ToolSwitch(checked = on, enabled = enabled && status.present, onCheckedChange = onToggle)
             }
         },

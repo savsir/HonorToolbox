@@ -1,5 +1,7 @@
 package com.savsir.honortoolbox.features.performance
 
+import androidx.compose.ui.res.stringResource
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.TechDetails
 import android.app.StatusBarManager
 import android.content.ComponentName
@@ -57,12 +59,12 @@ fun PerformanceScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(needsShizuku = true, title = "Performans ve ekran", subtitle = "Hız, pil ve ekran akıcılığı", onBack = nav::back) {
-        item { SectionHeader("Performans modu") }
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_performance), subtitle = stringResource(R.string.perf_subtitle), onBack = nav::back) {
+        item { SectionHeader(stringResource(R.string.tile_performance)) }
         item {
             SegmentCard(shape = segmentShape(0, 3)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("Performans modu", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.tile_performance), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     ToolSwitch(
                         checked = current == onValue,
                         enabled = status.isReady,
@@ -70,8 +72,8 @@ fun PerformanceScreen(nav: Navigator) {
                             scope.launch {
                                 val w = PerformanceMode.set(context, on)
                                 messenger.show(
-                                    if (w.verified) (if (on) "Performans modu açıldı" else "Performans modu kapatıldı")
-                                    else "Değişiklik uygulanamadı (önce ${w.before}, istenen ${w.requested}, okunan ${w.after})"
+                                    if (w.verified) str(if (on) R.string.perf_on else R.string.perf_off)
+                                    else str(R.string.write_not_applied, w.before.toString(), w.requested, w.after.toString())
                                 )
                                 reload()
                             }
@@ -80,18 +82,18 @@ fun PerformanceScreen(nav: Navigator) {
                 }
                 Text(
                     when (current) {
-                        null -> "Bu telefonda bu ayar bulunamadı"
-                        onValue -> "Şu an açık: telefon tam hızda çalışıyor"
-                        else -> "Şu an kapalı: telefon pil tasarrufunu gözetiyor"
-                    } + "\nDaha hızlı çalışır ama daha çok pil harcar.",
+                        null -> stringResource(R.string.setting_not_found)
+                        onValue -> stringResource(R.string.perf_state_on)
+                        else -> stringResource(R.string.perf_state_off)
+                    } + "\n" + stringResource(R.string.perf_tradeoff),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         item {
             SegmentCard(shape = segmentShape(1, 3)) {
-                Text("Bildirim panelinden aç/kapat", style = MaterialTheme.typography.titleMedium)
-                InfoText("Bildirim paneline bir düğme ekleyin; performans modunu oradan tek dokunuşla açıp kapatın.")
+                Text(stringResource(R.string.perf_tile_title), style = MaterialTheme.typography.titleMedium)
+                InfoText(stringResource(R.string.perf_tile_body))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Button(onClick = {
                         val sbm = context.getSystemService(StatusBarManager::class.java)
@@ -101,34 +103,33 @@ fun PerformanceScreen(nav: Navigator) {
                             Icon.createWithResource(context, R.drawable.ic_tile_performance),
                             context.mainExecutor,
                         ) { }
-                    }) { Text("Düğmeyi ekle") }
+                    }) { Text(stringResource(R.string.perf_tile_add)) }
                 } else {
-                    Text("Bildirim panelinde düzenle simgesine dokunup \"Performans modu\" düğmesini panele sürükleyin.")
+                    Text(stringResource(R.string.perf_tile_manual))
                 }
             }
         }
         item {
-            TechDetails(shape = segmentShape(2, 3), title = "Gelişmiş: ayar değerleri") {
+            TechDetails(shape = segmentShape(2, 3), title = stringResource(R.string.perf_advanced_values)) {
                 InfoText(
-                    "Ayar anahtarı: system/SmartModeStatus. Değerler MagicOS sürümüne göre değişebilir. Anahtar çalışmazsa " +
-                        "pil ayarlarından performans modunu açıp kapatırken Ayar avcısını çalıştırarak doğru değerleri bulun."
+                    stringResource(R.string.perf_advanced_body)
                 )
                 PerformanceMode.KNOWN_VALUES.forEach { (v, label) -> Text("$v → $label") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(onValue, { onValue = it.trim() }, label = { Text("Açık değeri") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(offValue, { offValue = it.trim() }, label = { Text("Kapalı değeri") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(onValue, { onValue = it.trim() }, label = { Text(stringResource(R.string.perf_on_value)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(offValue, { offValue = it.trim() }, label = { Text(stringResource(R.string.perf_off_value)) }, singleLine = true, modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         enabled = onValue.isNotEmpty() && offValue.isNotEmpty() && onValue != offValue,
-                        onClick = { PerformanceMode.setValues(context, onValue, offValue); messenger.show("Kaydedildi") },
+                        onClick = { PerformanceMode.setValues(context, onValue, offValue); messenger.show(str(R.string.saved)) },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Kaydet") }
-                    OutlinedButton(onClick = { nav.go(Screen.ADVANCED, "hunter") }, modifier = Modifier.weight(1f)) { Text("Ayar avcısı") }
+                    ) { Text(stringResource(R.string.common_save)) }
+                    OutlinedButton(onClick = { nav.go(Screen.ADVANCED, "hunter") }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.hunter_title)) }
                 }
             }
         }
-        item { SectionHeader("Ekran yenileme hızı") }
+        item { SectionHeader(stringResource(R.string.perf_refresh_header)) }
         refreshRateItems(refreshRate, ready = status.isReady)
     }
 }

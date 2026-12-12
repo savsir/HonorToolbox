@@ -1,10 +1,13 @@
 package com.savsir.honortoolbox.data
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.DeviceInfo
 import com.savsir.honortoolbox.core.SafeFile
 import com.savsir.honortoolbox.core.SettingRef
 import com.savsir.honortoolbox.core.SettingsTable
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -14,30 +17,34 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** How sure we are that a key does what its entry says. */
-enum class Confidence(val id: String, val label: String) {
+enum class Confidence(val id: String, @StringRes private val labelRes: Int) {
     /** Tested on a real device, for the devices the entry lists. */
-    VERIFIED("verified", "Test edildi"),
+    VERIFIED("verified", R.string.conf_verified),
     /** Reported by the community, not tested by this project. */
-    COMMUNITY("community", "Kullanıcı bildirimi"),
+    COMMUNITY("community", R.string.conf_community),
     /** Known from Huawei/EMUI or guessed from naming; may not exist on MagicOS. */
-    UNVERIFIED("unverified", "Denenmedi"),
+    UNVERIFIED("unverified", R.string.conf_unverified),
     /** Found with the setting hunter on this phone. */
-    USER("user", "Benim bulduğum");
+    USER("user", R.string.conf_user);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: UNVERIFIED
     }
 }
 
-enum class KeyCategory(val id: String, val label: String) {
-    ADS("ads", "Reklam ve öneriler"),
-    TELEMETRY("telemetry", "Veri toplama"),
-    DISPLAY("display", "Ekran"),
-    PERFORMANCE("performance", "Performans"),
-    NETWORK("network", "Ağ ve konum"),
-    CALL("call", "Arama"),
-    UI("ui", "Arayüz"),
-    OTHER("other", "Diğer");
+enum class KeyCategory(val id: String, @StringRes private val labelRes: Int) {
+    ADS("ads", R.string.cat_ads),
+    TELEMETRY("telemetry", R.string.cat_telemetry),
+    DISPLAY("display", R.string.cat_display),
+    PERFORMANCE("performance", R.string.cat_performance),
+    NETWORK("network", R.string.home_network),
+    CALL("call", R.string.cat_call),
+    UI("ui", R.string.cat_ui),
+    OTHER("other", R.string.cat_other);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: OTHER

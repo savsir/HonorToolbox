@@ -89,11 +89,13 @@ private val ExpressiveType = BaseType.copy(
 @Composable
 fun HonorToolboxTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** Wallpaper colours on Android 12+; off, or on older versions, Honor blue. */
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         darkTheme -> DarkColors
         else -> LightColors

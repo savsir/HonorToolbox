@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -40,12 +41,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.contentColorOn
 
-enum class PreviewKind(val label: String) { SETTINGS("Ayarlar"), CONTROL_CENTER("Kontrol merkezi") }
+enum class PreviewKind(@StringRes private val labelRes: Int) {
+    SETTINGS(R.string.preview_settings), CONTROL_CENTER(R.string.role_control_center);
+
+    val label: String get() = str(labelRes)
+}
 
 private class Palette(private val theme: ThemeSpec, private val variant: Variant) {
     private fun c(role: ThemeRole) = Color(theme.color(role, variant).toInt())
@@ -74,7 +82,7 @@ fun CompactThemePreview(theme: ThemeSpec, modifier: Modifier = Modifier) {
             CompactVariantCard(
                 theme = theme,
                 variant = variant,
-                label = if (variant == Variant.LIGHT) "Açık" else "Koyu",
+                label = stringResource(if (variant == Variant.LIGHT) R.string.variant_light_title else R.string.variant_dark_title),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -136,7 +144,7 @@ private fun CompactVariantCard(
             Box(Modifier.size(22.dp).background(iconPlate, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = onIconPlate, modifier = Modifier.size(13.dp))
             }
-            Text("Ayarlar", color = onCard, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.preview_settings), color = onCard, fontSize = 11.sp, modifier = Modifier.weight(1f))
             Box(Modifier.width(26.dp).height(14.dp).background(switchTrack, CircleShape), contentAlignment = Alignment.CenterEnd) {
                 Box(Modifier.padding(2.dp).size(10.dp).background(Color.White, CircleShape))
             }
@@ -194,12 +202,19 @@ private fun SettingsMock(p: Palette) {
             ) {
                 Icon(Icons.Rounded.Search, null, tint = p.onCard.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Ayarlarda ara", color = p.onCard.copy(alpha = 0.6f), fontSize = 11.sp)
+                Text(stringResource(R.string.preview_search_settings), color = p.onCard.copy(alpha = 0.6f), fontSize = 11.sp)
             }
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             MockCard(p, listOf(Icons.Rounded.Wifi to "Wi-Fi", Icons.Rounded.Bluetooth to "Bluetooth"), toggle = true)
-            MockCard(p, listOf(Icons.Rounded.Wallpaper to "Ana ekran ve duvar kağıdı", Icons.Rounded.Notifications to "Bildirimler", Icons.Rounded.Lock to "Güvenlik"))
+            MockCard(
+                p,
+                listOf(
+                    Icons.Rounded.Wallpaper to stringResource(R.string.preview_home_wallpaper),
+                    Icons.Rounded.Notifications to stringResource(R.string.preview_notifications),
+                    Icons.Rounded.Lock to stringResource(R.string.preview_security),
+                ),
+            )
         }
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.BottomEnd) {
@@ -236,7 +251,7 @@ private fun MockCard(p: Palette, rows: List<Pair<ImageVector, String>>, toggle: 
 private fun ControlCenterMock(p: Palette) {
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StatusBar(p.onPage)
-        Text("Kontrol merkezi", color = p.onPage, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+        Text(stringResource(R.string.role_control_center), color = p.onPage, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigTile(p, Icons.Rounded.Wifi, "Wi-Fi", true, Modifier.weight(1f))
             BigTile(p, Icons.Rounded.Bluetooth, "Bluetooth", false, Modifier.weight(1f))
@@ -269,7 +284,7 @@ private fun BigTile(p: Palette, icon: ImageVector, label: String, on: Boolean, m
         Spacer(Modifier.width(8.dp))
         Column {
             Text(label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            Text(if (on) "Açık" else "Kapalı", color = fg.copy(alpha = 0.7f), fontSize = 9.sp)
+            Text(stringResource(if (on) R.string.common_on else R.string.common_off), color = fg.copy(alpha = 0.7f), fontSize = 9.sp)
         }
     }
 }

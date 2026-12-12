@@ -10,6 +10,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.savsir.honortoolbox.BuildConfig
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -54,7 +56,7 @@ object Updater {
         val assets = json.getJSONArray("assets")
         val list = (0 until assets.length()).map { assets.getJSONObject(it) }
         val apk = list.firstOrNull { it.getString("name").endsWith(".apk") }
-            ?: error("Bu sürümde APK yok")
+            ?: error(str(R.string.update_no_apk))
         val apkName = apk.getString("name")
         val notes = json.optString("body")
 
@@ -73,7 +75,7 @@ object Updater {
                 }
         }
         if (sha == null) {
-            SHA_RE.find(notes)?.groupValues?.get(1)?.lowercase()?.let { sha = it; source = "sürüm notları" }
+            SHA_RE.find(notes)?.groupValues?.get(1)?.lowercase()?.let { sha = it; source = str(R.string.update_release_notes) }
         }
         Release(
             tag = json.getString("tag_name"),
@@ -107,7 +109,7 @@ object Updater {
      */
     suspend fun download(context: Context, release: Release, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
-            val expected = release.sha256 ?: error("Sürüm SHA-256 yayınlamıyor; güvenli kurulum yapılamaz")
+            val expected = release.sha256 ?: error(str(R.string.update_no_sha))
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
             val file = File(dir, "update.apk")
@@ -137,7 +139,7 @@ object Updater {
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
             if (!actual.equals(expected, ignoreCase = true)) {
                 file.delete()
-                error("SHA-256 uyuşmuyor\nbeklenen: $expected\nindirilen: $actual")
+                error(str(R.string.update_sha_mismatch, expected, actual))
             }
             runCatching { verifySigner(context, file) }.onFailure { file.delete(); throw it }
             file
@@ -149,19 +151,16 @@ object Updater {
      */
     private fun verifySigner(context: Context, apk: File) {
         val pm = context.packageManager
-        val archive = archiveInfo(pm, apk) ?: error("İndirilen APK okunamadı")
+        val archive = archiveInfo(pm, apk) ?: error(str(R.string.update_apk_unreadable))
         if (archive.packageName != context.packageName) {
-            error("İndirilen APK başka bir uygulamaya ait: ${archive.packageName}")
+            error(str(R.string.update_wrong_package, archive.packageName))
         }
         val installed = installedInfo(pm, context.packageName)
         val current = currentSigners(installed)
         val lineage = signerLineage(archive)
-        if (current.isEmpty() || lineage.isEmpty()) error("İmza bilgisi okunamadı")
+        if (current.isEmpty() || lineage.isEmpty()) error(str(R.string.update_no_signature))
         if (!lineage.containsAll(current)) {
-            error(
-                "İndirilen APK, kurulu uygulamayla aynı anahtarla imzalanmamış; kurulmadı.\n" +
-                    "kurulu: ${current.joinToString()}\nindirilen: ${lineage.joinToString()}"
-            )
+            error(str(R.string.update_signer_mismatch, current.joinToString(), lineage.joinToString()))
         }
     }
 
@@ -233,7 +232,7 @@ object Updater {
     private fun httpGet(url: String): String {
         val conn = open(url)
         try {
-            if (conn.responseCode == 404) error("Henüz yayınlanmış sürüm yok")
+            if (conn.responseCode == 404) error(str(R.string.update_no_release))
             if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {

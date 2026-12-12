@@ -41,13 +41,16 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
@@ -135,14 +138,15 @@ fun WallpaperScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(needsShizuku = true, title = "Canlı duvar kağıdı", subtitle = "Hareketli duvar kağıdını kilit ekranında da kullanın", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_wallpaper), subtitle = stringResource(R.string.wallpaper_subtitle), onBack = nav::back) {
         item {
             SegmentCard {
-                Text("Nereye uygulansın?")
+                Text(stringResource(R.string.wallpaper_where))
                 ConnectedChoiceRow(Target.entries, target, { target = it }) { it.label }
                 current?.let { c ->
-                    val lock = if (!c.lockKnown) "bilinmiyor" else c.lock?.let(::wallpaperName) ?: "sabit resim"
-                    InfoText("Şu an ana ekranda: ${c.home?.let(::wallpaperName) ?: "sabit resim"} · kilit ekranında: $lock")
+                    val still = stringResource(R.string.wallpaper_still_image)
+                    val lock = if (!c.lockKnown) stringResource(R.string.common_unknown) else c.lock?.let(::wallpaperName) ?: still
+                    InfoText(stringResource(R.string.wallpaper_current, c.home?.let(::wallpaperName) ?: still, lock))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -157,16 +161,16 @@ fun WallpaperScreen(nav: Navigator) {
                                 busy = false
                                 messenger.show(
                                     when (r) {
-                                        ShizukuWallpaperBinder.Result.Success -> "${wp.label} uygulandı"
-                                        ShizukuWallpaperBinder.Result.ShizukuUnavailable -> "Shizuku çalışmıyor"
-                                        ShizukuWallpaperBinder.Result.PermissionDenied -> "Shizuku izni verilmemiş"
-                                        is ShizukuWallpaperBinder.Result.Failed -> "Uygulanamadı: ${r.reason}"
+                                        ShizukuWallpaperBinder.Result.Success -> str(R.string.wallpaper_applied, wp.label)
+                                        ShizukuWallpaperBinder.Result.ShizukuUnavailable -> str(R.string.shizuku_not_running)
+                                        ShizukuWallpaperBinder.Result.PermissionDenied -> str(R.string.wallpaper_no_permission)
+                                        is ShizukuWallpaperBinder.Result.Failed -> str(R.string.wallpaper_failed, r.reason)
                                     }
                                 )
                                 current = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.current(context) }
                             }
                         },
-                    ) { Text("Uygula") }
+                    ) { Text(stringResource(R.string.common_apply)) }
                     OutlinedButton(
                         enabled = !busy,
                         onClick = {
@@ -184,18 +188,18 @@ fun WallpaperScreen(nav: Navigator) {
                                     )
                                 }
                                 busy = false
-                                messenger.show(if (ok) "Kilit ekranı artık ana ekranla aynı" else "Sıfırlanamadı")
+                                messenger.show(str(if (ok) R.string.wallpaper_lock_reset else R.string.wallpaper_reset_failed))
                             }
                         },
-                    ) { Text("Kilit ekranını sıfırla") }
+                    ) { Text(stringResource(R.string.wallpaper_reset_lock)) }
                 }
             }
         }
-        item { SectionHeader("Telefondaki hareketli duvar kağıtları") }
+        item { SectionHeader(stringResource(R.string.wallpaper_list_header)) }
         val list = wallpapers
         when {
             list == null -> item { LoadingBlock() }
-            list.isEmpty() -> item { InfoText("Telefonda yüklü hareketli duvar kağıdı yok.") }
+            list.isEmpty() -> item { InfoText(stringResource(R.string.wallpaper_none)) }
             else -> itemsIndexed(list, key = { _, w -> w.component.flattenToString() }) { i, wp ->
                 val isSelected = selected == wp.component
                 val screens = appliedScreens(wp.component, current?.home, current?.lock)
@@ -245,12 +249,12 @@ private fun AppliedScreenBadges(screens: AppliedScreens, selected: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ScreenBadge(Icons.Rounded.Check, "Ayarlı", cs.primary, cs.onPrimary)
+        ScreenBadge(Icons.Rounded.Check, stringResource(R.string.wallpaper_badge_set), cs.primary, cs.onPrimary)
         if (screens.onHome) {
-            ScreenBadge(Icons.Rounded.Home, "Ana ekran", screenBg, screenFg)
+            ScreenBadge(Icons.Rounded.Home, stringResource(R.string.wallpaper_home), screenBg, screenFg)
         }
         if (screens.onLock) {
-            ScreenBadge(Icons.Rounded.Lock, "Kilit ekranı", screenBg, screenFg)
+            ScreenBadge(Icons.Rounded.Lock, stringResource(R.string.wallpaper_lock), screenBg, screenFg)
         }
     }
 }

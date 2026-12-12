@@ -51,6 +51,8 @@ android {
 
     androidResources {
         localeFilters.addAll(listOf("en", "tr"))
+        // Per-app language picker (Android 13+); default locale is in res/resources.properties
+        generateLocaleConfig = true
     }
 
     signingConfigs {

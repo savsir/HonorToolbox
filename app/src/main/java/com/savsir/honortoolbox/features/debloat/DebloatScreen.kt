@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.debloat
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,9 +30,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShellResult
@@ -39,6 +43,7 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.Debloat
 import com.savsir.honortoolbox.data.DebloatItem
 import com.savsir.honortoolbox.data.Risk
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.Badge
@@ -56,11 +61,13 @@ import com.savsir.honortoolbox.ui.components.segmentColors
 import kotlinx.coroutines.launch
 
 /** What to do with one package. All of them can be undone. */
-private enum class PkgAction(val label: String) {
-    DISABLE("Kapat"),
-    ENABLE("Aç"),
-    UNINSTALL("Kaldır"),
-    RESTORE("Geri yükle"),
+private enum class PkgAction(@StringRes private val labelRes: Int) {
+    DISABLE(R.string.pkg_action_disable),
+    ENABLE(R.string.pkg_action_enable),
+    UNINSTALL(R.string.common_remove),
+    RESTORE(R.string.pkg_action_restore);
+
+    val label: String get() = str(labelRes)
 }
 
 private suspend fun execute(action: PkgAction, pkg: String): ShellResult = when (action) {
@@ -76,7 +83,7 @@ private fun batchSafe(it: DebloatItem) =
 
 /** "Kapatılırsa:" and the list of what breaks, followed by a blank line; empty when nothing is known. */
 private fun breaksText(entry: com.savsir.honortoolbox.data.DebloatEntry) =
-    if (entry.breaks.isEmpty()) "" else "Kapatılırsa:\n" + entry.breaks.joinToString("\n") { "• $it" } + "\n\n"
+    if (entry.breaks.isEmpty()) "" else str(R.string.debloat_breaks) + "\n" + entry.breaks.joinToString("\n") { "• $it" } + "\n\n"
 
 /**
  * Debloat for Honor packages, grouped as safe, medium and risky. Critical packages (system UI,
@@ -119,16 +126,14 @@ fun DebloatScreen(nav: Navigator) {
 
     ToolScaffold(
         needsShizuku = true,
-        title = "Gereksiz uygulamalar",
-        subtitle = "Kapattıklarınızı istediğiniz zaman geri açabilirsiniz",
+        title = stringResource(R.string.debloat_title),
+        subtitle = stringResource(R.string.debloat_subtitle),
         onBack = nav::back,
     ) {
         item {
             WarningCard(
-                "Geri alınabilir, ama dikkatli olun",
-                "Uygulamalar telefondan silinmez, yalnızca gizlenir veya durdurulur; istediğiniz zaman \"Aç\" ya da " +
-                    "\"Geri yükle\" ile geri gelir. \"Riskli\" işaretli olanlar telefonun bazı özelliklerini bozabilir. " +
-                    "Telefonun çalışması için gerekli olanlar kilitlidir ve kapatılamaz.",
+                stringResource(R.string.debloat_warning_title),
+                stringResource(R.string.debloat_warning_body),
             )
         }
         item {
@@ -136,7 +141,7 @@ fun DebloatScreen(nav: Navigator) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it }, singleLine = true, shape = CircleShape,
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    placeholder = { Text("Uygulama ara") }, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.debloat_search)) }, modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Risk.entries.forEach { r ->
@@ -144,8 +149,8 @@ fun DebloatScreen(nav: Navigator) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = chinaOnly, onClick = { chinaOnly = !chinaOnly }, label = { Text("Çin'e özel") })
-                    FilterChip(selected = includeUnknown, onClick = { includeUnknown = !includeUnknown }, label = { Text("Listede olmayan Honor uygulamaları") })
+                    FilterChip(selected = chinaOnly, onClick = { chinaOnly = !chinaOnly }, label = { Text(stringResource(R.string.debloat_china_only)) })
+                    FilterChip(selected = includeUnknown, onClick = { includeUnknown = !includeUnknown }, label = { Text(stringResource(R.string.debloat_include_unknown)) })
                 }
             }
         }
@@ -158,14 +163,14 @@ fun DebloatScreen(nav: Navigator) {
             item {
                 SegmentCard {
                     Text(
-                        if (device.isChinaRom) "Bu telefon Çin sürümü yazılım kullanıyor; yalnızca Çin'e özel uygulamalar gösteriliyor."
-                        else "Yalnızca Çin'e özel uygulamalar gösteriliyor.",
+                        if (device.isChinaRom) stringResource(R.string.debloat_china_rom)
+                        else stringResource(R.string.debloat_china_filter),
                     )
                     Text(
-                        "Çin sürümü telefonlarda 4.5G aramalar, 5G ve hızlı konum bulma için ağ ayarlarını da düzenlemeniz gerekebilir.",
+                        stringResource(R.string.debloat_china_network_hint),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(onClick = { nav.go(Screen.NETWORK) }) { Text("Ağ ve konum ayarları") }
+                    OutlinedButton(onClick = { nav.go(Screen.NETWORK) }) { Text(stringResource(R.string.debloat_network_settings)) }
                 }
             }
         }
@@ -176,12 +181,12 @@ fun DebloatScreen(nav: Navigator) {
         if (safeEnabled.isNotEmpty()) {
             item {
                 Button(onClick = { batch = true }, enabled = status.isReady, modifier = Modifier.fillMaxWidth()) {
-                    Text("Güvenli ${safeEnabled.size} uygulamayı kapat")
+                    Text(pluralStringResource(R.plurals.debloat_disable_safe, safeEnabled.size, safeEnabled.size))
                 }
             }
         }
-        item { SectionHeader("Bu telefonda ${shown.size} uygulama") }
-        if (shown.isEmpty()) item { InfoText("Aramaya uyan uygulama yok.") }
+        item { SectionHeader(pluralStringResource(R.plurals.debloat_count, shown.size, shown.size)) }
+        if (shown.isEmpty()) item { InfoText(stringResource(R.string.debloat_no_match)) }
         itemsIndexed(shown, key = { _, it -> it.entry.packageName }) { i, it ->
             val on = it.state == Packages.State.ENABLED
             SegmentedListItem(
@@ -196,18 +201,18 @@ fun DebloatScreen(nav: Navigator) {
                             RiskBadge(it.entry.risk)
                             val cs = MaterialTheme.colorScheme
                             when (it.state) {
-                                Packages.State.DISABLED -> Badge("Kapalı", cs.surfaceContainerHighest, cs.onSurfaceVariant)
-                                Packages.State.UNINSTALLED -> Badge("Kaldırıldı", cs.surfaceContainerHighest, cs.onSurfaceVariant)
+                                Packages.State.DISABLED -> Badge(stringResource(R.string.common_off), cs.surfaceContainerHighest, cs.onSurfaceVariant)
+                                Packages.State.UNINSTALLED -> Badge(stringResource(R.string.debloat_badge_removed), cs.surfaceContainerHighest, cs.onSurfaceVariant)
                                 else -> Unit
                             }
-                            if (it.protected) Badge("Kapatılamaz", cs.errorContainer, cs.onErrorContainer)
-                            if (it.entry.breaks.isNotEmpty()) Badge("Bağımlılık", cs.tertiaryContainer, cs.onTertiaryContainer)
+                            if (it.protected) Badge(stringResource(R.string.debloat_badge_locked), cs.errorContainer, cs.onErrorContainer)
+                            if (it.entry.breaks.isNotEmpty()) Badge(stringResource(R.string.debloat_badge_dependency), cs.tertiaryContainer, cs.onTertiaryContainer)
                         }
                     }
                 },
                 trailingContent = {
                     if (it.protected) {
-                        Icon(Icons.Rounded.Lock, contentDescription = "Korumalı")
+                        Icon(Icons.Rounded.Lock, contentDescription = stringResource(R.string.debloat_protected))
                     } else if (it.state != Packages.State.UNINSTALLED) {
                         ToolSwitch(checked = on, enabled = status.isReady) { v ->
                             request(it, if (v) PkgAction.ENABLE else PkgAction.DISABLE)
@@ -237,15 +242,14 @@ fun DebloatScreen(nav: Navigator) {
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Kapat") } },
+            dismissButton = { TextButton(onClick = { selected = null }) { Text(stringResource(R.string.common_close)) } },
         )
     }
     pendingRisky?.let { (item, action) ->
         ConfirmDialog(
             title = "${item.entry.risk.label}: ${item.entry.name}",
             text = "${item.entry.description}\n\n" + breaksText(item.entry) +
-                "Bu işlem telefonun bazı özelliklerini bozabilir. Sorun olursa bu ekrandan " +
-                "\"Aç\" veya \"Geri yükle\" ile geri alabilirsiniz. Devam edilsin mi?",
+                stringResource(R.string.debloat_confirm_body),
             confirm = action.label,
             destructive = true,
             onConfirm = { perform(item, action) },
@@ -255,13 +259,13 @@ fun DebloatScreen(nav: Navigator) {
     if (batch) {
         val targets = items.orEmpty().filter(::batchSafe)
         ConfirmDialog(
-            title = "${targets.size} uygulama kapatılsın mı?",
+            title = pluralStringResource(R.plurals.debloat_batch_title, targets.size, targets.size),
             text = targets.joinToString("\n") { "• ${it.entry.name}" },
-            confirm = "Kapat",
+            confirm = stringResource(R.string.pkg_action_disable),
             onConfirm = {
                 scope.launch {
                     val ok = targets.count { Packages.disable(it.entry.packageName).isSuccess }
-                    messenger.show("$ok / ${targets.size} uygulama kapatıldı")
+                    messenger.show(str(R.string.debloat_batch_done, ok, targets.size))
                     reload()
                 }
             },

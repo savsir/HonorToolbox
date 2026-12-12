@@ -63,16 +63,19 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.data.Confidence
 import com.savsir.honortoolbox.data.Risk
 import androidx.graphics.shapes.RoundedPolygon
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -88,8 +91,8 @@ class Messenger(private val host: SnackbarHostState, private val scope: Coroutin
     }
 
     /** "Done" or the command's error, whichever applies. */
-    fun result(r: ShellResult, success: String = "Uygulandı") {
-        show(if (r.isSuccess) success else "Hata: ${r.output.ifBlank { "kod ${r.exitCode}" }.take(160)}")
+    fun result(r: ShellResult, success: String = str(R.string.common_applied)) {
+        show(if (r.isSuccess) success else str(R.string.common_error, r.output.ifBlank { str(R.string.common_exit_code, r.exitCode) }.take(160)))
     }
 }
 
@@ -145,14 +148,14 @@ fun ToolScaffold(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Geri")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     }
                 },
                 actions = {
                     actions()
                     IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Terminal, contentDescription = "Komut günlüğü")
+                        Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.command_log_title))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -238,7 +241,7 @@ fun <T> ConnectedChoiceRow(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().selectableGroup(),
@@ -357,7 +360,7 @@ fun ConfirmDialog(
                 Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -388,10 +391,10 @@ fun rememberLauncher(): (Intent) -> Boolean {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         } catch (_: ActivityNotFoundException) {
-            messenger.show("Bu ekran bu cihazda bulunamadı")
+            messenger.show(str(R.string.launcher_not_found))
             false
         } catch (_: SecurityException) {
-            messenger.show("Bu ekran dışarıdan açılamıyor")
+            messenger.show(str(R.string.launcher_not_allowed))
             false
         }
     }
@@ -415,7 +418,7 @@ fun LoadingBlock(modifier: Modifier = Modifier) {
 fun TechDetails(
     modifier: Modifier = Modifier,
     shape: Shape = segmentShape(0, 1),
-    title: String = "Teknik ayrıntılar",
+    title: String = stringResource(R.string.common_tech_details),
     content: @Composable ColumnScope.() -> Unit,
 ) = ExpandableSection(title, modifier, shape, content)
 

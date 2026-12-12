@@ -65,7 +65,7 @@ internal object OverlayCore {
     private fun overlayService(): Any {
         val binder = Class.forName("android.os.ServiceManager")
             .getMethod("getService", String::class.java).invoke(null, "overlay") as IBinder?
-            ?: error("overlay servisi bulunamadı (uid ${android.os.Process.myUid()})")
+            ?: error("overlay service not found (uid ${android.os.Process.myUid()})")
         return Class.forName("$PKG.IOverlayManager\$Stub")
             .getMethod("asInterface", IBinder::class.java).invoke(null, binder)!!
     }
@@ -101,9 +101,9 @@ internal object OverlayCore {
         val plain = methods.firstOrNull { it.paramsAre(String::class.java, INT, INT) }
         when {
             withConfig != null -> withConfig.invoke(receiver, resource, type, value, config)
-            config != null -> error("Bu Android sürümü açık/koyu temaya ayrı renk desteklemiyor")
+            config != null -> error("This Android version cannot set separate light/dark colours")
             plain != null -> plain.invoke(receiver, resource, type, value)
-            else -> error("setResourceValue bulunamadı")
+            else -> error("setResourceValue not found")
         }
     }
 

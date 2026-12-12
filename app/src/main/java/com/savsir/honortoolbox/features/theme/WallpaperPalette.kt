@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import com.google.android.material.color.utilities.SchemeNeutral
 import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.color.utilities.SchemeVibrant
 import com.google.android.material.color.utilities.Score
+import com.savsir.honortoolbox.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -193,7 +195,7 @@ fun WallpaperColorChooser(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Duvar kağıdından",
+                stringResource(R.string.palette_from_wallpaper),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
@@ -201,16 +203,16 @@ fun WallpaperColorChooser(
                 onClick = { reloadTick++ },
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "Duvar kağıdı renklerini yenile", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.palette_refresh), modifier = Modifier.size(18.dp))
             }
         }
         val list = seeds
         when {
             !WallpaperPalette.isSupported ->
-                Text("Bu Android sürümü duvar kağıdı renklerini paylaşmıyor (Android 8.1 gerekir).", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.palette_unsupported), style = MaterialTheme.typography.bodySmall)
             list == null -> Unit
             list.isEmpty() -> Text(
-                "Duvar kağıdının renkleri okunamadı (hareketli duvar kağıtlarında olabilir).",
+                stringResource(R.string.palette_unreadable),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -220,7 +222,7 @@ fun WallpaperColorChooser(
                         seed = seed,
                         selected = seed == selected,
                         style = style,
-                        description = "Duvar kağıdı rengi ${i + 1}",
+                        description = stringResource(R.string.palette_color_n, i + 1),
                         onClick = { selected = seed; onPick(seed) },
                     )
                 }

@@ -58,11 +58,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.ui.components.contentColorOn
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -184,7 +186,7 @@ fun ColorSelector(
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { customOpen = !customOpen }) {
-                Text(if (customOpen) "Özel renk ayarla ▾" else "Özel renk ayarla ▸")
+                Text(stringResource(R.string.picker_custom) + if (customOpen) " ▾" else " ▸")
             }
         }
         AnimatedVisibility(customOpen) {
@@ -284,7 +286,7 @@ fun ColorPicker(
             )
         }
         GradientSlider(
-            label = "Ton",
+            label = stringResource(R.string.picker_hue),
             valueText = "${hsv.hue.roundToInt()}°",
             value = hsv.hue / 360f,
             colors = (0..6).map { Color.hsv((it * 60f) % 360f, 1f, 1f) },
@@ -292,16 +294,16 @@ fun ColorPicker(
             onChange = { updateHsv(hsv.copy(hue = (it * 360f).coerceIn(0f, 360f))) },
         )
         GradientSlider(
-            label = "Doygunluk",
-            valueText = "%${(hsv.saturation * 100f).roundToInt()}",
+            label = stringResource(R.string.picker_saturation),
+            valueText = stringResource(R.string.common_percent, (hsv.saturation * 100f).roundToInt()),
             value = hsv.saturation,
             colors = listOf(Color.hsv(safeHue, 0f, hsv.value), Color.hsv(safeHue, 1f, hsv.value)),
             thumbColor = currentRgbColor,
             onChange = { updateHsv(hsv.copy(saturation = it.coerceIn(0f, 1f))) },
         )
         GradientSlider(
-            label = "Parlaklık",
-            valueText = "%${(hsv.value * 100f).roundToInt()}",
+            label = stringResource(R.string.picker_brightness),
+            valueText = stringResource(R.string.common_percent, (hsv.value * 100f).roundToInt()),
             value = hsv.value,
             colors = listOf(Color.Black, Color.hsv(safeHue, hsv.saturation, 1f)),
             thumbColor = currentRgbColor,
@@ -309,8 +311,8 @@ fun ColorPicker(
         )
         if (showAlpha) {
             GradientSlider(
-                label = "Opaklık",
-                valueText = "%${(hsv.alpha * 100f / 255f).roundToInt()}",
+                label = stringResource(R.string.picker_opacity),
+                valueText = stringResource(R.string.common_percent, (hsv.alpha * 100f / 255f).roundToInt()),
                 value = hsv.alpha / 255f,
                 colors = listOf(currentRgbColor.copy(alpha = 0f), currentRgbColor.copy(alpha = 1f)),
                 thumbColor = currentRgbColor.copy(alpha = hsv.alpha / 255f),

@@ -1,17 +1,22 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.annotation.StringRes
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** The colour roles a theme sets. Each has a light and a dark variant. */
-enum class ThemeRole(val id: String, val label: String) {
-    ACCENT("accent", "Ana renk"),
-    CARD("card", "Kartlar"),
-    PAGE("page", "Arka plan"),
-    BAR("bar", "Üst/alt çubuk"),
-    FLOATING("floating", "Kayan düğmeler"),
-    CONTROL_CENTER("controlCenter", "Kontrol merkezi"),
-    SETTINGS_ICON("settingsIcon", "Ayarlar ikonları");
+enum class ThemeRole(val id: String, @StringRes private val labelRes: Int) {
+    ACCENT("accent", R.string.role_accent),
+    CARD("card", R.string.role_card),
+    PAGE("page", R.string.role_page),
+    BAR("bar", R.string.role_bar),
+    FLOATING("floating", R.string.role_floating),
+    CONTROL_CENTER("controlCenter", R.string.role_control_center),
+    SETTINGS_ICON("settingsIcon", R.string.role_settings_icon);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id }
@@ -119,13 +124,13 @@ data class ThemeSpec(
         )
 
         fun default(
-            name: String = "Yeni tema",
+            name: String = str(R.string.theme_new),
             style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
         ) = ThemeSpec(name, DEFAULT_LIGHT, DEFAULT_DARK, style = style)
 
         fun fromJson(text: String): ThemeSpec {
             val o = JSONObject(text)
-            require(o.optString("format") == FORMAT) { "Bu dosya bir Honor Toolbox teması değil" }
+            require(o.optString("format") == FORMAT) { str(R.string.theme_file_not_ours) }
             val targets = o.optJSONArray("targets")?.let { a ->
                 (0 until a.length()).mapNotNull { OverlayTarget.fromJson(a.getJSONObject(it)) }
             } ?: DEFAULT_TARGETS

@@ -4,38 +4,43 @@ import android.content.Context
 import android.graphics.Matrix
 import android.graphics.Path
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialShapes
 import androidx.core.content.edit
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.toPath
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.MonetTheme
 import com.savsir.honortoolbox.features.theme.WallpaperPalette
+import com.savsir.honortoolbox.str
 
 /** Outline of every generated icon. */
-enum class IconShape(val label: String, polygon: () -> RoundedPolygon) {
-    SQUIRCLE("Squircle", { RoundedPolygon.rectangle(2f, 2f, rounding = CornerRounding(0.62f, smoothing = 1f)).normalized() }),
-    CIRCLE("Daire", { MaterialShapes.Circle }),
-    ROUNDED_SQUARE("Yuvarlak kare", { RoundedPolygon.rectangle(2f, 2f, rounding = CornerRounding(0.42f, smoothing = 0.6f)).normalized() }),
-    COOKIE_4("Kurabiye 4", { MaterialShapes.Cookie4Sided }),
-    COOKIE_6("Kurabiye 6", { MaterialShapes.Cookie6Sided }),
-    COOKIE_7("Kurabiye 7", { MaterialShapes.Cookie7Sided }),
-    COOKIE_9("Kurabiye 9", { MaterialShapes.Cookie9Sided }),
-    COOKIE_12("Kurabiye 12", { MaterialShapes.Cookie12Sided }),
-    CLOVER_4("Yonca 4", { MaterialShapes.Clover4Leaf }),
-    CLOVER_8("Yonca 8", { MaterialShapes.Clover8Leaf }),
-    SUNNY("Güneş", { MaterialShapes.Sunny }),
-    VERY_SUNNY("Parlak güneş", { MaterialShapes.VerySunny }),
-    SOFT_BURST("Yumuşak patlama", { MaterialShapes.SoftBurst }),
-    FLOWER("Çiçek", { MaterialShapes.Flower }),
-    PUFFY("Kabarık", { MaterialShapes.Puffy }),
-    PUFFY_DIAMOND("Kabarık elmas", { MaterialShapes.PuffyDiamond }),
-    PENTAGON("Beşgen", { MaterialShapes.Pentagon }),
-    GEM("Mücevher", { MaterialShapes.Gem }),
-    ARCH("Kemer", { MaterialShapes.Arch }),
-    GHOSTISH("Hayalet", { MaterialShapes.Ghostish });
+enum class IconShape(@StringRes private val labelRes: Int, polygon: () -> RoundedPolygon) {
+    SQUIRCLE(R.string.shape_squircle, { RoundedPolygon.rectangle(2f, 2f, rounding = CornerRounding(0.62f, smoothing = 1f)).normalized() }),
+    CIRCLE(R.string.shape_circle, { MaterialShapes.Circle }),
+    ROUNDED_SQUARE(R.string.shape_rounded_square, { RoundedPolygon.rectangle(2f, 2f, rounding = CornerRounding(0.42f, smoothing = 0.6f)).normalized() }),
+    COOKIE_4(R.string.shape_cookie_4, { MaterialShapes.Cookie4Sided }),
+    COOKIE_6(R.string.shape_cookie_6, { MaterialShapes.Cookie6Sided }),
+    COOKIE_7(R.string.shape_cookie_7, { MaterialShapes.Cookie7Sided }),
+    COOKIE_9(R.string.shape_cookie_9, { MaterialShapes.Cookie9Sided }),
+    COOKIE_12(R.string.shape_cookie_12, { MaterialShapes.Cookie12Sided }),
+    CLOVER_4(R.string.shape_clover_4, { MaterialShapes.Clover4Leaf }),
+    CLOVER_8(R.string.shape_clover_8, { MaterialShapes.Clover8Leaf }),
+    SUNNY(R.string.shape_sunny, { MaterialShapes.Sunny }),
+    VERY_SUNNY(R.string.shape_very_sunny, { MaterialShapes.VerySunny }),
+    SOFT_BURST(R.string.shape_soft_burst, { MaterialShapes.SoftBurst }),
+    FLOWER(R.string.shape_flower, { MaterialShapes.Flower }),
+    PUFFY(R.string.shape_puffy, { MaterialShapes.Puffy }),
+    PUFFY_DIAMOND(R.string.shape_puffy_diamond, { MaterialShapes.PuffyDiamond }),
+    PENTAGON(R.string.shape_pentagon, { MaterialShapes.Pentagon }),
+    GEM(R.string.shape_gem, { MaterialShapes.Gem }),
+    ARCH(R.string.shape_arch, { MaterialShapes.Arch }),
+    GHOSTISH(R.string.shape_ghostish, { MaterialShapes.Ghostish });
+
+    val label: String get() = str(labelRes)
 
     val polygon: RoundedPolygon by lazy(polygon)
 
@@ -90,10 +95,12 @@ enum class IconShape(val label: String, polygon: () -> RoundedPolygon) {
 }
 
 /** Where the two icon colours come from. */
-enum class IconPalette(val label: String) {
-    LIGHT("Açık"),
-    DARK("Koyu"),
-    CUSTOM("Özel");
+enum class IconPalette(@StringRes private val labelRes: Int) {
+    LIGHT(R.string.variant_light_title),
+    DARK(R.string.variant_dark_title),
+    CUSTOM(R.string.icons_palette_custom);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun of(name: String?) = entries.firstOrNull { it.name == name } ?: LIGHT
@@ -116,7 +123,7 @@ data class IconStyle(
     val monetStyle: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
 ) {
     val paletteSummary: String
-        get() = if (palette != IconPalette.CUSTOM && vivid) "${palette.label} · Canlı" else palette.label
+        get() = if (palette != IconPalette.CUSTOM && vivid) str(R.string.icons_palette_vivid, palette.label) else palette.label
 
     /** Background and foreground colours (ARGB ints) for this style on this phone. */
     fun colors(context: Context, shared: ActiveColor? = null): Pair<Int, Int> {

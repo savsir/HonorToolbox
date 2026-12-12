@@ -32,10 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
@@ -52,7 +55,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** Shared title of every tab of the theme screen. */
-internal const val THEME_HUB_TITLE = "Tema ve renkler"
 
 @Stable
 class ColorTabState internal constructor(
@@ -78,7 +80,7 @@ class ColorTabState internal constructor(
     fun applyToPhone(exact: Boolean) {
         val c = activeColor.state
         val theme = c.toThemeSpec()
-        busy = "Renk uygulanıyor…"
+        busy = str(R.string.theme_applying_color)
         scope.launch {
             try {
                 steps = if (exact) OverlayApplier.apply(context, theme, setOf(ThemeRole.ACCENT))
@@ -91,11 +93,11 @@ class ColorTabState internal constructor(
     }
 
     fun resetColors() {
-        busy = "Telefonun kendi rengine dönülüyor…"
+        busy = str(R.string.theme_resetting)
         scope.launch {
             val r = try {
                 val monet = if (MonetTheme.hasBackup(context)) {
-                    listOf(OverlayApplier.Step("Sistem renk paleti eski hâline", "settings put secure", MonetTheme.reset(context)))
+                    listOf(OverlayApplier.Step(str(R.string.theme_step_palette_reset), "settings put secure", MonetTheme.reset(context)))
                 } else emptyList()
                 monet + OverlayApplier.removeAll()
             } finally {
@@ -104,8 +106,8 @@ class ColorTabState internal constructor(
             activeColor.resetToSystem()
             reload()
             when {
-                r.isEmpty() -> messenger.show("Zaten telefonun kendi rengi kullanılıyor")
-                r.all { it.result.isSuccess } -> messenger.show("Telefonun kendi renklerine dönüldü")
+                r.isEmpty() -> messenger.show(str(R.string.theme_already_system))
+                r.all { it.result.isSuccess } -> messenger.show(str(R.string.theme_reset_done))
                 else -> steps = r
             }
         }
@@ -115,15 +117,15 @@ class ColorTabState internal constructor(
         val repo = context.app.themes
         scope.launch {
             val existing = repo.list().map { it.name }
-            var uniqueName = "Vurgu rengi"
+            var uniqueName = str(R.string.theme_accent_name)
             var index = 2
             while (uniqueName in existing) {
-                uniqueName = "Vurgu rengi $index"
+                uniqueName = str(R.string.theme_accent_name_n, index)
                 index++
             }
             val spec = activeColor.state.toThemeSpec(uniqueName)
             repo.save(spec)
-            messenger.show("\"${spec.name}\" Temalarım'a kaydedildi")
+            messenger.show(str(R.string.theme_saved_to_mine, spec.name))
             nav.go(Screen.THEME_EDITOR, spec.name)
         }
     }
@@ -163,21 +165,21 @@ fun LazyListScope.colorTabContent(
 
     if (!OverlayApplier.isSupported) {
         item(key = "color-compat") {
-            InfoText("Telefon geneli renk Android 12 veya daha yenisini gerektirir. Honor uygulamalarının rengini ve ikonları yine de değiştirebilirsiniz.")
+            InfoText(stringResource(R.string.theme_needs_android12))
         }
     }
 
-    item(key = "color-preview-header") { SectionHeader("Önizleme") }
+    item(key = "color-preview-header") { SectionHeader(stringResource(R.string.theme_preview)) }
     item(key = "color-preview") {
         CompactThemePreview(colorTheme)
     }
 
-    item(key = "color-pick-header") { SectionHeader("1 · Renk seçin") }
+    item(key = "color-pick-header") { SectionHeader(stringResource(R.string.theme_step_pick)) }
     item(key = "color-pick") {
         SegmentCard {
             if (exact) {
                 ConnectedChoiceRow(listOf(false, true), state.editingDark, { state.editingDark = it }) {
-                    if (it) "Koyu tema" else "Açık tema"
+                    stringResource(if (it) R.string.theme_dark else R.string.theme_light)
                 }
             }
             ColorSelector(
@@ -190,7 +192,7 @@ fun LazyListScope.colorTabContent(
                 showAlpha = false,
             )
             if (!exact) {
-                Text("Renk tonu", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.theme_palette_style), style = MaterialTheme.typography.titleSmall)
                 ConnectedChoiceRow(
                     MonetTheme.Style.entries,
                     c.style,
@@ -200,13 +202,13 @@ fun LazyListScope.colorTabContent(
         }
     }
 
-    item(key = "color-apply-header") { SectionHeader("2 · Uygula") }
+    item(key = "color-apply-header") { SectionHeader(stringResource(R.string.theme_step_apply)) }
     item(key = "color-apply-system") {
         SegmentCard(shape = segmentShape(0, 2)) {
-            Text("Telefon geneli", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.theme_system_wide), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (exact) "Sistem genelindeki vurgu rengini birebir uygular."
-                else "Google ve Material You uygulamalarına anında uygulanır.",
+                if (exact) stringResource(R.string.theme_system_exact)
+                else stringResource(R.string.theme_system_monet),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -214,15 +216,15 @@ fun LazyListScope.colorTabContent(
                 enabled = shizukuReady && OverlayApplier.isSupported,
                 onClick = { state.applyToPhone(exact) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Telefona uygula") }
+            ) { Text(stringResource(R.string.theme_apply_phone)) }
         }
     }
     item(key = "color-apply-honor") {
         SegmentCard(shape = segmentShape(1, 2)) {
-            Text("Honor uygulamaları", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.theme_honor_apps), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (state.honor.available) "Ayarlar, Kontrol Merkezi ve isteğe bağlı ikonlar için Tema Yöneticisi paketi."
-                else "Bu telefonda Honor Tema yöneticisi bulunamadı.",
+                if (state.honor.available) stringResource(R.string.theme_honor_body)
+                else stringResource(R.string.theme_honor_missing),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -237,28 +239,28 @@ fun LazyListScope.colorTabContent(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Honor teması oluştur") }
+            ) { Text(stringResource(R.string.theme_build_honor)) }
         }
     }
 
-    item(key = "color-status-header") { SectionHeader("Durum ve araçlar") }
+    item(key = "color-status-header") { SectionHeader(stringResource(R.string.theme_status_tools)) }
     item(key = "color-status") {
         SegmentCard(shape = segmentShape(0, 2)) {
             Text(
-                if (state.overlays.isNotEmpty() || state.hasMonetBackup) "Telefon geneli renk bu uygulamayla değiştirildi."
-                else "Telefonun kendi renkleri kullanılıyor."
+                if (state.overlays.isNotEmpty() || state.hasMonetBackup) stringResource(R.string.theme_status_changed)
+                else stringResource(R.string.theme_status_system)
             )
             OutlinedButton(
                 enabled = shizukuReady,
                 onClick = state::resetColors,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Telefonun kendi rengine dön") }
+            ) { Text(stringResource(R.string.theme_reset)) }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { state.saveAsTheme(nav) }) {
-                    Text("Temalarım'a kaydet")
+                    Text(stringResource(R.string.theme_save_to_mine))
                 }
                 TextButton(onClick = onOpenSaved) {
-                    Text("Ayrıntılı tema →")
+                    Text(stringResource(R.string.theme_detailed))
                 }
             }
         }
@@ -266,10 +268,7 @@ fun LazyListScope.colorTabContent(
     item(key = "color-tech") {
         TechDetails(shape = segmentShape(1, 2)) {
             InfoText(
-                "Root olmadan: renk, Settings.Secure.theme_customization_overlay_packages ayarına Material You " +
-                    "tohum rengi (system_palette) olarak yazılır; SystemUI tüm paleti bundan üretir. " +
-                    "Honor'un kendi uygulamaları için Tema Yöneticisi'ne .hnt paketi eklenir. " +
-                    "Root'lu Shizuku ile renkler doğrudan fabricated overlay olarak da uygulanabilir."
+                stringResource(R.string.theme_tech_body)
             )
             Text(
                 "cmd overlay fabricate --user 0 --target android --name htb_accent_light_0 " +
@@ -278,7 +277,7 @@ fun LazyListScope.colorTabContent(
                 style = MaterialTheme.typography.bodySmall,
             )
             if (state.overlays.isNotEmpty()) {
-                Text("Etkin overlay'ler:", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.theme_active_overlays), style = MaterialTheme.typography.titleSmall)
                 state.overlays.forEach { (id, on) ->
                     Text("${if (on) "●" else "○"} $id", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 }
@@ -311,10 +310,10 @@ fun rememberSavedThemesState(nav: Navigator): SavedThemesState {
             runCatching { repo.importFrom(uri) }
                 .onSuccess { theme ->
                     repo.save(theme)
-                    messenger.show("\"${theme.name}\" içe aktarıldı")
+                    messenger.show(str(R.string.theme_imported, theme.name))
                     nav.go(Screen.THEME_EDITOR, theme.name)
                 }
-                .onFailure { messenger.show("İçe aktarılamadı: ${it.message}") }
+                .onFailure { messenger.show(str(R.string.import_failed, it.message.orEmpty())) }
         }
     }
     val state = remember(openDoc) { SavedThemesState(openDoc) }
@@ -325,13 +324,13 @@ fun rememberSavedThemesState(nav: Navigator): SavedThemesState {
 /** Saved themes list: open one in the editor, start a new one or import a shared file. */
 fun LazyListScope.savedThemesContent(state: SavedThemesState, nav: Navigator) {
     item(key = "saved-info") {
-        InfoText("Her arayüz rolünü ayrı renklendirin, önizlemede görün ve .htbtheme olarak paylaşın.")
+        InfoText(stringResource(R.string.theme_saved_info))
     }
     val list = state.themes
     when {
         list == null -> item(key = "saved-loading") { LoadingBlock() }
         list.isEmpty() -> item(key = "saved-empty") {
-            InfoText("Henüz tema yok. Başlamak için \"Yeni tema\"ya dokunun.")
+            InfoText(stringResource(R.string.theme_saved_empty))
         }
         else -> itemsIndexed(list, key = { _, t -> t.name }) { i, t ->
             SegmentedListItem(
@@ -339,7 +338,7 @@ fun LazyListScope.savedThemesContent(state: SavedThemesState, nav: Navigator) {
                 shapes = ListItemDefaults.segmentedShapes(i, list.size),
                 colors = segmentColors(),
                 leadingContent = { Swatches(t) },
-                supportingContent = { Text("${t.author.ifBlank { "Kendi temanız" }} · ${t.style.label}") },
+                supportingContent = { Text("${t.author.ifBlank { stringResource(R.string.theme_own) }} · ${t.style.label}") },
             ) { Text(t.name) }
         }
     }

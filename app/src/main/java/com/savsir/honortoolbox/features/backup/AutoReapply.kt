@@ -18,6 +18,8 @@ import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.plural
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -94,8 +96,8 @@ object AutoReapply {
         } else if (context.app.prefs.getBoolean(PREF_OTA, false)) {
             notify(
                 context, NOTIFY_START_SHIZUKU,
-                "Sistem güncellendi",
-                "Güncellemenin geri aldığı ayarları yeniden uygulamak için Shizuku'yu başlatın.",
+                str(R.string.auto_reapply_ota_title),
+                str(R.string.auto_reapply_ota_body),
             )
         }
     }
@@ -116,9 +118,9 @@ object AutoReapply {
             val failed = drifted.size - ok
             notify(
                 context, NOTIFY_RESULT,
-                "$ok değişiklik yeniden uygulandı",
-                if (failed == 0) "Sistemin geri aldığı ayarlar eski hâline getirildi."
-                else "$failed tanesi uygulanamadı; ayrıntılar için Yedekle ve geri yükle ekranına bakın.",
+                plural(R.plurals.auto_reapply_done, ok),
+                if (failed == 0) str(R.string.auto_reapply_done_body)
+                else plural(R.plurals.auto_reapply_failed, failed),
             )
         }
     }
@@ -133,7 +135,7 @@ object AutoReapply {
         if (!canNotify(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Otomatik yeniden uygulama", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, str(R.string.auto_reapply_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
         val open = PendingIntent.getActivity(
             context, 0,

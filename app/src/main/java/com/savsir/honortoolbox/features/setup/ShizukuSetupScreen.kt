@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.ShizukuStatus
 import com.savsir.honortoolbox.ui.Navigator
@@ -56,7 +59,7 @@ private data class Step(
     val actions: List<Pair<String, () -> Any?>> = emptyList(),
 )
 
-private enum class Mode(val label: String) { SETUP("İlk kurulum"), REBOOT("Telefon yeniden başladıysa") }
+private enum class Mode(@StringRes val label: Int) { SETUP(R.string.setup_mode_first), REBOOT(R.string.setup_mode_reboot) }
 
 private fun globalInt(context: Context, key: String): Int? =
     runCatching { Settings.Global.getInt(context.contentResolver, key) }.getOrNull()
@@ -97,90 +100,88 @@ fun ShizukuSetupScreen(nav: Navigator) {
 
     val setupSteps = listOf(
         Step(
-            "Shizuku'yu kurun",
-            "Shizuku ücretsiz bir yardımcı uygulamadır; Honor Toolbox'ın sistem ayarlarını değiştirebilmesi için gereklidir. Play Store veya GitHub'dan kurun.",
+            stringResource(R.string.setup_install),
+            stringResource(R.string.setup_install_body),
             installed,
-            listOf("İndir" to { launch(urlIntent(ShizukuManager.DOWNLOAD_URL)) }),
+            listOf(stringResource(R.string.shizuku_download) to { launch(urlIntent(ShizukuManager.DOWNLOAD_URL)) }),
         ),
         Step(
-            "Geliştirici seçeneklerini açın",
-            "Ayarlar > Telefon hakkında > Yapı numarası'na art arda 7 kez dokunun ve ekran kilidi şifrenizi girin. \"Artık geliştiricisiniz\" yazısı çıkınca bu adım tamamdır.",
+            stringResource(R.string.setup_dev),
+            stringResource(R.string.setup_dev_body),
             devOn,
-            listOf("Telefon hakkında" to { launch(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }),
+            listOf(stringResource(R.string.setup_about_phone) to { launch(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }),
         ),
         Step(
-            "Hata ayıklamayı açın",
-            "Ayarlar > Sistem > Geliştirici seçenekleri'nde önce \"USB hata ayıklama\"yı, sonra \"Kablosuz hata ayıklama\"yı açın. " +
-                "Bunun için telefonun bir Wi-Fi ağına bağlı olması gerekir (internet olmasa da olur).",
+            stringResource(R.string.setup_debug),
+            stringResource(R.string.setup_debug_body),
             if (adbOn == null && wifiAdbOn == null) null else (adbOn == true && wifiAdbOn != false),
-            listOf("Geliştirici seçenekleri" to { launch(developerSettings()) }, "Kablosuz hata ayıklama" to openWireless),
+            listOf(stringResource(R.string.setup_dev_options) to { launch(developerSettings()) }, stringResource(R.string.setup_wireless_debugging) to openWireless),
         ),
         Step(
-            "Shizuku'nun kapanmasını önleyin",
-            "Honor telefonlar pil tasarrufu için Shizuku'yu kendiliğinden kapatabilir. Ayarlar > Uygulamalar > Uygulama başlatma'da " +
-                "Shizuku'yu \"Manuel yönet\"e alıp üç seçeneği de açın. Ardından pil optimizasyonundan da Shizuku'yu çıkarın.",
+            stringResource(R.string.setup_keep),
+            stringResource(R.string.setup_keep_body),
             null,
             listOf(
-                "Shizuku uygulama bilgisi" to openShizukuApp,
-                "Pil optimizasyonu" to { launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
+                stringResource(R.string.setup_shizuku_app_info) to openShizukuApp,
+                stringResource(R.string.setup_battery_opt) to { launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
             ),
         ),
         Step(
-            "Shizuku'yu başlatın",
-            "Shizuku'yu açıp \"Kablosuz hata ayıklama ile başlat\" > \"Eşleştirme\"ye dokunun. Sonra Kablosuz hata ayıklama " +
-                "ekranında \"Eşleştirme koduyla cihaz eşleştir\"e dokunun ve çıkan 6 haneli kodu Shizuku'nun bildirimine yazın. " +
-                "Son olarak Shizuku'da \"Başlat\"a dokunun. Bu eşleştirmeyi yalnızca bir kez yaparsınız.",
+            stringResource(R.string.setup_start),
+            stringResource(R.string.setup_start_body),
             running,
-            listOf("Shizuku'yu aç" to openShizuku, "Kablosuz hata ayıklama" to openWireless),
+            listOf(stringResource(R.string.shizuku_open) to openShizuku, stringResource(R.string.setup_wireless_debugging) to openWireless),
         ),
         Step(
-            "Honor Toolbox'a izin verin",
-            "Çıkan pencerede \"Her zaman izin ver\"i seçin.",
+            stringResource(R.string.setup_allow),
+            stringResource(R.string.setup_allow_body),
             status == ShizukuStatus.READY,
-            listOf("İzin iste" to { ShizukuManager.requestPermission() }),
+            listOf(stringResource(R.string.setup_request_permission) to { ShizukuManager.requestPermission() }),
         ),
     )
 
     val rebootSteps = listOf(
         Step(
-            "Wi-Fi'ye bağlanın",
-            "Kablosuz hata ayıklama yalnızca telefon bir Wi-Fi ağına bağlıyken açılır.",
+            stringResource(R.string.setup_wifi),
+            stringResource(R.string.setup_wifi_body),
             null,
             listOf("Wi-Fi" to { launch(Intent(Settings.ACTION_WIFI_SETTINGS)) }),
         ),
         Step(
-            "Kablosuz hata ayıklamayı tekrar açın",
-            "Telefon her yeniden başladığında bu ayar kapanır. Aşağıdaki düğmeyle açıp tekrar etkinleştirin.",
+            stringResource(R.string.setup_wireless_again),
+            stringResource(R.string.setup_wireless_again_body),
             wifiAdbOn,
-            listOf("Kablosuz hata ayıklama" to openWireless),
+            listOf(stringResource(R.string.setup_wireless_debugging) to openWireless),
         ),
         Step(
-            "Shizuku'yu başlatın",
-            "Shizuku'yu açıp \"Başlat\"a dokunun. Tekrar kod girmeniz gerekmez. " +
-                "İpucu: Shizuku ayarlarındaki otomatik başlatma seçeneğiyle bu adımı kısaltabilirsiniz (Android 13+).",
+            stringResource(R.string.setup_start),
+            stringResource(R.string.setup_restart_body),
             running,
-            listOf("Shizuku'yu aç" to openShizuku),
+            listOf(stringResource(R.string.shizuku_open) to openShizuku),
         ),
         Step(
-            "Bitti",
-            "Shizuku çalışmaya başladıktan sonra kablosuz hata ayıklamayı kapatabilirsiniz; Shizuku telefon yeniden başlayana kadar çalışır.",
+            stringResource(R.string.setup_done),
+            stringResource(R.string.setup_done_body),
             status == ShizukuStatus.READY,
         ),
     )
 
     val steps = if (mode == Mode.SETUP) setupSteps else rebootSteps
-    ToolScaffold(title = "Kurulum yardımcısı", subtitle = "Shizuku'yu adım adım kurun", onBack = nav::back) {
+    ToolScaffold(title = stringResource(R.string.setup_assistant), subtitle = stringResource(R.string.setup_subtitle), onBack = nav::back) {
         item { ShizukuCard(onOpenSetup = {}) }
-        item { ConnectedChoiceRow(Mode.entries, mode, { mode = it }) { it.label } }
+        item { ConnectedChoiceRow(Mode.entries, mode, { mode = it }) { stringResource(it.label) } }
         steps.forEachIndexed { i, step ->
             item(key = "${mode.name}-$i") { StepCard(i, steps.size, step) }
         }
         item {
             TechDetails {
                 InfoText(
-                    "Shizuku sürümü: ${ShizukuManager.serviceVersion() ?: "—"} · " +
-                        "çalışma kimliği: ${ShizukuManager.serviceUid()?.let { if (it == 0) "root" else "shell" } ?: "—"} · " +
-                        "Android ${Build.VERSION.RELEASE}"
+                    stringResource(
+                        R.string.setup_tech,
+                        ShizukuManager.serviceVersion()?.toString() ?: "—",
+                        ShizukuManager.serviceUid()?.let { if (it == 0) "root" else "shell" } ?: "—",
+                        Build.VERSION.RELEASE,
+                    )
                 )
             }
         }
@@ -207,7 +208,7 @@ private fun StepCard(index: Int, count: Int, step: Step) {
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(step.title, style = MaterialTheme.typography.titleMedium)
-                if (step.done == null) Text("Bu adımı kendiniz kontrol edin", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                if (step.done == null) Text(stringResource(R.string.setup_check_yourself), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
         }
         Text(step.body, style = MaterialTheme.typography.bodyMedium)

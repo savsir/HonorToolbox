@@ -1,9 +1,12 @@
 package com.savsir.honortoolbox
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +42,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.core.AppSettings
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.core.ThemeMode
 import com.savsir.honortoolbox.features.china.NetworkScreen
 import com.savsir.honortoolbox.features.backup.BackupScreen
 import com.savsir.honortoolbox.features.call.CallRecordingScreen
@@ -46,6 +54,7 @@ import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
 import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
 import com.savsir.honortoolbox.features.performance.PerformanceScreen
+import com.savsir.honortoolbox.features.settings.SettingsScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
 import com.savsir.honortoolbox.features.theme.ThemeEditorScreen
 import com.savsir.honortoolbox.features.theme.ThemeHubScreen
@@ -68,12 +77,29 @@ class MainActivity : ComponentActivity() {
     /** A theme file opened from another app, waiting to be imported. */
     private var pendingImport by mutableStateOf<String?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppSettings.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) pendingImport = importUri(intent)
         setContent {
-            HonorToolboxTheme {
+            val themeMode by AppSettings.themeMode.collectAsStateWithLifecycle()
+            val dynamicColor by AppSettings.dynamicColor.collectAsStateWithLifecycle()
+            val dark = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Status and navigation bar icons follow the app's theme, not the phone's
+            DisposableEffect(dark) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            HonorToolboxTheme(darkTheme = dark, dynamicColor = dynamicColor) {
                 AppRoot(pendingImport = pendingImport, onImportHandled = { pendingImport = null })
             }
         }
@@ -107,10 +133,10 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
         runCatching { repo.importFrom(Uri.parse(uri)) }
             .onSuccess { theme ->
                 repo.save(theme)
-                messenger.show("\"${theme.name}\" içe aktarıldı")
+                messenger.show(str(R.string.theme_imported, theme.name))
                 nav.go(Screen.THEME_EDITOR, theme.name)
             }
-            .onFailure { messenger.show("Tema içe aktarılamadı: ${it.message}") }
+            .onFailure { messenger.show(str(R.string.theme_import_failed, it.message.orEmpty())) }
     }
 
     BackHandler(enabled = nav.canGoBack) { nav.back() }
@@ -182,5 +208,6 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.CALL_RECORDING -> CallRecordingScreen(nav)
         Screen.SHIZUKU_SETUP -> ShizukuSetupScreen(nav)
         Screen.APP_UPDATE -> AppUpdateScreen(nav)
+        Screen.SETTINGS -> SettingsScreen(nav)
     }
 }

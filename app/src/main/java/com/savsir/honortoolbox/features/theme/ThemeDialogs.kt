@@ -13,12 +13,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 
 /** Shown while colours are being applied or a theme file is being built. */
 @Composable
-fun ApplyingDialog(text: String = "Renkler uygulanıyor…") {
+fun ApplyingDialog(text: String = stringResource(R.string.theme_applying_colors)) {
     AlertDialog(
         onDismissRequest = {},
         confirmButton = {},
@@ -26,7 +28,7 @@ fun ApplyingDialog(text: String = "Renkler uygulanıyor…") {
         text = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 CircularProgressIndicator()
-                Text("Bu birkaç saniye sürebilir.")
+                Text(stringResource(R.string.theme_takes_seconds))
             }
         },
     )
@@ -38,14 +40,14 @@ fun StepsDialog(steps: List<OverlayApplier.Step>, onDismiss: () -> Unit) {
     val ok = steps.count { it.result.isSuccess }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (steps.isEmpty()) "Uygulanacak bir şey yok" else if (ok == steps.size) "Renkler uygulandı" else "$ok / ${steps.size} adım başarılı") },
+        title = { Text(if (steps.isEmpty()) stringResource(R.string.theme_nothing_to_apply) else if (ok == steps.size) stringResource(R.string.theme_colors_applied) else stringResource(R.string.theme_steps_ok, ok, steps.size)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (steps.isEmpty()) {
-                    Text("Seçilen renkler için uygulanacak bir yer tanımlı değil. Android 13 ve altında yalnızca şu an kullanılan açık veya koyu temanın renkleri uygulanabilir.")
+                    Text(stringResource(R.string.theme_nothing_to_apply_body))
                 }
                 if (steps.isNotEmpty() && ok == steps.size) {
-                    Text("Bazı uygulamalar yeni renkleri ancak kapatılıp açılınca gösterir.")
+                    Text(stringResource(R.string.theme_restart_apps_hint))
                 }
                 if (ok != steps.size) steps.forEach { s ->
                     Text(
@@ -58,6 +60,6 @@ fun StepsDialog(steps: List<OverlayApplier.Step>, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Tamam") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_ok)) } },
     )
 }

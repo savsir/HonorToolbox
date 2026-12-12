@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 
 /**
  * The single active colour shared across the "Renkler" and "İkonlar" tabs of "Tema ve renkler".
@@ -54,7 +56,7 @@ data class ActiveColor(
      * roles get harmonious Material You tones from the seed, while accent/control center/settings
      * icons/FAB take the active [light] and [dark] colours.
      */
-    fun toThemeSpec(name: String = "Ana renk"): ThemeSpec {
+    fun toThemeSpec(name: String = str(R.string.role_accent)): ThemeSpec {
         val base = ThemeSpec.default(name, style).withWallpaperSeed(effectiveSeed(), style)
         return listOf(
             ThemeRole.ACCENT,

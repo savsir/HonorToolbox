@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,25 +21,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.ShizukuStatus
 
-private data class StatusText(val title: String, val body: String)
+private data class StatusText(@StringRes val title: Int, @StringRes val body: Int)
 
 private fun describe(status: ShizukuStatus) = when (status) {
     ShizukuStatus.NOT_INSTALLED -> StatusText(
-        "Shizuku kurulu değil",
-        "Bu uygulama ayarları değiştirmek için ücretsiz Shizuku uygulamasına ihtiyaç duyar. Root veya bilgisayar gerekmez.",
+        R.string.shizuku_not_installed,
+        R.string.shizuku_not_installed_body,
     )
     ShizukuStatus.NOT_RUNNING -> StatusText(
-        "Shizuku çalışmıyor",
-        "Telefon her yeniden başladığında Shizuku kapanır. Kurulum yardımcısındaki adımlarla tekrar başlatın.",
+        R.string.shizuku_not_running,
+        R.string.shizuku_not_running_body,
     )
-    ShizukuStatus.OUTDATED -> StatusText("Shizuku eski", "Shizuku'nun güncel sürümünü kurun.")
-    ShizukuStatus.PERMISSION_NEEDED -> StatusText("İzin gerekli", "Honor Toolbox'ın Shizuku'yu kullanmasına izin verin.")
-    ShizukuStatus.READY -> StatusText("Shizuku hazır", "Tüm özellikler kullanılabilir.")
+    ShizukuStatus.OUTDATED -> StatusText(R.string.shizuku_outdated, R.string.shizuku_outdated_body)
+    ShizukuStatus.PERMISSION_NEEDED -> StatusText(R.string.shizuku_permission, R.string.shizuku_permission_body)
+    ShizukuStatus.READY -> StatusText(R.string.shizuku_ready, R.string.shizuku_ready_body)
 }
 
 /**
@@ -70,9 +73,9 @@ fun ShizukuCard(onOpenSetup: () -> Unit, compact: Boolean = false) {
             )
             Spacer(Modifier.width(16.dp))
             Column {
-                Text(text.title, style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(text.title), style = MaterialTheme.typography.titleMedium,
                     color = if (ready) cs.onPrimaryContainer else cs.onTertiaryContainer)
-                Text(text.body, style = MaterialTheme.typography.bodyMedium,
+                Text(stringResource(text.body), style = MaterialTheme.typography.bodyMedium,
                     color = if (ready) cs.onPrimaryContainer else cs.onTertiaryContainer)
             }
         }
@@ -80,14 +83,14 @@ fun ShizukuCard(onOpenSetup: () -> Unit, compact: Boolean = false) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (status) {
                     ShizukuStatus.NOT_INSTALLED, ShizukuStatus.OUTDATED ->
-                        Button(onClick = { launch(urlIntent(ShizukuManager.DOWNLOAD_URL)) }) { Text("İndir") }
+                        Button(onClick = { launch(urlIntent(ShizukuManager.DOWNLOAD_URL)) }) { Text(stringResource(R.string.shizuku_download)) }
                     ShizukuStatus.NOT_RUNNING ->
-                        Button(onClick = { ShizukuManager.launchIntent()?.let(launch) }) { Text("Shizuku'yu aç") }
+                        Button(onClick = { ShizukuManager.launchIntent()?.let(launch) }) { Text(stringResource(R.string.shizuku_open)) }
                     ShizukuStatus.PERMISSION_NEEDED ->
-                        Button(onClick = { ShizukuManager.requestPermission() }) { Text("İzin ver") }
+                        Button(onClick = { ShizukuManager.requestPermission() }) { Text(stringResource(R.string.shizuku_grant)) }
                     ShizukuStatus.READY -> Unit
                 }
-                OutlinedButton(onClick = onOpenSetup) { Text("Kurulum yardımcısı") }
+                OutlinedButton(onClick = onOpenSetup) { Text(stringResource(R.string.setup_assistant)) }
             }
         }
     }

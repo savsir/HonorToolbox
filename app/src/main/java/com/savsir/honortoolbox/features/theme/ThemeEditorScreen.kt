@@ -46,12 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
@@ -103,8 +106,8 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         val t = theme ?: return@rememberLauncherForActivityResult
         if (uri != null) scope.launch {
             runCatching { repo.exportTo(t, uri) }
-                .onSuccess { messenger.show("Dışa aktarıldı") }
-                .onFailure { messenger.show("Dışa aktarılamadı: ${it.message}") }
+                .onSuccess { messenger.show(str(R.string.exported)) }
+                .onFailure { messenger.show(str(R.string.export_failed, it.message.orEmpty())) }
         }
     }
 
@@ -113,7 +116,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         if (old != null && old != t.name) repo.delete(old)
         repo.save(t)
         savedName = t.name
-        messenger.show("Kaydedildi")
+        messenger.show(str(R.string.saved))
     }
 
     fun applyToPhone(t: ThemeSpec) {
@@ -135,8 +138,8 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
     val t = theme
     ToolScaffold(
         needsShizuku = true,
-        title = t?.name ?: "Tema",
-        subtitle = "Renkleri seçin, önizlemede görün",
+        title = t?.name ?: stringResource(R.string.editor_title),
+        subtitle = stringResource(R.string.editor_subtitle),
         onBack = nav::back,
         actions = {
             if (t != null) {
@@ -148,12 +151,12 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                             .setType("application/json")
                             .putExtra(Intent.EXTRA_STREAM, uri)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        context.startActivity(Intent.createChooser(send, "Temayı paylaş").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        context.startActivity(Intent.createChooser(send, str(R.string.editor_share_theme)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
-                }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Share, "Paylaş") }
+                }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Share, stringResource(R.string.common_share)) }
                 if (savedName != null) {
                     IconButton(onClick = { confirmDelete = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Delete, "Sil")
+                        Icon(Icons.Rounded.Delete, stringResource(R.string.common_delete))
                     }
                 }
             }
@@ -164,21 +167,21 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
             return@ToolScaffold
         }
 
-        item { SectionHeader("Önizleme") }
+        item { SectionHeader(stringResource(R.string.theme_preview)) }
         item {
             SegmentCard {
                 ConnectedChoiceRow(PreviewKind.entries, preview, { preview = it }) { it.label }
-                ConnectedChoiceRow(Variant.entries, variant, { variant = it }) { if (it == Variant.LIGHT) "Açık" else "Koyu" }
+                ConnectedChoiceRow(Variant.entries, variant, { variant = it }) { stringResource(if (it == Variant.LIGHT) R.string.variant_light_title else R.string.variant_dark_title) }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp)) {
                     ThemePreview(t, variant, preview)
                 }
             }
         }
 
-        item { SectionHeader("Renkler (${if (variant == Variant.LIGHT) "açık tema" else "koyu tema"})") }
+        item { SectionHeader(stringResource(if (variant == Variant.LIGHT) R.string.editor_colors_light else R.string.editor_colors_dark)) }
         item {
             SegmentCard(shape = segmentShape(0, 2)) {
-                Text("Vurgular", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.editor_accents), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         ThemeRole.ACCENT,
@@ -196,7 +199,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                         )
                     }
                 }
-                Text("Yüzeyler", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.editor_surfaces), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         ThemeRole.CARD,
@@ -222,12 +225,12 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                 TextButton(onClick = {
                     val other = if (variant == Variant.LIGHT) Variant.DARK else Variant.LIGHT
                     theme = t.with(role, other, t.color(role, variant))
-                }) { Text("Bu rengi ${if (variant == Variant.LIGHT) "koyu" else "açık"} temada da kullan") }
+                }) { Text(stringResource(if (variant == Variant.LIGHT) R.string.editor_copy_to_dark else R.string.editor_copy_to_light)) }
             }
         }
         item {
-            ExpandableSection("Tüm renkleri duvar kağıdından doldur", shape = segmentShape(1, 2)) {
-                Text("Renk tonu", style = MaterialTheme.typography.titleSmall)
+            ExpandableSection(stringResource(R.string.editor_fill_from_wallpaper), shape = segmentShape(1, 2)) {
+                Text(stringResource(R.string.theme_palette_style), style = MaterialTheme.typography.titleSmall)
                 ConnectedChoiceRow(
                     MonetTheme.Style.entries, t.style, { theme = t.copy(style = it) },
                 ) { it.label }
@@ -235,13 +238,13 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                     style = t.style,
                     onPick = { seed ->
                         theme = t.withWallpaperSeed(seed, t.style)
-                        messenger.show("Açık ve koyu temanın tüm renkleri duvar kağıdından alındı")
+                        messenger.show(str(R.string.editor_filled_from_wallpaper))
                     },
                 )
             }
         }
 
-        item { SectionHeader("Uygula") }
+        item { SectionHeader(stringResource(R.string.common_apply)) }
         item {
             SegmentCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,21 +252,21 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                         onClick = { applyToPhone(t) },
                         enabled = status.isReady && OverlayApplier.isSupported,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Telefon geneli") }
+                    ) { Text(stringResource(R.string.theme_system_wide)) }
                     Button(
                         onClick = { honor.start(t, showRoles = true, includeSurfacesByDefault = true) },
                         enabled = status.isReady && honor.available && !honor.building,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Honor uygulamaları") }
+                    ) { Text(stringResource(R.string.theme_honor_apps)) }
                 }
                 Text(
                     buildString {
                         if (status.isReady && !MonetTheme.overlaysPossible) {
-                            append("Root olmadan telefon geneline yalnızca Ana renk ve renk tonu (${t.style.label}) uygulanır. ")
+                            append(str(R.string.editor_no_root_note, t.style.label)).append(' ')
                         }
                         append(
-                            if (honor.available) "Honor uygulamaları (kartlar, arka plan, çubuklar, kayan düğmeler ve vurgular) Tema yöneticisi paketiyle uygulanır."
-                            else "Bu telefonda Honor Tema yöneticisi bulunamadı."
+                            if (honor.available) str(R.string.editor_honor_note)
+                            else str(R.string.theme_honor_missing)
                         )
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -272,23 +275,23 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
             }
         }
 
-        item { SectionHeader("Kaydet ve paylaş") }
+        item { SectionHeader(stringResource(R.string.editor_save_share)) }
         item {
             SegmentCard {
                 OutlinedTextField(
                     value = t.name, onValueChange = { theme = t.copy(name = it.take(60)) },
-                    label = { Text("Tema adı") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.editor_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = t.author, onValueChange = { theme = t.copy(author = it.take(60)) },
-                    label = { Text("Hazırlayan (isteğe bağlı)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.editor_author)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { save(t) }, modifier = Modifier.weight(1f)) { Text("Kaydet") }
+                    Button(onClick = { save(t) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_save)) }
                     OutlinedButton(
                         onClick = { exportDoc.launch(ThemeRepository.fileName(t.name)) },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Dosyaya aktar") }
+                    ) { Text(stringResource(R.string.editor_export_file)) }
                 }
             }
         }
@@ -296,7 +299,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         item {
             TextButton(onClick = { targetsOpen = !targetsOpen }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Text(
-                    (if (targetsOpen) "▾ " else "▸ ") + "Gelişmiş: rengin uygulanacağı yerler",
+                    (if (targetsOpen) "▾ " else "▸ ") + stringResource(R.string.editor_targets),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -306,8 +309,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         if (targetsOpen) {
             item {
                 InfoText(
-                    "Çoğu kullanıcının bu bölüme dokunması gerekmez. Her satır bir rengin sistemde hangi kaynağa (overlay hedefi) yazılacağını belirtir. " +
-                        "Honor'un Ayarlar ve kontrol merkezi kaynak adları MagicOS sürümüne göre değişir; eklediğiniz kaynağı ✓ simgesiyle kontrol edin."
+                    stringResource(R.string.editor_targets_body)
                 )
             }
             itemsIndexed(t.targets) { i, target ->
@@ -333,13 +335,13 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                                     val r = OverlayApplier.lookup(target.targetPackage, target.resource)
                                     lookup = if (r.isSuccess) "✓ ${r.stdout.lineSequence().firstOrNull().orEmpty()}" else "✗ ${r.output.take(80)}"
                                 }
-                            }) { Icon(Icons.Rounded.Verified, "Doğrula") }
+                            }) { Icon(Icons.Rounded.Verified, stringResource(R.string.editor_verify)) }
                             IconButton(onClick = { theme = t.copy(targets = t.targets - target) }) {
-                                Icon(Icons.Rounded.Delete, "Kaldır")
+                                Icon(Icons.Rounded.Delete, stringResource(R.string.common_remove))
                             }
                         }
                     },
-                ) { Text("${target.role.label} · ${if (target.variant == Variant.LIGHT) "açık" else "koyu"}") }
+                ) { Text("${target.role.label} · ${stringResource(if (target.variant == Variant.LIGHT) R.string.variant_light else R.string.variant_dark)}") }
             }
             item {
                 AddTargetCard(
@@ -368,9 +370,9 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
     steps?.let { s -> StepsDialog(s) { steps = null } }
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Tema silinsin mi?",
-            text = "\"${savedName}\" kalıcı olarak silinir. Telefona uygulanmış renkler değişmez.",
-            confirm = "Sil",
+            title = stringResource(R.string.editor_delete_title),
+            text = stringResource(R.string.editor_delete_body, savedName.orEmpty()),
+            confirm = stringResource(R.string.common_delete),
             destructive = true,
             onConfirm = { scope.launch { savedName?.let { repo.delete(it) }; nav.back() } },
             onDismiss = { confirmDelete = false },
@@ -386,22 +388,22 @@ private fun AddTargetCard(shapeIndex: Int, count: Int, onAdd: (OverlayTarget) ->
     var pkg by remember { mutableStateOf("com.android.systemui") }
     var res by remember { mutableStateOf("") }
     SegmentCard(shape = segmentShape(shapeIndex, count)) {
-        Text("Hedef ekle", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.editor_add_target), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeRole.entries.forEach { r -> FilterChip(selected = r == role, onClick = { role = r }, label = { Text(r.label) }) }
         }
-        ConnectedChoiceRow(Variant.entries, variant, { variant = it }) { if (it == Variant.LIGHT) "Açık" else "Koyu" }
-        OutlinedTextField(pkg, { pkg = it.trim() }, label = { Text("Hedef paket") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        ConnectedChoiceRow(Variant.entries, variant, { variant = it }) { stringResource(if (it == Variant.LIGHT) R.string.variant_light_title else R.string.variant_dark_title) }
+        OutlinedTextField(pkg, { pkg = it.trim() }, label = { Text(stringResource(R.string.editor_target_package)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(
             res, { res = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Kaynak") }, placeholder = { Text("$pkg:color/kaynak_adi") },
+            label = { Text(stringResource(R.string.editor_resource)) }, placeholder = { Text(stringResource(R.string.editor_resource_hint, pkg)) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 enabled = pkg.isNotBlank() && res.contains(":color/"),
                 onClick = { onAdd(OverlayTarget(role, variant, pkg, res)); res = "" },
-            ) { Text("Ekle") }
-            TextButton(onClick = onReset) { Text("Varsayılanlara dön") }
+            ) { Text(stringResource(R.string.common_add)) }
+            TextButton(onClick = onReset) { Text(stringResource(R.string.editor_reset_targets)) }
         }
     }
 }
@@ -411,7 +413,7 @@ private fun ApplyDialog(onDismiss: () -> Unit, onApply: (Set<ThemeRole>) -> Unit
     var roles by remember { mutableStateOf(ThemeRole.entries.toSet()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Hangi renkler uygulansın?") },
+        title = { Text(stringResource(R.string.editor_which_colors)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ThemeRole.entries.forEach { r ->
@@ -421,12 +423,12 @@ private fun ApplyDialog(onDismiss: () -> Unit, onApply: (Set<ThemeRole>) -> Unit
                     }
                 }
                 Text(
-                    "Bazı uygulamalar yeni renkleri ancak kapatılıp açılınca gösterir.",
+                    stringResource(R.string.theme_restart_apps_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(roles) }, enabled = roles.isNotEmpty()) { Text("Uygula") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        confirmButton = { TextButton(onClick = { onApply(roles) }, enabled = roles.isNotEmpty()) { Text(stringResource(R.string.common_apply)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

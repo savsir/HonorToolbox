@@ -31,9 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Change
 import com.savsir.honortoolbox.core.ChangeJournal
@@ -41,6 +44,7 @@ import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.Debloat
 import com.savsir.honortoolbox.data.Tweak
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
@@ -59,10 +63,10 @@ import java.util.Date
 import java.util.Locale
 
 fun stateLabel(state: Packages.State): String = when (state) {
-    Packages.State.ENABLED -> "açık"
-    Packages.State.DISABLED -> "kapalı"
-    Packages.State.UNINSTALLED -> "kaldırıldı"
-    Packages.State.MISSING -> "yok"
+    Packages.State.ENABLED -> str(R.string.pkg_state_enabled)
+    Packages.State.DISABLED -> str(R.string.pkg_state_disabled)
+    Packages.State.UNINSTALLED -> str(R.string.pkg_state_uninstalled)
+    Packages.State.MISSING -> str(R.string.pkg_state_missing)
 }
 
 /** Human names for journal entries, from the key database, the debloat list and the package labels. */
@@ -83,7 +87,7 @@ suspend fun changeTitles(context: Context, changes: List<Change>): Map<String, S
 }
 
 private fun detail(c: Change): String = when (c) {
-    is Change.Setting -> "${c.ref}: ${c.original ?: "yok"} → ${c.target ?: "silindi"}"
+    is Change.Setting -> "${c.ref}: ${c.original ?: str(R.string.setting_absent)} → ${c.target ?: str(R.string.setting_deleted)}"
     is Change.Package -> "${c.pkg}: ${stateLabel(c.original)} → ${stateLabel(c.target)}"
 }
 
@@ -127,8 +131,8 @@ fun BackupScreen(nav: Navigator) {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             runCatching { Backup.write(context, uri) }
-                .onSuccess { messenger.show("Yedek kaydedildi") }
-                .onFailure { messenger.show("Yedeklenemedi: ${it.message}") }
+                .onSuccess { messenger.show(str(R.string.backup_saved)) }
+                .onFailure { messenger.show(str(R.string.backup_save_failed, it.message.orEmpty())) }
         }
     }
     // Turning the option on asks for notifications; it stays on without them, only silent
@@ -145,39 +149,39 @@ fun BackupScreen(nav: Navigator) {
         if (uri != null) scope.launch {
             runCatching { Backup.read(context, uri) }
                 .onSuccess { pendingImport = it }
-                .onFailure { messenger.show("Yedek okunamadı: ${it.message}") }
+                .onFailure { messenger.show(str(R.string.backup_read_failed, it.message.orEmpty())) }
         }
     }
 
-    ToolScaffold(needsShizuku = true, title = "Yedekle ve geri yükle", subtitle = "Uygulamanın yaptığı değişiklikler", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_subtitle), onBack = nav::back) {
         journalProblem?.let { p -> item { JournalProblemCard(p) } }
         item {
             val reset = drifted?.size ?: 0
             SegmentCard(shape = segmentShape(0, 3)) {
                 Text(
-                    if (changes.isEmpty()) "Henüz bir değişiklik yok" else "${changes.size} değişiklik",
+                    if (changes.isEmpty()) stringResource(R.string.backup_no_changes) else pluralStringResource(R.plurals.backup_change_count, changes.size, changes.size),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
                     when {
-                        changes.isEmpty() -> "Bu uygulamayla bir ayarı değiştirdiğinizde veya bir uygulamayı kapattığınızda burada listelenir."
-                        drifted == null -> "Sıfırlananları görmek için Shizuku'yu başlatın."
-                        reset == 0 -> "Hepsi şu an telefonda uygulanmış durumda."
-                        else -> "$reset tanesi sıfırlanmış; bir sistem güncellemesi veya sıfırlama bunları geri almış olabilir."
+                        changes.isEmpty() -> stringResource(R.string.backup_empty_body)
+                        drifted == null -> stringResource(R.string.backup_start_shizuku_to_check)
+                        reset == 0 -> stringResource(R.string.backup_all_applied)
+                        else -> pluralStringResource(R.plurals.backup_reset_count, reset, reset)
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         enabled = status.isReady && !busy && reset > 0,
-                        onClick = { runAll("Yeniden uygulandı", changes.filter { it.id in drifted.orEmpty() }, ChangeJournal::reapply) },
+                        onClick = { runAll(str(R.string.reapplied), changes.filter { it.id in drifted.orEmpty() }, ChangeJournal::reapply) },
                         modifier = Modifier.weight(1f),
-                    ) { Text(if (reset > 0) "Yeniden uygula ($reset)" else "Yeniden uygula") }
+                    ) { Text(if (reset > 0) stringResource(R.string.reapply_count, reset) else stringResource(R.string.reapply)) }
                     OutlinedButton(
                         enabled = status.isReady && !busy && changes.isNotEmpty(),
                         onClick = { confirmUndoAll = true },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Hepsini geri al") }
+                    ) { Text(stringResource(R.string.backup_undo_all)) }
                 }
             }
         }
@@ -185,10 +189,9 @@ fun BackupScreen(nav: Navigator) {
             SegmentCard(shape = segmentShape(1, 3)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Güncellemeden sonra yeniden uygula", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.auto_reapply_title), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Telefon yeniden başladığında veya sistem güncellendiğinde sıfırlanan değişiklikler, Shizuku " +
-                                "hazır olur olmaz kendiliğinden yeniden uygulanır ve bir bildirimle haber verilir.",
+                            stringResource(R.string.auto_reapply_body),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -197,9 +200,7 @@ fun BackupScreen(nav: Navigator) {
                 }
                 if (autoReapply) {
                     Text(
-                        "Shizuku root olmadan çalışıyorsa her açılıştan sonra onu başlatmanız gerekir; uygulama işini " +
-                            "Shizuku başlayınca yapar. MagicOS'ta Ayarlar > Pil > Uygulama başlatma bölümünden Honor " +
-                            "Toolbox'u elle yönetilen yapıp otomatik ve ikincil başlatmaya izin verin.",
+                        stringResource(R.string.auto_reapply_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
@@ -208,26 +209,25 @@ fun BackupScreen(nav: Navigator) {
         }
         item {
             SegmentCard(shape = segmentShape(2, 3)) {
-                Text("Yedek dosyası", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_file_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Değişiklikler, kayıtlı temalarınız ve bulduğunuz ayarlar tek bir dosyaya kaydedilir. Sıfırlamadan sonra " +
-                        "veya yeni telefonda içe aktarıp hepsini tek seferde uygulayabilirsiniz.",
+                    stringResource(R.string.backup_file_body),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     FilledTonalButton(onClick = {
                         val date = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
-                        export.launch("honortoolbox-yedek-$date.json")
-                    }, modifier = Modifier.weight(1f)) { Text("Dışa aktar") }
+                        export.launch(str(R.string.backup_file_name, date))
+                    }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_export)) }
                     OutlinedButton(
                         onClick = { importDoc.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                         modifier = Modifier.weight(1f),
-                    ) { Text("İçe aktar") }
+                    ) { Text(stringResource(R.string.common_import)) }
                 }
             }
         }
         if (changes.isNotEmpty()) {
-            item { SectionHeader("Değişiklikler") }
+            item { SectionHeader(stringResource(R.string.backup_changes_header)) }
             itemsIndexed(changes, key = { _, c -> c.id }) { i, c ->
                 SegmentedListItem(
                     onClick = { selected = c },
@@ -239,8 +239,8 @@ fun BackupScreen(nav: Navigator) {
                             val cs = MaterialTheme.colorScheme
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 when (drifted?.contains(c.id)) {
-                                    true -> Badge("Sıfırlanmış", cs.errorContainer, cs.onErrorContainer)
-                                    false -> Badge("Uygulanmış", cs.primaryContainer, cs.onPrimaryContainer)
+                                    true -> Badge(stringResource(R.string.backup_badge_reset), cs.errorContainer, cs.onErrorContainer)
+                                    false -> Badge(stringResource(R.string.backup_badge_applied), cs.primaryContainer, cs.onPrimaryContainer)
                                     null -> Unit
                                 }
                                 Text(
@@ -255,8 +255,7 @@ fun BackupScreen(nav: Navigator) {
         }
         item {
             InfoText(
-                "Tema renkleri (overlay) ve duvar kağıdı burada izlenmez; temalarınız yedek dosyasına ayrıca eklenir. " +
-                    "Uygulamayı kaldırırsanız bu liste de silinir, önce dışa aktarın."
+                stringResource(R.string.backup_footer)
             )
         }
     }
@@ -270,48 +269,51 @@ fun BackupScreen(nav: Navigator) {
                 Column {
                     TextButton(enabled = status.isReady, onClick = {
                         selected = null
-                        scope.launch { messenger.show(if (ChangeJournal.reapply(c)) "Yeniden uygulandı" else "Uygulanamadı") }
-                    }) { Text("Yeniden uygula") }
+                        scope.launch { messenger.show(str(if (ChangeJournal.reapply(c)) R.string.reapplied else R.string.apply_failed)) }
+                    }) { Text(stringResource(R.string.reapply)) }
                     TextButton(enabled = status.isReady, onClick = {
                         selected = null
-                        scope.launch { messenger.show(if (ChangeJournal.undo(c)) "Eski hâline döndü" else "Geri alınamadı") }
-                    }) { Text("Eski hâline döndür") }
+                        scope.launch { messenger.show(str(if (ChangeJournal.undo(c)) R.string.backup_restored else R.string.backup_undo_failed)) }
+                    }) { Text(stringResource(R.string.backup_restore_original)) }
                     TextButton(onClick = {
                         selected = null
                         ChangeJournal.forget(c)
-                        messenger.show("Listeden çıkarıldı; telefonda bir şey değişmedi")
-                    }) { Text("Listeden çıkar") }
+                        messenger.show(str(R.string.backup_forgotten))
+                    }) { Text(stringResource(R.string.backup_forget)) }
                 }
             },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Kapat") } },
+            dismissButton = { TextButton(onClick = { selected = null }) { Text(stringResource(R.string.common_close)) } },
         )
     }
 
     if (confirmUndoAll) {
         ConfirmDialog(
-            title = "${changes.size} değişiklik geri alınsın mı?",
-            text = "Her ayar ve uygulama, bu uygulamayla ilk değiştirilmeden önceki hâline döner. Kaldırılan uygulamalar geri yüklenir.",
-            confirm = "Hepsini geri al",
+            title = pluralStringResource(R.plurals.backup_undo_all_title, changes.size, changes.size),
+            text = stringResource(R.string.backup_undo_all_body),
+            confirm = stringResource(R.string.backup_undo_all),
             destructive = true,
-            onConfirm = { runAll("Geri alındı", changes, ChangeJournal::undo) },
+            onConfirm = { runAll(str(R.string.backup_undone), changes, ChangeJournal::undo) },
             onDismiss = { confirmUndoAll = false },
         )
     }
 
     pendingImport?.let { file ->
-        val created = if (file.created > 0) DateFormat.getDateTimeInstance().format(Date(file.created)) else "bilinmiyor"
+        val created = if (file.created > 0) DateFormat.getDateTimeInstance().format(Date(file.created)) else stringResource(R.string.common_unknown)
         val sameDevice = file.device == context.app.device.summary
         AlertDialog(
             onDismissRequest = { pendingImport = null },
-            title = { Text("Yedek içe aktarılsın mı?") },
+            title = { Text(stringResource(R.string.backup_import_title)) },
             text = {
                 Text(
-                    "Tarih: $created\nTelefon: ${file.device.ifBlank { "bilinmiyor" }}\n" +
-                        "${file.changes.size} değişiklik, ${file.themes.size} tema, ${file.userTweaks.size} ayar\n\n" +
-                        (if (sameDevice) "" else "Yedek başka bir telefon veya sürümde yapılmış; bazı ayarlar burada işe yaramayabilir.\n\n") +
-                        "Temalar ve ayarlar kaydedilir. \"Uygula\" ayrıca değişiklikleri telefona uygular; uygulama tarafından " +
-                        "korunan ve bu telefonda olmayan uygulamalar atlanır." +
-                        (if (status.isReady) "" else "\n\nDeğişiklikleri uygulamak için önce Shizuku'yu başlatın.")
+                    stringResource(
+                        R.string.backup_import_summary,
+                        created,
+                        file.device.ifBlank { stringResource(R.string.common_unknown) },
+                        file.changes.size, file.themes.size, file.userTweaks.size,
+                    ) + "\n\n" +
+                        (if (sameDevice) "" else stringResource(R.string.backup_import_other_device) + "\n\n") +
+                        stringResource(R.string.backup_import_body) +
+                        (if (status.isReady) "" else "\n\n" + stringResource(R.string.backup_import_needs_shizuku))
                 )
             },
             confirmButton = {
@@ -320,23 +322,23 @@ fun BackupScreen(nav: Navigator) {
                     busy = true
                     scope.launch {
                         runCatching { Backup.restore(context, file, applyChanges = true) }
-                            .onSuccess { r -> messenger.show("${r.applied} uygulandı, ${r.failed} başarısız, ${r.skipped} atlandı · ${r.themes} tema") }
-                            .onFailure { messenger.show("Geri yüklenemedi: ${it.message}") }
+                            .onSuccess { r -> messenger.show(str(R.string.backup_restore_report, r.applied, r.failed, r.skipped, r.themes)) }
+                            .onFailure { messenger.show(str(R.string.backup_restore_failed, it.message.orEmpty())) }
                         busy = false
                     }
-                }) { Text("Uygula") }
+                }) { Text(stringResource(R.string.common_apply)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { pendingImport = null }) { Text("Vazgeç") }
+                    TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.common_cancel)) }
                     TextButton(onClick = {
                         pendingImport = null
                         scope.launch {
                             runCatching { Backup.restore(context, file, applyChanges = false) }
-                                .onSuccess { r -> messenger.show("${r.themes} tema ve ${r.userTweaks} ayar kaydedildi") }
-                                .onFailure { messenger.show("Kaydedilemedi: ${it.message}") }
+                                .onSuccess { r -> messenger.show(str(R.string.backup_saved_only, r.themes, r.userTweaks)) }
+                                .onFailure { messenger.show(str(R.string.save_failed, it.message.orEmpty())) }
                         }
-                    }) { Text("Yalnızca kaydet") }
+                    }) { Text(stringResource(R.string.backup_save_only)) }
                 }
             },
         )

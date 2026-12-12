@@ -4,16 +4,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.annotation.StringRes
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-enum class Risk(val id: String, val label: String) {
-    SAFE("safe", "Güvenli"),
-    MEDIUM("medium", "Dikkatli"),
-    RISKY("risky", "Riskli");
+enum class Risk(val id: String, @StringRes private val labelRes: Int) {
+    SAFE("safe", R.string.risk_safe),
+    MEDIUM("medium", R.string.risk_medium),
+    RISKY("risky", R.string.risk_risky);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id } ?: RISKY
@@ -129,7 +134,7 @@ object Debloat {
             .filter { it !in knownNames }
             .map { pkg ->
                 DebloatItem(
-                    DebloatEntry(pkg, Packages.label(context, pkg) ?: pkg, Risk.RISKY, false, "Listede yok; ne işe yaradığı bilinmiyor."),
+                    DebloatEntry(pkg, Packages.label(context, pkg) ?: pkg, Risk.RISKY, false, str(R.string.debloat_unknown_desc)),
                     Packages.state(context, pkg),
                     pkg in protected,
                 )

@@ -26,6 +26,7 @@ enum class Screen {
     CALL_RECORDING,
     SHIZUKU_SETUP,
     APP_UPDATE,
+    SETTINGS,
 }
 
 data class Route(val screen: Screen, val arg: String? = null, val id: Long = 0L)

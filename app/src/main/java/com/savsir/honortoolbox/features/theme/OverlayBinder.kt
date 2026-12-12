@@ -1,8 +1,10 @@
 package com.savsir.honortoolbox.features.theme
 
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 
 /**
  * App-side client of [OverlayMain]: starts it with `app_process` through Shizuku's shell, so the
@@ -71,11 +73,10 @@ object OverlayBinder {
             if (log.contains("ClassNotFoundException") && log.contains(OverlayMain::class.java.name)) {
                 // Android Studio's "Apply Changes" swaps code into the running app only; app_process
                 // still reads the installed APK, which then lacks the helper.
-                append("Kurulu APK bu uygulama sürümünden eski (Android Studio \"Apply Changes\" ile güncellenmiş olabilir). ")
-                append("Uygulamayı tam olarak yeniden kurun.\n")
+                append(str(R.string.overlay_stale_apk)).append('\n')
             }
-            append("Yardımcı program çalışmadı (kod ${r.exitCode}): ")
-            append(r.output.ifBlank { "çıktı yok" }.take(400))
+            append(str(R.string.overlay_helper_failed, r.exitCode)).append(' ')
+            append(r.output.ifBlank { str(R.string.overlay_no_output) }.take(400))
             if (log.isNotBlank()) append("\n--- logcat ---\n").append(log.take(2500))
         }
     }

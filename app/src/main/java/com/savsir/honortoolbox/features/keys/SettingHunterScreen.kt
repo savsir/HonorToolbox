@@ -36,9 +36,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.SettingRef
 import com.savsir.honortoolbox.core.SettingsTable
@@ -48,6 +50,7 @@ import com.savsir.honortoolbox.data.Confidence
 import com.savsir.honortoolbox.data.DeviceMatch
 import com.savsir.honortoolbox.data.KeyCategory
 import com.savsir.honortoolbox.data.Tweak
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
@@ -106,15 +109,12 @@ fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
         onDispose { cr.unregisterContentObserver(observer) }
     }
 
-    ToolScaffold(needsShizuku = true, header = tabs, title = "Gelişmiş araçlar", subtitle = "Ayar avcısı: bir ayarın arka planda neyi değiştirdiğini bulun", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, header = tabs, title = stringResource(R.string.advanced_title), subtitle = stringResource(R.string.hunter_subtitle), onBack = nav::back) {
         item {
             SegmentCard {
-                Text("Nasıl kullanılır", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.hunter_how), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "1. \"Başlat\"a dokunun; telefonun o anki ayarları kaydedilir.\n" +
-                        "2. Ayarlar uygulamasına geçip merak ettiğiniz ayarı açıp kapatın.\n" +
-                        "3. Buraya dönüp \"Bitir\"e dokunun; o sırada değişen ayarlar listelenir.\n" +
-                        "4. Doğru olanı listenize ekleyin; artık onu bu uygulamadan da açıp kapatabilirsiniz."
+                    stringResource(R.string.hunter_steps)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
@@ -124,11 +124,11 @@ fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
                             scope.launch {
                                 baseline = SystemSettings.snapshot()
                                 busy = false
-                                messenger.show("Ayarlar kaydedildi; şimdi Ayarlar uygulamasında ayarı değiştirin")
+                                messenger.show(str(R.string.hunter_snapshot_taken))
                             }
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Başlat") }
+                    ) { Text(stringResource(R.string.hunter_start)) }
                     Button(
                         enabled = status.isReady && !busy && baseline != null,
                         onClick = {
@@ -145,38 +145,38 @@ fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
                             }
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Bitir") }
+                    ) { Text(stringResource(R.string.hunter_finish)) }
                 }
-                if (baseline != null) OutlinedButton(onClick = { baseline = null }) { Text("İptal") }
+                if (baseline != null) OutlinedButton(onClick = { baseline = null }) { Text(stringResource(R.string.common_cancel)) }
             }
         }
         if (busy) item { LoadingBlock() }
         if (baseline != null) {
-            item { SectionHeader("Canlı bildirimler") }
+            item { SectionHeader(stringResource(R.string.hunter_live)) }
             item {
                 SegmentCard {
-                    if (live.isEmpty()) Text("Bekleniyor… Ayarı değiştirin.")
+                    if (live.isEmpty()) Text(stringResource(R.string.hunter_waiting))
                     live.forEach { Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
         changes?.let { all ->
             val shown = if (hideNoise) all.filterNot { NOISY.containsMatchIn(it.ref.key) } else all
-            item { SectionHeader("Değişen ayarlar (${shown.size})") }
+            item { SectionHeader(stringResource(R.string.hunter_changed, shown.size)) }
             item {
-                FilterChip(selected = hideNoise, onClick = { hideNoise = !hideNoise }, label = { Text("Sürekli değişenleri gizle (saat, pil vb.)") })
+                FilterChip(selected = hideNoise, onClick = { hideNoise = !hideNoise }, label = { Text(stringResource(R.string.hunter_hide_noise)) })
             }
-            if (shown.isEmpty()) item { InfoText("Değişen bir şey bulunamadı. Bu ayar, uygulamanın kendi içinde saklanıyor olabilir.") }
+            if (shown.isEmpty()) item { InfoText(stringResource(R.string.hunter_nothing)) }
             itemsIndexed(shown) { i, c ->
                 SegmentedListItem(
                     onClick = { adding = c },
                     shapes = ListItemDefaults.segmentedShapes(i, shown.size),
                     colors = segmentColors(),
                     supportingContent = {
-                        Text("${c.before ?: "yok"} → ${c.after ?: "silindi"}", fontFamily = FontFamily.Monospace)
+                        Text("${c.before ?: stringResource(R.string.setting_absent)} → ${c.after ?: stringResource(R.string.setting_deleted)}", fontFamily = FontFamily.Monospace)
                     },
                     trailingContent = {
-                        IconButton(onClick = { adding = c }) { Icon(Icons.Rounded.Add, "Listeme ekle") }
+                        IconButton(onClick = { adding = c }) { Icon(Icons.Rounded.Add, stringResource(R.string.hunter_add)) }
                     },
                 ) { Text(c.ref.toString(), fontFamily = FontFamily.Monospace) }
             }
@@ -190,8 +190,8 @@ fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
             onSave = { tweak ->
                 adding = null
                 runCatching { app.keyDatabase.addUserTweak(tweak) }
-                    .onSuccess { messenger.show("\"${tweak.title}\" veritabanınıza eklendi") }
-                    .onFailure { messenger.show("Kaydedilemedi: ${it.message}") }
+                    .onSuccess { messenger.show(str(R.string.hunter_added, tweak.title)) }
+                    .onFailure { messenger.show(str(R.string.save_failed, it.message.orEmpty())) }
             },
         )
     }
@@ -207,21 +207,21 @@ private fun AddKeyDialog(change: SettingChange, onDismiss: () -> Unit, onSave: (
     var category by remember { mutableStateOf(KeyCategory.OTHER) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Listeme ekle") },
+        title = { Text(stringResource(R.string.hunter_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(change.ref.toString(), fontFamily = FontFamily.Monospace)
-                OutlinedTextField(title, { title = it }, label = { Text("Başlık") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.hunter_field_title)) }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(on, { on = it }, label = { Text("Açık") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(off, { off = it }, label = { Text("Kapalı") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(on, { on = it }, label = { Text(stringResource(R.string.common_on)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(off, { off = it }, label = { Text(stringResource(R.string.common_off)) }, singleLine = true, modifier = Modifier.weight(1f))
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     KeyCategory.entries.forEach { k ->
                         FilterChip(selected = k == category, onClick = { category = k }, label = { Text(k.label) })
                     }
                 }
-                Text("Yalnızca bu telefon (${device.model} · ${device.magicOs ?: "bilinmeyen sürüm"}) için kaydedilir.",
+                Text(stringResource(R.string.hunter_only_this_phone, device.model, device.magicOs ?: stringResource(R.string.hunter_unknown_version)),
                     style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -232,7 +232,7 @@ private fun AddKeyDialog(change: SettingChange, onDismiss: () -> Unit, onSave: (
                     Tweak.Setting(
                         id = "user.${change.ref.table.id}.${change.ref.key}",
                         title = title.trim(),
-                        description = "Ayar avcısıyla bulundu",
+                        description = str(R.string.hunter_found_desc),
                         category = category,
                         confidence = Confidence.USER,
                         devices = listOf(DeviceMatch(model = "^" + Regex.escape(device.model) + "$", magicOsMin = v, magicOsMax = v)),
@@ -242,8 +242,8 @@ private fun AddKeyDialog(change: SettingChange, onDismiss: () -> Unit, onSave: (
                         offValue = off.trim(),
                     )
                 )
-            }) { Text("Kaydet") }
+            }) { Text(stringResource(R.string.common_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

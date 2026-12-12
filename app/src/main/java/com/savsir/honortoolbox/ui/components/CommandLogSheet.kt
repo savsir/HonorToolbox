@@ -21,8 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Shell
 import java.text.DateFormat
 import java.util.Date
@@ -36,7 +38,7 @@ fun CommandLogSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Komut günlüğü", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.command_log_title), style = MaterialTheme.typography.titleLarge)
                 Row {
                     TextButton(onClick = {
                         val text = entries.joinToString("\n\n") {
@@ -44,12 +46,12 @@ fun CommandLogSheet(onDismiss: () -> Unit) {
                         }
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("HonorToolbox log", text))
-                    }) { Text("Kopyala") }
-                    TextButton(onClick = { Shell.clearHistory(); entries = emptyList() }) { Text("Temizle") }
+                    }) { Text(stringResource(R.string.common_copy)) }
+                    TextButton(onClick = { Shell.clearHistory(); entries = emptyList() }) { Text(stringResource(R.string.common_clear)) }
                 }
             }
             if (entries.isEmpty()) {
-                InfoText("Henüz komut çalıştırılmadı.")
+                InfoText(stringResource(R.string.command_log_empty))
             }
         }
         LazyColumn(
@@ -59,7 +61,7 @@ fun CommandLogSheet(onDismiss: () -> Unit) {
             itemsIndexed(entries) { i, e ->
                 SegmentCard(shape = segmentShape(i, entries.size)) {
                     Text(
-                        "${fmt.format(Date(e.timeMillis))} · kod ${e.result.exitCode}",
+                        stringResource(R.string.command_log_entry, fmt.format(Date(e.timeMillis)), e.result.exitCode),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (e.result.isSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )

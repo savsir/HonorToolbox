@@ -3,6 +3,9 @@
 Tweaks for Honor phones running MagicOS (and older Magic UI / EMUI builds), in one Material 3
 Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): no root and no PC.
 
+The app is in English and Turkish; it follows the phone's language, or the per-app language
+in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
+
 ## Features
 
 **Theme and look**
@@ -65,7 +68,7 @@ and its output.
 ## Contributing keys
 
 Find a key with the setting hunter, add it to your database, export it from
-*Anahtar veritabanı > Benimkileri dışa aktar* and open a pull request that adds it to
+*Advanced tools > Settings list > Share what I found* and open a pull request that adds it to
 `database/keys-community.json`.
 
 ## Releases

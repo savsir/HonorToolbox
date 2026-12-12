@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FileOpen
@@ -16,7 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.icons.IconsTabDialogs
 import com.savsir.honortoolbox.features.icons.iconsTabContent
@@ -26,10 +29,10 @@ import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 
 /** The tabs behind "Tema ve renkler", in tab order; [id] is the route argument. */
-enum class ThemeTab(val id: String, val label: String) {
-    COLOR("renk", "Renkler"),
-    ICONS("ikon", "İkonlar"),
-    SAVED("temalar", "Temalarım");
+enum class ThemeTab(val id: String, @StringRes val label: Int) {
+    COLOR("renk", R.string.theme_tab_colors),
+    ICONS("ikon", R.string.theme_tab_icons),
+    SAVED("temalar", R.string.theme_tab_saved);
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: COLOR
@@ -55,21 +58,21 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
     val tabs: @Composable () -> Unit = {
         PrimaryTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent) {
             ThemeTab.entries.forEach { t ->
-                Tab(selected = t == tab, onClick = { tab = t }, text = { Text(t.label) })
+                Tab(selected = t == tab, onClick = { tab = t }, text = { Text(stringResource(t.label)) })
             }
         }
     }
 
     val subtitle = when (tab) {
-        ThemeTab.COLOR -> "Telefonun ve Honor uygulamalarının rengini değiştirin"
-        ThemeTab.ICONS -> "Tüm uygulama ikonlarını tek renkle temalandırın"
-        ThemeTab.SAVED -> "Kaydettiğiniz ve içe aktardığınız temalar"
+        ThemeTab.COLOR -> stringResource(R.string.theme_hub_sub_colors)
+        ThemeTab.ICONS -> stringResource(R.string.theme_hub_sub_icons)
+        ThemeTab.SAVED -> stringResource(R.string.theme_hub_sub_saved)
     }
 
     ToolScaffold(
         needsShizuku = true,
         header = tabs,
-        title = THEME_HUB_TITLE,
+        title = stringResource(R.string.home_themes),
         subtitle = subtitle,
         onBack = nav::back,
         actions = {
@@ -78,7 +81,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                     onClick = { savedState.openDoc.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(Icons.Rounded.FileOpen, contentDescription = "Tema dosyası aç")
+                    Icon(Icons.Rounded.FileOpen, contentDescription = stringResource(R.string.theme_open_file))
                 }
             }
         },
@@ -87,7 +90,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                 ExtendedFloatingActionButton(
                     onClick = { nav.go(Screen.THEME_EDITOR) },
                     icon = { Icon(Icons.Rounded.Add, null) },
-                    text = { Text("Yeni tema") },
+                    text = { Text(stringResource(R.string.theme_new)) },
                 )
             }
         },

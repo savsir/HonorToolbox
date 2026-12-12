@@ -15,12 +15,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyCategory
 import com.savsir.honortoolbox.data.TweakStatus
 import com.savsir.honortoolbox.features.debloat.OaidCard
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
@@ -68,11 +72,10 @@ fun PrivacyScreen(nav: Navigator) {
 
     fun recommendedOff(list: List<TweakStatus>) = list.filter { it.tweak.recommended == "off" && it.isOn == true }
 
-    ToolScaffold(needsShizuku = true, title = "Gizlilik ve reklamlar", subtitle = app.device.summary, onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_privacy), subtitle = app.device.summary, onBack = nav::back) {
         item {
             InfoText(
-                "Sistem uygulamalarındaki reklamları, önerileri ve kullanım verisi gönderen servisleri kapatın. " +
-                    "Yalnızca bu telefonda bulunanlar gösterilir; kapattıklarınızı istediğiniz zaman buradan tekrar açabilirsiniz."
+                stringResource(R.string.privacy_info)
             )
         }
         val list = items
@@ -81,8 +84,8 @@ fun PrivacyScreen(nav: Navigator) {
             list == null -> item { LoadingBlock() }
             list.isEmpty() -> item {
                 SegmentCard {
-                    Text("Bilinen $missing ayarın hiçbiri bu telefonda bulunamadı.")
-                    TextButton(onClick = { nav.go(Screen.ADVANCED, "hunter") }) { Text("Ayar avcısıyla kendin bul") }
+                    Text(pluralStringResource(R.plurals.privacy_none_found, missing, missing))
+                    TextButton(onClick = { nav.go(Screen.ADVANCED, "hunter") }) { Text(stringResource(R.string.privacy_find_yourself)) }
                 }
             }
             else -> {
@@ -91,7 +94,7 @@ fun PrivacyScreen(nav: Navigator) {
                         onClick = { confirmAll = true },
                         enabled = recommendedOff(list).isNotEmpty(),
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Önerilenlerin hepsini kapat") }
+                    ) { Text(stringResource(R.string.privacy_turn_off_recommended)) }
                 }
                 PRIVACY_CATEGORIES.forEach { category ->
                     val group = list.filter { it.tweak.category == category }
@@ -101,23 +104,23 @@ fun PrivacyScreen(nav: Navigator) {
                         TweakRow(s, i, group.size, enabled = status.isReady) { on -> toggle(s, on) }
                     }
                 }
-                if (missing > 0) item { InfoText("Bu telefonda olmayan $missing ayar gizlendi.") }
+                if (missing > 0) item { InfoText(pluralStringResource(R.plurals.privacy_hidden, missing, missing)) }
             }
         }
-        item { SectionHeader("Reklam kimliği (OAID)") }
+        item { SectionHeader(stringResource(R.string.privacy_oaid_header)) }
         item { OaidCard() }
     }
 
     if (confirmAll) {
         val targets = recommendedOff(items.orEmpty())
         ConfirmDialog(
-            title = "${targets.size} öğe kapatılsın mı?",
-            text = targets.joinToString("\n") { "• ${it.tweak.title}" } + "\n\nHepsi bu ekrandan tekrar açılabilir.",
-            confirm = "Kapat",
+            title = pluralStringResource(R.plurals.privacy_batch_title, targets.size, targets.size),
+            text = targets.joinToString("\n") { "• ${it.tweak.title}" } + "\n\n" + stringResource(R.string.privacy_batch_body),
+            confirm = stringResource(R.string.pkg_action_disable),
             onConfirm = {
                 scope.launch {
                     val results = targets.map { TweakActions.set(it.tweak, false) }
-                    messenger.show("${results.count { it.ok }} / ${results.size} kapatıldı")
+                    messenger.show(str(R.string.privacy_batch_done, results.count { it.ok }, results.size))
                     reload()
                 }
             },

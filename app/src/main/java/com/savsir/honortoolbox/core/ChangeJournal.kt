@@ -1,6 +1,8 @@
 package com.savsir.honortoolbox.core
 
 import android.content.Context
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -208,7 +210,7 @@ object ChangeJournal {
             _changes.value = next
             writeProblem = runCatching { SafeFile.write(file, toJson(next).toString()) }
                 .exceptionOrNull()
-                ?.let { "Değişiklik günlüğü kaydedilemedi: ${it.message ?: it.javaClass.simpleName}" }
+                ?.let { str(R.string.journal_save_failed, it.message ?: it.javaClass.simpleName) }
             publishProblem()
         }
     }
@@ -221,7 +223,7 @@ object ChangeJournal {
         val text = try {
             SafeFile.read(file) ?: return emptyList()
         } catch (e: Exception) {
-            readProblem = "Değişiklik günlüğü okunamadı: ${e.message ?: e.javaClass.simpleName}"
+            readProblem = str(R.string.journal_read_failed, e.message ?: e.javaClass.simpleName)
             publishProblem()
             return emptyList()
         }
@@ -231,9 +233,9 @@ object ChangeJournal {
             val aside = File(file.parentFile, "changes.corrupt-${System.currentTimeMillis()}.json")
             val kept = runCatching { SafeFile.write(aside, text) }.isSuccess
             readProblem = if (kept) {
-                "Değişiklik günlüğü bozuk olduğu için boş başlatıldı; eski dosya ${aside.name} olarak saklandı."
+                str(R.string.journal_corrupt_kept, aside.name)
             } else {
-                "Değişiklik günlüğü bozuk olduğu için boş başlatıldı."
+                str(R.string.journal_corrupt)
             }
             publishProblem()
             emptyList()

@@ -49,17 +49,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.ColorSelector
 import com.savsir.honortoolbox.features.theme.HntKind
 import com.savsir.honortoolbox.features.theme.MonetTheme
 import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
 import com.savsir.honortoolbox.features.theme.ThemeManagerReadyDialog
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ExpandableSection
 import com.savsir.honortoolbox.ui.components.InfoText
@@ -104,7 +107,7 @@ class IconsTabState internal constructor(
             try {
                 val file = IconPack.build(context, style, shared = shared) { d, t -> progress = d to t }
                 val r = ThemeManagerFiles.install(file)
-                if (r.isSuccess) done = true else failure = r.output.ifBlank { "Dosya kopyalanamadı" }
+                if (r.isSuccess) done = true else failure = r.output.ifBlank { str(R.string.file_copy_failed) }
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -160,11 +163,11 @@ fun LazyListScope.iconsTabContent(
     val style = state.style
     if (!state.hasThemeManager) {
         item(key = "icons-no-tm") {
-            WarningCard("Tema yöneticisi bulunamadı", "Bu özellik Honor'un tema uygulamasını gerektirir.")
+            WarningCard(stringResource(R.string.icons_no_theme_manager), stringResource(R.string.icons_no_theme_manager_body))
         }
     }
     item(key = "icons-info") {
-        InfoText("Uygulama ikonlarını seçtiğiniz şekil ve renkte yeniden çizer; yalnızca ikonları değiştiren bir tema ekler.")
+        InfoText(stringResource(R.string.icons_info))
     }
 
     item(key = "icons-preview") {
@@ -178,9 +181,9 @@ fun LazyListScope.iconsTabContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Önizleme", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.theme_preview), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Tümünü gör (${state.allApps.size}) ›",
+                    stringResource(R.string.icons_see_all, state.allApps.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -199,7 +202,7 @@ fun LazyListScope.iconsTabContent(
 
     item(key = "icons-shape") {
         SegmentCard(shape = segmentShape(1, 3)) {
-            Text("Şekil: ${style.shape.label}", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.icons_shape, style.shape.label), style = MaterialTheme.typography.titleSmall)
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -228,7 +231,7 @@ fun LazyListScope.iconsTabContent(
 
     item(key = "icons-colors") {
         SegmentCard(shape = segmentShape(2, 3)) {
-            Text("Renkler", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.theme_tab_colors), style = MaterialTheme.typography.titleSmall)
             ConnectedChoiceRow(IconPalette.entries, style.palette, { state.update(style.copy(palette = it)) }) { it.label }
             if (style.palette != IconPalette.CUSTOM) {
                 Row(
@@ -236,9 +239,9 @@ fun LazyListScope.iconsTabContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Canlı renkler", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.icons_vivid), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Daha belirgin ve renkli ikon zemini",
+                            stringResource(R.string.icons_vivid_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -248,7 +251,7 @@ fun LazyListScope.iconsTabContent(
             }
             if (style.palette == IconPalette.CUSTOM) {
                 ConnectedChoiceRow(listOf(false, true), state.editingForeground, { state.editingForeground = it }) {
-                    if (it) "Simge" else "Arka plan"
+                    stringResource(if (it) R.string.icons_glyph else R.string.role_page)
                 }
                 ColorSelector(
                     argb = if (state.editingForeground) style.customForeground else style.customBackground,
@@ -269,7 +272,7 @@ fun LazyListScope.iconsTabContent(
                         val fallbackSeed = if (sharedColor.hasUserSelection) sharedColor.effectiveSeed() else state.lastMonetSeed
                         state.update(style.copy(monetSeed = if (useCustomSeed) fallbackSeed else null))
                     },
-                ) { if (it) "Farklı renk" else "Ana renk" }
+                ) { stringResource(if (it) R.string.icons_other_color else R.string.role_accent) }
                 val activeSeed = style.monetSeed
                 if (activeSeed != null) {
                     ColorSelector(
@@ -288,7 +291,7 @@ fun LazyListScope.iconsTabContent(
                         },
                         showAlpha = false,
                     )
-                    Text("Renk tonu", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.theme_palette_style), style = MaterialTheme.typography.titleSmall)
                     ConnectedChoiceRow(
                         MonetTheme.Style.entries,
                         style.monetStyle,
@@ -316,8 +319,8 @@ fun LazyListScope.iconsTabContent(
                             )
                         }
                         Text(
-                            if (sharedColor.hasUserSelection) "Renkler sekmesindeki seçili renk kullanılıyor."
-                            else "Telefonun şu anki sistem rengi kullanılıyor.",
+                            if (sharedColor.hasUserSelection) stringResource(R.string.icons_uses_selected)
+                            else stringResource(R.string.icons_uses_system),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -332,16 +335,16 @@ fun LazyListScope.iconsTabContent(
             enabled = shizukuReady && state.hasThemeManager && state.progress == null,
             onClick = { state.buildIconTheme(sharedColor) },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) { Text("İkon temasını oluştur") }
+        ) { Text(stringResource(R.string.icons_build)) }
     }
 
     item(key = "icons-tuning") {
-        ExpandableSection("İnce ayarlar", modifier = Modifier.padding(top = 12.dp), shape = segmentShape(0, 2)) {
+        ExpandableSection(stringResource(R.string.icons_fine_tuning), modifier = Modifier.padding(top = 12.dp), shape = segmentShape(0, 2)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Uygulamanın kendi tek renkli ikonu", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.icons_app_monochrome), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Varsa uygulamanın tasarladığı temalı ikonu kullan (Android 13+). Kapalıyken hepsi otomatik çıkarılır.",
+                        stringResource(R.string.icons_app_monochrome_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -349,7 +352,7 @@ fun LazyListScope.iconsTabContent(
                 ToolSwitch(style.useAppMonochrome) { state.update(style.copy(useAppMonochrome = it)) }
             }
             Text(
-                "Otomatik simge boyutu: %${(style.glyphScale * 100).toInt()}",
+                stringResource(R.string.icons_glyph_size, stringResource(R.string.common_percent, (style.glyphScale * 100).toInt())),
                 style = MaterialTheme.typography.titleSmall,
             )
             Slider(
@@ -364,12 +367,10 @@ fun LazyListScope.iconsTabContent(
     item(key = "icons-tech") {
         TechDetails(shape = segmentShape(1, 2)) {
             InfoText(
-                "Telefondaki her uygulama için 192 px PNG çizilir ve \"${IconPack.TITLE}\" adlı bir .hnt ikon temasına " +
-                    "paketlenir (transparent_config.xml ve ikon şeklindeki icon_path.svg ile klasörler buzlu camda kalır). " +
-                    "Dosya Shizuku ile şu klasöre kopyalanır:"
+                stringResource(R.string.icons_tech, IconPack.TITLE)
             )
             Text(ThemeManagerFiles.THEMES_DIR + "/" + IconPack.FILE_NAME, style = MaterialTheme.typography.bodySmall)
-            InfoText("Sonradan yeni uygulama yüklerseniz temayı yeniden oluşturun.")
+            InfoText(stringResource(R.string.icons_rebuild_hint))
         }
     }
 }
@@ -380,14 +381,14 @@ fun IconsTabDialogs(state: IconsTabState, sharedColor: ActiveColor) {
         AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
-            title = { Text("İkonlar çiziliyor…") },
+            title = { Text(stringResource(R.string.icons_drawing)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LinearWavyProgressIndicator(
                         progress = { if (t == 0) 0f else d / t.toFloat() },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(if (t == 0) "Uygulamalar okunuyor" else "$d / $t", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (t == 0) stringResource(R.string.icons_reading_apps) else "$d / $t", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
         )
@@ -396,9 +397,9 @@ fun IconsTabDialogs(state: IconsTabState, sharedColor: ActiveColor) {
     state.failure?.let {
         AlertDialog(
             onDismissRequest = { state.failure = null },
-            title = { Text("İkon teması oluşturulamadı") },
+            title = { Text(stringResource(R.string.icons_build_failed)) },
             text = { Text(it) },
-            confirmButton = { TextButton(onClick = { state.failure = null }) { Text("Tamam") } },
+            confirmButton = { TextButton(onClick = { state.failure = null }) { Text(stringResource(R.string.common_ok)) } },
         )
     }
     if (state.showAllPreview) {
@@ -454,20 +455,20 @@ private fun AllIconsPreviewDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Tüm önizlemeler (${filtered.size})",
+                        stringResource(R.string.icons_all_previews, filtered.size),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    TextButton(onClick = onDismiss) { Text("Kapat") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
                 }
 
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    placeholder = { Text("Uygulama veya paket ara…") },
+                    placeholder = { Text(stringResource(R.string.icons_search)) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
-                            TextButton(onClick = { query = "" }) { Text("Temizle") }
+                            TextButton(onClick = { query = "" }) { Text(stringResource(R.string.common_clear)) }
                         }
                     },
                     modifier = Modifier

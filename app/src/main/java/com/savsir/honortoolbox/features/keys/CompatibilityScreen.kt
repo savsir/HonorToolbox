@@ -1,5 +1,7 @@
 package com.savsir.honortoolbox.features.keys
 
+import androidx.compose.ui.res.stringResource
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.ui.components.InfoText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -45,11 +47,11 @@ fun CompatibilityScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
     var scanning by remember { mutableStateOf(false) }
     val d = app.device
 
-    ToolScaffold(needsShizuku = true, header = tabs, title = "Gelişmiş araçlar", subtitle = "Uyumluluk: bu telefonda neler çalışır", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, header = tabs, title = stringResource(R.string.advanced_title), subtitle = stringResource(R.string.compat_subtitle), onBack = nav::back) {
         item {
             SegmentCard {
-                Text("Bu telefonda neler çalışır?", style = MaterialTheme.typography.titleMedium)
-                InfoText("\"Tara\"ya dokunun; bu uygulamadaki ayarlardan hangilerinin telefonunuzda çalıştığı listelenir. Telefon bilgileri ana ekrandaki ⋮ > Hakkında'da.")
+                Text(stringResource(R.string.compat_question), style = MaterialTheme.typography.titleMedium)
+                InfoText(stringResource(R.string.compat_info))
                 Button(enabled = status.isReady && !scanning, onClick = {
                     scanning = true
                     scope.launch {
@@ -57,13 +59,13 @@ fun CompatibilityScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
                         packages = Debloat.scan(context)
                         scanning = false
                     }
-                }) { Text("Tara") }
+                }) { Text(stringResource(R.string.compat_scan)) }
             }
         }
         if (scanning) item { LoadingBlock() }
         tweaks?.let { list ->
             val present = list.filter { it.present }
-            item { SectionHeader("Ayarlar: ${list.size} ayardan ${present.size} tanesi bu telefonda var") }
+            item { SectionHeader(stringResource(R.string.compat_settings_header, present.size, list.size)) }
             itemsIndexed(list.sortedByDescending { it.present }, key = { _, s -> s.tweak.id }) { i, s ->
                 SegmentedListItem(
                     onClick = {},
@@ -73,20 +75,20 @@ fun CompatibilityScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ConfidenceBadge(s.tweak.confidence)
                             val cs = MaterialTheme.colorScheme
-                            if (s.present) Badge("Var", cs.primaryContainer, cs.onPrimaryContainer)
-                            else Badge("Bu telefonda yok", cs.surfaceContainerHighest, cs.onSurfaceVariant)
-                            if (!s.matchesDevice) Badge("Başka telefon için", cs.errorContainer, cs.onErrorContainer)
+                            if (s.present) Badge(stringResource(R.string.compat_present), cs.primaryContainer, cs.onPrimaryContainer)
+                            else Badge(stringResource(R.string.tweak_missing), cs.surfaceContainerHighest, cs.onSurfaceVariant)
+                            if (!s.matchesDevice) Badge(stringResource(R.string.compat_other_phone), cs.errorContainer, cs.onErrorContainer)
                         }
                     },
                 ) { Text(s.tweak.title) }
             }
         }
         packages?.let { list ->
-            item { SectionHeader("Kapatılabilecek uygulamalar: ${list.size}") }
+            item { SectionHeader(stringResource(R.string.compat_apps_header, list.size)) }
             item {
                 SegmentCard {
                     list.groupBy { it.entry.risk }.forEach { (risk, items) ->
-                        Text("${risk.label}: ${items.size}  (${items.count { it.state.name != "ENABLED" }} kapalı)")
+                        Text(stringResource(R.string.compat_risk_line, risk.label, items.size, items.count { it.state.name != "ENABLED" }))
                     }
                 }
             }

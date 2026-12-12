@@ -1,6 +1,9 @@
 package com.savsir.honortoolbox.features.china
 
+import androidx.compose.ui.res.stringResource
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.KnownKeys
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.TechDetails
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,41 +77,40 @@ fun NetworkScreen(nav: Navigator) {
 
     fun runCommands(vararg cmds: String) = scope.launch { show(Shell.runAll(cmds.toList())); reload() }
 
-    ToolScaffold(needsShizuku = true, title = "Ağ ve konum", subtitle = "4.5G (VoLTE), 5G ve konum ayarları", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_network), subtitle = stringResource(R.string.net_subtitle), onBack = nav::back) {
         item {
             WarningCard(
-                "Operatörünüz desteklemelidir",
-                "Bu ayarlar yalnızca operatörünüzün ve telefonunuzun desteklediği özellikleri açabilir. Özellikle Çin sürümü " +
-                    "telefonlarda işe yarar. Bir şey ters giderse aynı düğmelerle eski hâline döndürebilirsiniz.",
+                stringResource(R.string.net_carrier_title),
+                stringResource(R.string.net_carrier_body),
             )
         }
 
-        item { SectionHeader("4.5G aramalar (VoLTE)") }
+        item { SectionHeader(stringResource(R.string.net_volte_header)) }
         item {
             SegmentCard(shape = segmentShape(0, 2)) {
-                SwitchLine("4.5G ile arama (VoLTE)", volte, status.isReady) { on ->
+                SwitchLine(stringResource(R.string.net_volte), volte, status.isReady) { on ->
                     scope.launch {
                         val w = SystemSettings.putVerified(VOLTE, if (on) "1" else "0")
-                        messenger.show(if (w.verified) (if (on) "VoLTE açıldı" else "VoLTE kapatıldı") else "Ayar uygulanamadı (okunan ${w.after})")
+                        messenger.show(if (w.verified) str(if (on) R.string.net_volte_on else R.string.net_volte_off) else str(R.string.write_failed_readback, w.after.toString()))
                         reload()
                     }
                 }
                 ActionRow(
-                    "IMS aç" to { runCommands("cmd phone ims enable -s 0") },
-                    "IMS kapat" to { runCommands("cmd phone ims disable -s 0") },
+                    stringResource(R.string.net_ims_on) to { runCommands("cmd phone ims enable -s 0") },
+                    stringResource(R.string.net_ims_off) to { runCommands("cmd phone ims disable -s 0") },
                     enabled = status.isReady,
                 )
             }
         }
         item {
-            TechDetails(shape = segmentShape(1, 2), title = "Gelişmiş: operatör yapılandırması") {
-                InfoText("VoLTE açılmıyorsa operatör ayarlarını zorla etkinleştirmeyi deneyin. Bazı sürümlerde çalışmaz.")
+            TechDetails(shape = segmentShape(1, 2), title = stringResource(R.string.net_carrier_config)) {
+                InfoText(stringResource(R.string.net_carrier_config_body))
                 Text(CARRIER_KEYS.joinToString("\n"), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 ActionRow(
-                    "Zorla aç" to {
+                    stringResource(R.string.net_force_on) to {
                         runCommands(*CARRIER_KEYS.map { "cmd phone cc set-value -p $it true" }.toTypedArray())
                     },
-                    "Sıfırla" to { runCommands("cmd phone cc clear-values") },
+                    stringResource(R.string.common_reset) to { runCommands("cmd phone cc clear-values") },
                     enabled = status.isReady,
                 )
             }
@@ -118,12 +120,11 @@ fun NetworkScreen(nav: Navigator) {
         item {
             SegmentCard {
                 InfoText(
-                    "5G'yi açmanın güvenli yolu telefonun gizli \"Telefon bilgisi\" ekranıdır. Aşağıdaki düğmeyle açın, " +
-                        "\"Tercih edilen ağ türü\" listesinden içinde \"NR\" geçen seçeneği seçin (NR = 5G)."
+                    stringResource(R.string.net_5g_body)
                 )
                 Text("global/preferred_network_mode = ${mode ?: "—"}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 ActionRow(
-                    "Telefon bilgisini aç" to {
+                    stringResource(R.string.net_open_phone_info) to {
                         scope.launch {
                             val tried = mutableListOf<Pair<String, ShellResult>>()
                             for (c in RADIO_INFO) {
@@ -140,30 +141,29 @@ fun NetworkScreen(nav: Navigator) {
             }
         }
 
-        item { SectionHeader("Konum (GPS)") }
+        item { SectionHeader(stringResource(R.string.net_location_header)) }
         item {
             SegmentCard {
-                SwitchLine("Hızlı konum bulma (A-GPS)", agps, status.isReady) { on ->
+                SwitchLine(stringResource(R.string.net_agps), agps, status.isReady) { on ->
                     scope.launch {
                         val w = SystemSettings.putVerified(AGPS, if (on) "1" else "0")
-                        messenger.show(if (w.verified) (if (on) "Hızlı konum bulma açıldı" else "Hızlı konum bulma kapatıldı") else "Ayar uygulanamadı (okunan ${w.after})")
+                        messenger.show(if (w.verified) str(if (on) R.string.net_agps_on else R.string.net_agps_off) else str(R.string.write_failed_readback, w.after.toString()))
                         reload()
                     }
                 }
                 InfoText(
-                    "Çin sürümü telefonlar konum bulmak için Çin'deki sunuculara bağlanabilir; bu yüzden konum ilk açılışta " +
-                        "geç bulunur. Bu sunucu root olmadan değiştirilemez, ama hızlı konum bulmayı açmak yine de yardımcı olur."
+                    stringResource(R.string.net_supl_body)
                 )
                 ActionRow(
-                    "Konumu aç" to { runCommands("cmd location set-location-enabled true") },
-                    "Konum sunucusunu göster" to { runCommands("dumpsys location | grep -iE 'supl|lpp|xtra|ntp_server' | head -40") },
+                    stringResource(R.string.net_location_on) to { runCommands("cmd location set-location-enabled true") },
+                    stringResource(R.string.net_show_supl) to { runCommands("dumpsys location | grep -iE 'supl|lpp|xtra|ntp_server' | head -40") },
                     enabled = status.isReady,
                 )
             }
         }
 
         output?.let { text ->
-            item { SectionHeader("Sonuç (teknik çıktı)") }
+            item { SectionHeader(stringResource(R.string.net_output_header)) }
             item {
                 SegmentCard {
                     Text(text.take(4000), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
@@ -178,7 +178,7 @@ private fun SwitchLine(label: String, value: String?, enabled: Boolean, onChange
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label)
-            Text(when (value) { null -> "Bu telefonda bulunamadı"; "1" -> "Açık"; else -> "Kapalı" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(when (value) { null -> stringResource(R.string.net_not_found); "1" -> stringResource(R.string.common_on); else -> stringResource(R.string.common_off) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         ToolSwitch(checked = value == "1", enabled = enabled, onCheckedChange = onChange)
     }

@@ -2,10 +2,13 @@ package com.savsir.honortoolbox.features.theme
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.content.edit
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.str
 import org.json.JSONObject
 
 /**
@@ -38,11 +41,13 @@ object MonetTheme {
     private const val PREF_BACKUP = "original_setting"
 
     /** Monet palette styles, as SystemUI names them. */
-    enum class Style(val id: String, val label: String) {
-        TONAL_SPOT("TONAL_SPOT", "Dengeli"),
-        VIBRANT("VIBRANT", "Canlı"),
-        EXPRESSIVE("EXPRESSIVE", "Renkli"),
-        SPRITZ("SPRITZ", "Sade");
+    enum class Style(val id: String, @StringRes private val labelRes: Int) {
+        TONAL_SPOT("TONAL_SPOT", R.string.monet_tonal_spot),
+        VIBRANT("VIBRANT", R.string.monet_vibrant),
+        EXPRESSIVE("EXPRESSIVE", R.string.monet_expressive),
+        SPRITZ("SPRITZ", R.string.monet_spritz);
+
+        val label: String get() = str(labelRes)
 
         companion object {
             fun of(id: String): Style? = entries.firstOrNull { it.id == id }
@@ -91,7 +96,7 @@ object MonetTheme {
             .put(KEY_THEME_STYLE, style.id)
         json.remove(KEY_COLOR_INDEX)
         val r = write(json)
-        return listOf(OverlayApplier.Step("Sistem renk paleti → #$hex (${style.label})", "settings put secure $SETTING", r))
+        return listOf(OverlayApplier.Step(str(R.string.monet_step, hex, style.label), "settings put secure $SETTING", r))
     }
 
     /** True when this app changed the system palette and can put the original back. */

@@ -15,7 +15,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
@@ -72,9 +74,12 @@ fun LazyListScope.refreshRateItems(c: RefreshRateController, ready: Boolean) {
     }
     item {
         SegmentCard(shape = segmentShape(0, 2)) {
-            Text("Şu an ${s.activeHz} Hz", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.refresh_now, s.activeHz), style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Yüksek değer daha akıcı görüntü, düşük değer daha uzun pil ömrü demektir. Bu ekranın desteklediği: ${s.supported.joinToString(" / ") { "$it Hz" }.ifEmpty { "bilinmiyor" }}",
+                stringResource(
+                    R.string.refresh_body,
+                    s.supported.joinToString(" / ") { "$it Hz" }.ifEmpty { stringResource(R.string.common_unknown) },
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val locked = s.peak?.toFloatOrNull()?.takeIf { it == s.min?.toFloatOrNull() }?.toInt()
@@ -88,7 +93,7 @@ fun LazyListScope.refreshRateItems(c: RefreshRateController, ready: Boolean) {
                 enabled = !c.busy,
                 onClick = c::reset,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Otomatiğe dön (telefon kendisi seçsin)") }
+            ) { Text(stringResource(R.string.refresh_auto)) }
         }
     }
     item {
@@ -96,7 +101,7 @@ fun LazyListScope.refreshRateItems(c: RefreshRateController, ready: Boolean) {
             Text(
                 "system/peak_refresh_rate = ${s.peak ?: "—"}\n" +
                     "system/min_refresh_rate = ${s.min ?: "—"}\n" +
-                    "system/user_refresh_rate = ${s.honor ?: "yok"}",
+                    "system/user_refresh_rate = ${s.honor ?: stringResource(R.string.setting_absent)}",
                 fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -104,23 +109,22 @@ fun LazyListScope.refreshRateItems(c: RefreshRateController, ready: Boolean) {
     c.report?.let { r ->
         item {
             SegmentCard(color = if (r.allVerified) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer) {
-                if (r.writes.isEmpty()) Text("Otomatik moda dönüldü. Ekran şimdi ${r.activeHz} Hz.")
+                if (r.writes.isEmpty()) Text(stringResource(R.string.refresh_auto_done, r.activeHz))
                 if (r.writes.isNotEmpty()) {
                     val target = r.writes.first().requested.toFloatOrNull()?.toInt()
                     Text(
-                        if (target == r.activeHz) "Ekran ${r.activeHz} Hz'de çalışıyor."
-                        else "Ekran hâlâ ${r.activeHz} Hz'de; telefon hızı kendisi yönetiyor olabilir. " +
-                            "Ayarlar > Ekran > Ekran yenileme hızı'ndan \"Yüksek\" seçip tekrar deneyin."
+                        if (target == r.activeHz) stringResource(R.string.refresh_running, r.activeHz)
+                        else stringResource(R.string.refresh_still, r.activeHz)
                     )
                 }
                 r.writes.forEach { w ->
                     Text(
-                        "${if (w.verified) "✓" else "✗"} ${w.ref}: ${w.before ?: "—"} → ${w.after ?: "—"} (istenen ${w.requested})",
+                        "${if (w.verified) "✓" else "✗"} ${w.ref}: ${w.before ?: "—"} → ${w.after ?: "—"} (${stringResource(R.string.write_requested, w.requested)})",
                         fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
         }
     }
-    item { InfoText("Video ve harita gibi bazı uygulamalar kendi hızlarını seçebilir; buradaki ayar telefonun genel sınırını belirler.") }
+    item { InfoText(stringResource(R.string.refresh_footer)) }
 }

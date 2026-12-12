@@ -28,12 +28,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.data.Confidence
 import com.savsir.honortoolbox.data.KeyCategory
 import com.savsir.honortoolbox.data.Tweak
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ConfidenceBadge
 import com.savsir.honortoolbox.ui.components.InfoText
@@ -74,45 +77,44 @@ fun KeyDatabaseScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(db.exportUserTweaks().toByteArray()) }
                 }
-            }.onSuccess { messenger.show("Bulduğunuz ayarlar kaydedildi") }
-                .onFailure { messenger.show("Dışa aktarılamadı: ${it.message}") }
+            }.onSuccess { messenger.show(str(R.string.keys_exported)) }
+                .onFailure { messenger.show(str(R.string.export_failed, it.message.orEmpty())) }
         }
     }
 
-    ToolScaffold(header = tabs, title = "Gelişmiş araçlar", subtitle = "Ayar listesi: bilinen gizli ayarlar", onBack = nav::back) {
+    ToolScaffold(header = tabs, title = stringResource(R.string.advanced_title), subtitle = stringResource(R.string.keys_subtitle), onBack = nav::back) {
         item {
             SegmentCard {
-                Text("Kullanıcıların bulduğu ayarlar", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.keys_community_title), style = MaterialTheme.typography.titleMedium)
                 Text(
                     community?.let { (time, n) ->
-                        "$n ayar · son güncelleme ${DateFormat.getDateTimeInstance().format(Date(time))}"
-                    } ?: "Henüz indirilmedi; \"Güncelle\"ye dokunun",
+                        stringResource(R.string.keys_community_info, n, DateFormat.getDateTimeInstance().format(Date(time)))
+                    } ?: stringResource(R.string.keys_community_none),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     FilledTonalButton(onClick = {
                         scope.launch {
                             runCatching { db.updateCommunity() }
-                                .onSuccess { messenger.show("$it ayar indirildi"); community = db.communityInfo(); reloadTick++ }
-                                .onFailure { messenger.show("İndirilemedi: ${it.message}") }
+                                .onSuccess { messenger.show(str(R.string.keys_downloaded, it)); community = db.communityInfo(); reloadTick++ }
+                                .onFailure { messenger.show(str(R.string.download_failed, it.message.orEmpty())) }
                         }
-                    }, modifier = Modifier.weight(1f)) { Text("Güncelle") }
+                    }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.app_update_update)) }
                     OutlinedButton(
                         onClick = { export.launch("honortoolbox-keys-${app.device.model}.json") },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Bulduklarımı paylaş") }
+                    ) { Text(stringResource(R.string.keys_share_mine)) }
                 }
                 InfoText(
-                    "Ayar avcısıyla bulduğunuz ayarları dosya olarak kaydedip projenin GitHub sayfasında paylaşırsanız " +
-                        "diğer kullanıcılar da kullanabilir."
+                    stringResource(R.string.keys_share_body)
                 )
             }
         }
         item {
             Column {
-                FilterChip(selected = onlyThisDevice, onClick = { onlyThisDevice = !onlyThisDevice }, label = { Text("Yalnızca bu telefona uygun olanlar") })
+                FilterChip(selected = onlyThisDevice, onClick = { onlyThisDevice = !onlyThisDevice }, label = { Text(stringResource(R.string.keys_only_this_phone)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilterChip(selected = category == null, onClick = { category = null }, label = { Text("Tümü") })
+                    FilterChip(selected = category == null, onClick = { category = null }, label = { Text(stringResource(R.string.common_all)) })
                     listOf(KeyCategory.ADS, KeyCategory.TELEMETRY, KeyCategory.DISPLAY).forEach { k ->
                         FilterChip(selected = category == k, onClick = { category = if (category == k) null else k }, label = { Text(k.label) })
                     }
@@ -160,16 +162,16 @@ fun KeyDatabaseScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
                         {
                             IconButton(onClick = {
                                 runCatching { db.removeUserTweak(t.id) }
-                                    .onFailure { messenger.show("Silinemedi: ${it.message}") }
+                                    .onFailure { messenger.show(str(R.string.delete_failed, it.message.orEmpty())) }
                                 reloadTick++
                             }) {
-                                Icon(Icons.Rounded.Delete, "Sil")
+                                Icon(Icons.Rounded.Delete, stringResource(R.string.common_delete))
                             }
                         }
                     } else null,
                 ) { Text(t.title) }
             }
         }
-        if (shown.isEmpty()) item { InfoText("Seçiminize uyan ayar yok.") }
+        if (shown.isEmpty()) item { InfoText(stringResource(R.string.keys_no_match)) }
     }
 }

@@ -43,12 +43,12 @@ object OverlayMain {
                 FABRICATE -> 5
                 REMOVE -> 1
                 else -> {
-                    emit("ERR *: bilinmeyen işlem $op")
+                    emit("ERR *: unknown operation $op")
                     return
                 }
             }
             if (i + arity >= args.size) {
-                emit("ERR *: $op için eksik argüman")
+                emit("ERR *: missing argument for $op")
                 return
             }
             val a = args.copyOfRange(i + 1, i + 1 + arity)

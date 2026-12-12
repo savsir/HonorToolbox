@@ -16,9 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Packages
@@ -26,6 +28,7 @@ import com.savsir.honortoolbox.core.SettingRef
 import com.savsir.honortoolbox.core.SettingsTable
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.SystemSettings
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ActionRow
 import com.savsir.honortoolbox.ui.components.InfoText
@@ -66,13 +69,11 @@ fun CallRecordingScreen(nav: Navigator) {
     }
     LaunchedEffect(status) { if (status.isReady) reload() }
 
-    ToolScaffold(needsShizuku = true, title = "Arama kaydı", subtitle = "Telefonun yerleşik arama kaydını açın", onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_call_recording), subtitle = stringResource(R.string.call_subtitle), onBack = nav::back) {
         item {
             WarningCard(
-                "Yasal uyarı",
-                "Türkiye dahil birçok ülkede, karşı taraf bilmeden ve izin vermeden görüşme kaydetmek suçtur (TCK 133, KVKK). " +
-                    "Kaydı yalnızca konuştuğunuz kişilere haber verip izinlerini aldığınızda kullanın. " +
-                    "Sorumluluk tamamen size aittir.",
+                stringResource(R.string.call_legal_title),
+                stringResource(R.string.call_legal_body),
             )
         }
         item {
@@ -82,7 +83,7 @@ fun CallRecordingScreen(nav: Navigator) {
                         accepted = it
                         prefs.edit { putBoolean(PREF_ACCEPTED, it) }
                     })
-                    Text("Uyarıyı okudum; kaydı yalnızca yasal olduğu durumlarda kullanacağım.")
+                    Text(stringResource(R.string.call_legal_accept))
                 }
             }
         }
@@ -90,14 +91,14 @@ fun CallRecordingScreen(nav: Navigator) {
             SegmentCard(shape = segmentShape(1, 2)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Arama kaydını aç", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.call_toggle), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            if (value == "1") "Açık: aramalarda kayıt düğmesi görünür" else "Kapalı",
+                            if (value == "1") stringResource(R.string.call_state_on) else stringResource(R.string.common_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            "${ref ?: "system/$KEY"} = ${value ?: "yok"}",
+                            "${ref ?: "system/$KEY"} = ${value ?: stringResource(R.string.setting_absent)}",
                             fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                         )
@@ -110,8 +111,8 @@ fun CallRecordingScreen(nav: Navigator) {
                             scope.launch {
                                 val w = SystemSettings.putVerified(r, if (on) "1" else "0")
                                 messenger.show(
-                                    if (w.verified) (if (on) "Açıldı; değişikliğin görünmesi için arama uygulamasını yeniden başlatın" else "Kapatıldı")
-                                    else "Ayar uygulanamadı (okunan ${w.after})"
+                                    if (w.verified) str(if (on) R.string.call_on_done else R.string.common_turned_off)
+                                    else str(R.string.write_failed_readback, w.after.toString())
                                 )
                                 reload()
                             }
@@ -119,23 +120,23 @@ fun CallRecordingScreen(nav: Navigator) {
                     )
                 }
                 if (status.isReady && !located) {
-                    InfoText("Bu ayar telefonda henüz hiç kullanılmamış; açtığınızda oluşturulur. Aramada kayıt düğmesi görünmezse telefonunuzun yazılımı bu özelliği desteklemiyor olabilir.")
+                    InfoText(stringResource(R.string.call_missing_key))
                 }
                 ActionRow(
-                    "Arama uygulamasını yeniden başlat" to {
+                    stringResource(R.string.call_restart_dialer) to {
                         scope.launch {
                             val dialer = DIALERS.firstOrNull { Packages.exists(context, it) }
-                            if (dialer == null) messenger.show("Arama uygulaması bulunamadı")
-                            else messenger.result(Packages.forceStop(dialer), "Arama uygulaması yeniden başlatıldı")
+                            if (dialer == null) messenger.show(str(R.string.call_no_dialer))
+                            else messenger.result(Packages.forceStop(dialer), str(R.string.call_dialer_restarted))
                         }
                     },
-                    "Tuş takımını aç" to {
+                    stringResource(R.string.call_open_dialpad) to {
                         runCatching { context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     },
                     enabled = status.isReady,
                 )
             }
         }
-        item { InfoText("Kayıtları Dosyalar uygulamasında genellikle Sounds/CallRecord veya Kayıtlar klasöründe bulabilirsiniz.") }
+        item { InfoText(stringResource(R.string.call_where_files)) }
     }
 }

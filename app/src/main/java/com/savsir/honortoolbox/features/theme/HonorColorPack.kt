@@ -9,8 +9,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import androidx.annotation.StringRes
 import com.google.android.material.color.utilities.Hct
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.icons.IconPack
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -45,7 +48,7 @@ import java.util.zip.ZipOutputStream
  */
 object HonorColorPack {
 
-    const val TITLE = "HonorToolbox Renkler"
+    const val TITLE = "HonorToolbox Colors"
     const val FILE_NAME = "HonorToolbox_Colors.hnt"
     internal const val CLOCK_STYLE_ASSET = "keyguard_clock_style.json"
     internal const val CLOCK_STYLE_ZIP_PATH = "lockscreen/clock/keyguard_clock_style.json"
@@ -54,14 +57,17 @@ object HonorColorPack {
     private val WALLPAPER_FILES = listOf("wallpaper/home_wallpaper_0.jpg", "wallpaper/home_dark_wallpaper_0.jpg")
 
     /** Parts of the system UI that can be coloured separately, each from one role of the theme. */
-    enum class Group(val label: String, val description: String, val role: ThemeRole) {
-        QUICK_SETTINGS("Hızlı ayarlar", "Kontrol merkezinde açık olan kutucuklar ve ikonları", ThemeRole.CONTROL_CENTER),
-        CONTROLS("Anahtarlar ve ilerleme çubukları", "Ayarlar ve uygulamalardaki switch, progress, seçim kutuları", ThemeRole.ACCENT),
-        TAB_BAR("Alt sekme çubuğu", "Uygulamaların alt çubuğundaki seçili sekme ikonu ve yazısı", ThemeRole.ACCENT),
-        FLOATING("Kayan düğmeler", "Uygulamalardaki + ve kayan eylem düğmeleri", ThemeRole.FLOATING),
-        SETTINGS_ICONS("Ayarlar ikonları", "Ayarlar listesindeki ikonlar: tema renginde zemin, beyaz simge", ThemeRole.SETTINGS_ICON),
-        OTHER("Diğer mavi vurgular", "Düğmeler, bağlantılar ve kalan mavi ayrıntılar", ThemeRole.ACCENT),
-        SURFACES("Kartlar, arka plan ve çubuklar", "Honor uygulamalarındaki sayfa arka planı, kartlar ve üst/alt çubuklar", ThemeRole.CARD);
+    enum class Group(@StringRes private val labelRes: Int, @StringRes private val descriptionRes: Int, val role: ThemeRole) {
+        QUICK_SETTINGS(R.string.group_quick_settings, R.string.group_quick_settings_desc, ThemeRole.CONTROL_CENTER),
+        CONTROLS(R.string.group_controls, R.string.group_controls_desc, ThemeRole.ACCENT),
+        TAB_BAR(R.string.group_tab_bar, R.string.group_tab_bar_desc, ThemeRole.ACCENT),
+        FLOATING(R.string.role_floating, R.string.group_floating_desc, ThemeRole.FLOATING),
+        SETTINGS_ICONS(R.string.role_settings_icon, R.string.group_settings_icons_desc, ThemeRole.SETTINGS_ICON),
+        OTHER(R.string.group_other, R.string.group_other_desc, ThemeRole.ACCENT),
+        SURFACES(R.string.group_surfaces, R.string.group_surfaces_desc, ThemeRole.CARD);
+
+        val label: String get() = str(labelRes)
+        val description: String get() = str(descriptionRes)
 
         /**
          * The colour this group gets in [variant]. MagicOS Control Center mixes day and night
@@ -344,7 +350,7 @@ object HonorColorPack {
         wallpaper: ByteArray?,
         iconBundle: IconPack.IconsBundle? = null,
     ): File = withContext(Dispatchers.Default) {
-        require(groups.isNotEmpty()) { "En az bir bölüm seçin" }
+        require(groups.isNotEmpty()) { str(R.string.pack_need_group) }
         val modules = template(context).modules
         val icons = listOfNotNull(
             settingsIcons(context, theme).takeIf { Group.SETTINGS_ICONS in groups },
@@ -352,7 +358,7 @@ object HonorColorPack {
         ).flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, lists) -> lists.flatten() }
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
-            zip.putEntry("description.xml", description(theme, groups, withIcons = iconBundle != null).toByteArray())
+            zip.putEntry("description.xml", description(theme, groups, withIcons = iconBundle != null, brief = brief(groups, iconBundle != null)).toByteArray())
             zip.putDirectory("preview/")
             zip.putEntry("preview/cover.jpg", preview(theme, groups, 1280, 2405).toJpgAndRecycle())
             zip.putEntry("preview/icon_small.jpg", preview(theme, groups, 951, 633).toJpgAndRecycle())
@@ -507,10 +513,13 @@ object HonorColorPack {
         return parts.indices.map { i -> parts.take(i + 1).joinToString("/") + "/" }
     }
 
-    internal fun description(theme: ThemeSpec, groups: Set<Group>, withIcons: Boolean): String {
+    /** The groups in the theme, for Theme Manager's short description. */
+    private fun brief(groups: Set<Group>, withIcons: Boolean): String =
+        groups.sortedBy { it.ordinal }.joinToString(", ") { it.label } +
+            if (withIcons) " · " + str(R.string.theme_tab_icons) else ""
+
+    internal fun description(theme: ThemeSpec, groups: Set<Group>, withIcons: Boolean, brief: String = ""): String {
         val version = System.currentTimeMillis() / 1000
-        val brief = groups.sortedBy { it.ordinal }.joinToString(", ") { it.label } +
-            if (withIcons) " · İkonlar" else ""
         val iconShow = if (withIcons) "" else "\n<icon-show>false</icon-show>"
         return """<?xml version="1.0" encoding="UTF-8"?><HnTheme>
 <title>$TITLE</title>

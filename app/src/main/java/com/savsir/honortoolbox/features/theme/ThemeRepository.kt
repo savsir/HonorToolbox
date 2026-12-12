@@ -2,7 +2,9 @@ package com.savsir.honortoolbox.features.theme
 
 import android.content.Context
 import android.net.Uri
+import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.SafeFile
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -28,13 +30,13 @@ class ThemeRepository(private val context: Context) {
 
     suspend fun exportTo(theme: ThemeSpec, uri: Uri) = withContext(Dispatchers.IO) {
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(theme.toJson().toByteArray()) }
-            ?: error("Dosya açılamadı")
+            ?: error(str(R.string.file_open_failed))
     }
 
     suspend fun importFrom(uri: Uri): ThemeSpec = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-            ?: error("Dosya okunamadı")
-        require(text.length < MAX_SIZE) { "Dosya çok büyük" }
+            ?: error(str(R.string.file_read_failed))
+        require(text.length < MAX_SIZE) { str(R.string.file_too_large) }
         ThemeSpec.fromJson(text)
     }
 

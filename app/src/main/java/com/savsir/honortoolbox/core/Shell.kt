@@ -1,6 +1,8 @@
 package com.savsir.honortoolbox.core
 
 import android.util.Log
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
@@ -55,7 +57,7 @@ object Shell {
     fun runBlocking(command: String): ShellResult {
         ShizukuManager.refresh()
         val result = if (!ShizukuManager.status.value.isReady) {
-            ShellResult.failure("Shizuku hazır değil")
+            ShellResult.failure(str(R.string.shizuku_not_ready))
         } else {
             runCatching { exec(command) }.getOrElse {
                 Log.w(TAG, "command failed: $command", it)
@@ -95,7 +97,7 @@ object Shell {
             val code = waitForExit(process) ?: -1
             outThread.join(2_000)
             errThread.join(2_000)
-            ShellResult(code, stdout.trim(), if (code == -1 && stderr.isBlank()) "zaman aşımı" else stderr.trim())
+            ShellResult(code, stdout.trim(), if (code == -1 && stderr.isBlank()) str(R.string.shell_timeout) else stderr.trim())
         } finally {
             process.destroy()
         }
