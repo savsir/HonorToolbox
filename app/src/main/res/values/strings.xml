@@ -426,7 +426,8 @@
     <string name="icons_shape_label">Icon shape: %1$s</string>
     <string name="icons_style">Icon style</string>
     <string name="icons_vivid">Vivid colours</string>
-    <string name="hnt_all_icon_settings">All icon settings and preview →</string>
+    <string name="hnt_icons_set_in_tab">Shape and colours come from the Icons tab.</string>
+    <string name="hnt_all_icon_settings">Open icon settings</string>
     <string name="common_wallpaper">Wallpaper</string>
     <string name="hnt_pick_gallery">From gallery</string>
     <string name="hnt_current">Current</string>

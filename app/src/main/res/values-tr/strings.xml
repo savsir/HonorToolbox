@@ -425,7 +425,8 @@
     <string name="icons_shape_label">İkon şekli: %1$s</string>
     <string name="icons_style">İkon stili</string>
     <string name="icons_vivid">Canlı renkler</string>
-    <string name="hnt_all_icon_settings">Tüm ikon ayarları ve önizleme →</string>
+    <string name="hnt_icons_set_in_tab">Şekil ve renkler İkonlar sekmesinden ayarlanır.</string>
+    <string name="hnt_all_icon_settings">İkon ayarlarını aç</string>
     <string name="common_wallpaper">Duvar kağıdı</string>
     <string name="hnt_pick_gallery">Galeriden seç</string>
     <string name="hnt_current">Mevcut</string>

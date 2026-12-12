@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -274,8 +275,8 @@ fun LazyListScope.honorTabContent(
     state: ColorTabState,
     shizukuReady: Boolean,
     iconStyle: IconStyle,
+    iconPreview: List<ImageBitmap>,
     onEditMainColor: () -> Unit,
-    onOpenIcons: () -> Unit,
 ) {
     val honor = state.honor
     val controller = state.activeColor
@@ -338,7 +339,7 @@ fun LazyListScope.honorTabContent(
     item(key = "honor-pack-header") { SectionHeader(stringResource(R.string.hnt_contents)) }
     item(key = "honor-icons") {
         SegmentCard(shape = segmentShape(0, 2)) {
-            HonorIconsOption(honor.options, iconStyle, onOpenIcons)
+            HonorIconsOption(honor.options, iconStyle, preview = iconPreview)
         }
     }
     item(key = "honor-wallpaper") {

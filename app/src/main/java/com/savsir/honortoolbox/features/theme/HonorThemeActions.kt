@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -302,16 +303,18 @@ fun rememberHonorColorsAction(onOpenIcons: (() -> Unit)? = null): HonorColorsAct
 }
 
 /**
- * The "add my icons" switch with a summary of the icon style; the style itself is set in the
- * Icons tab, which [onOpenIcons] opens.
+ * The "add my icons" switch with a summary of the icon style and, when on, a few of the icons
+ * that will be bundled ([preview]). The style itself is set in the Icons tab; [onOpenIcons]
+ * adds a button that goes there, for screens outside the tabs.
  */
 @Composable
 fun HonorIconsOption(
     options: HonorPackOptions,
     iconStyle: IconStyle,
-    onOpenIcons: (() -> Unit)?,
+    preview: List<ImageBitmap> = emptyList(),
+    onOpenIcons: (() -> Unit)? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -330,6 +333,16 @@ fun HonorIconsOption(
             }
             ToolSwitch(checked = options.includeIcons, onCheckedChange = { options.changeIncludeIcons(it) })
         }
+        AnimatedVisibility(options.includeIcons && preview.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                preview.take(6).forEach { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
+            }
+        }
+        Text(
+            stringResource(R.string.hnt_icons_set_in_tab),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (onOpenIcons != null) {
             TextButton(onClick = onOpenIcons) {
                 Text(stringResource(R.string.hnt_all_icon_settings))

@@ -56,7 +56,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
     val messenger = LocalMessenger.current
     val activeColor = rememberActiveColor(shizukuReady)
     val iconsState = rememberIconsTabState(activeColor.state)
-    val honor = rememberHonorColorsAction(onOpenIcons = { tab = ThemeTab.ICONS })
+    val honor = rememberHonorColorsAction()
 
     val colorState = rememberColorTabState(activeColor, honor, shizukuReady)
     val savedState = rememberSavedThemesState(nav)
@@ -119,8 +119,8 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                 state = colorState,
                 shizukuReady = shizukuReady,
                 iconStyle = iconsState.style,
+                iconPreview = iconsState.preview,
                 onEditMainColor = { tab = ThemeTab.SYSTEM },
-                onOpenIcons = { tab = ThemeTab.ICONS },
             )
             ThemeTab.ICONS -> iconsTabContent(
                 state = iconsState,
