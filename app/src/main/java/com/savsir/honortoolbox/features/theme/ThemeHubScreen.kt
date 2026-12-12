@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.icons.IconsTabDialogs
-import com.savsir.honortoolbox.features.icons.iconsTabContent
 import com.savsir.honortoolbox.features.icons.rememberIconsTabState
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
@@ -34,19 +33,19 @@ import com.savsir.honortoolbox.ui.components.ToolScaffold
 
 /** The tabs behind "Tema ve renkler", in tab order; [id] is the route argument. */
 enum class ThemeTab(val id: String, @StringRes val label: Int, @StringRes val subtitle: Int) {
-    SYSTEM("renk", R.string.theme_tab_system, R.string.theme_hub_sub_system),
+    MONET("renk", R.string.theme_tab_monet, R.string.theme_hub_sub_monet),
     HONOR("honor", R.string.theme_tab_honor, R.string.theme_hub_sub_honor),
-    ICONS("ikon", R.string.theme_tab_icons, R.string.theme_hub_sub_icons),
     SAVED("temalar", R.string.theme_tab_saved, R.string.theme_hub_sub_saved);
 
     companion object {
-        fun of(id: String?) = entries.firstOrNull { it.id == id } ?: SYSTEM
+        /** "ikon" was the Icons tab, now a part of the Honor tab. */
+        fun of(id: String?) = if (id == "ikon") HONOR else entries.firstOrNull { it.id == id } ?: MONET
     }
 }
 
 /**
- * "Tema ve renkler", split by where a change lands: the system palette, the Honor Theme Manager
- * colour theme, the icon theme and saved themes. Each tab's main action is its floating button.
+ * "Tema ve renkler", split by where a change lands: the Material You (Monet) palette, the Honor
+ * Theme Manager colour and icon themes, and saved themes. Each tab's main action is its floating button.
  */
 @Composable
 fun ThemeHubScreen(nav: Navigator, initial: String?) {
@@ -77,7 +76,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
         onBack = nav::back,
         actions = {
             when (tab) {
-                ThemeTab.SYSTEM -> IconButton(onClick = { colorState.techOpen = true }, shapes = IconButtonDefaults.shapes()) {
+                ThemeTab.MONET -> IconButton(onClick = { colorState.techOpen = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.common_tech_details))
                 }
                 ThemeTab.SAVED -> IconButton(
@@ -91,7 +90,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
         },
         floatingActionButton = {
             when (tab) {
-                ThemeTab.SYSTEM -> ExtendedFloatingActionButton(
+                ThemeTab.MONET -> ExtendedFloatingActionButton(
                     onClick = { colorState.applySystem(shizukuReady, messenger) },
                     icon = { Icon(Icons.Rounded.PhoneAndroid, null) },
                     text = { Text(stringResource(R.string.theme_apply_phone)) },
@@ -106,25 +105,17 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                     icon = { Icon(Icons.Rounded.Add, null) },
                     text = { Text(stringResource(R.string.theme_new)) },
                 )
-                ThemeTab.ICONS -> Unit
             }
         },
     ) {
         when (tab) {
-            ThemeTab.SYSTEM -> systemTabContent(
+            ThemeTab.MONET -> monetTabContent(
                 state = colorState,
                 shizukuReady = shizukuReady,
             )
             ThemeTab.HONOR -> honorTabContent(
                 state = colorState,
-                shizukuReady = shizukuReady,
-                iconStyle = iconsState.style,
-                iconPreview = iconsState.preview,
-                onEditMainColor = { tab = ThemeTab.SYSTEM },
-            )
-            ThemeTab.ICONS -> iconsTabContent(
-                state = iconsState,
-                sharedColor = activeColor.state,
+                icons = iconsState,
                 shizukuReady = shizukuReady,
             )
             ThemeTab.SAVED -> savedThemesContent(

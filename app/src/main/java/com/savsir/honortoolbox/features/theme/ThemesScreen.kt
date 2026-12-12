@@ -7,18 +7,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -36,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -45,6 +47,8 @@ import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.icons.IconStyle
+import com.savsir.honortoolbox.features.icons.IconsTabState
+import com.savsir.honortoolbox.features.icons.iconsTabContent
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
@@ -170,10 +174,10 @@ fun rememberColorTabState(
 private fun exactColors(shizukuReady: Boolean) = shizukuReady && MonetTheme.overlaysPossible
 
 /**
- * System tab: the main colour and where it comes from, applied system-wide with the floating
- * button. Per-area colours live in the Honor tab, so the preview here shows the main colour alone.
+ * Monet tab: what Material You is, the colour its palette is made from and the palette style,
+ * applied system-wide with the floating button.
  */
-fun LazyListScope.systemTabContent(
+fun LazyListScope.monetTabContent(
     state: ColorTabState,
     shizukuReady: Boolean,
 ) {
@@ -181,60 +185,74 @@ fun LazyListScope.systemTabContent(
     val c = state.activeColor.state
 
     if (!OverlayApplier.isSupported) {
-        item(key = "system-compat") {
+        item(key = "monet-compat") {
             InfoText(stringResource(R.string.theme_needs_android12))
         }
     }
 
-    item(key = "system-status") {
+    item(key = "monet-status") {
         StatusCard(state, shizukuReady)
     }
 
-    item(key = "system-preview-header") { SectionHeader(stringResource(R.string.theme_preview)) }
-    item(key = "system-preview") {
-        CompactThemePreview(c.toThemeSpec().copy(regions = emptyMap()))
-    }
-
-    item(key = "system-color-header") { SectionHeader(stringResource(R.string.theme_main_color)) }
-    item(key = "system-color") {
-        var source by rememberSaveable { mutableStateOf(ColorSource.WALLPAPER) }
-        SegmentCard(shape = segmentShape(0, if (exact) 1 else 2)) {
-            ConnectedChoiceRow(ColorSource.entries, source, { source = it }) { stringResource(it.label) }
-            if (exact) {
-                ConnectedChoiceRow(listOf(false, true), state.editingDark, { state.editingDark = it }) {
-                    stringResource(if (it) R.string.theme_dark else R.string.theme_light)
+    item(key = "monet-info") {
+        SegmentCard(modifier = Modifier.padding(top = 8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.monet_info_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.monet_info_body) + "\n" +
+                            stringResource(if (exact) R.string.theme_system_exact else R.string.theme_system_monet),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-            val argb = if (exact && state.editingDark) c.dark else c.light
-            val pick: (Long) -> Unit = { state.activeColor.pickColor(it, state.editingDark, exact) }
-            when (source) {
-                ColorSource.WALLPAPER -> WallpaperColorChooser(
-                    onPick = { seed -> state.activeColor.pickWallpaperSeed(seed) },
-                    selectedSeed = c.seed,
-                    style = c.style,
-                )
-                ColorSource.PRESET -> SwatchesRow(argb = argb, onSelect = pick)
-                ColorSource.CUSTOM -> ColorPicker(argb = argb, onChange = pick, showAlpha = false, showSwatches = false)
-            }
-            if (source != ColorSource.CUSTOM) CurrentColorLine(argb)
-            Text(
-                stringResource(if (exact) R.string.theme_system_exact else R.string.theme_system_monet),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+    }
+
+    item(key = "monet-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
+    item(key = "monet-color") { ColorChoiceCard(state, exact) }
+
+    item(key = "monet-style-header") { SectionHeader(stringResource(R.string.theme_styles)) }
+    item(key = "monet-style") {
+        SegmentCard {
+            MonetStyleChooser(
+                seed = c.effectiveSeed(),
+                selected = c.style,
+                onSelect = { state.activeColor.setStyle(it, exact) },
             )
         }
     }
-    if (!exact) {
-        item(key = "system-style") {
-            SegmentCard(shape = segmentShape(1, 2)) {
-                Text(stringResource(R.string.theme_palette_style), style = MaterialTheme.typography.titleSmall)
-                ConnectedChoiceRow(
-                    MonetTheme.Style.entries,
-                    c.style,
-                    { state.activeColor.setStyle(it, exact = false) },
-                ) { it.label }
+}
+
+/**
+ * The shared colour, picked from the wallpaper, a ready-made swatch or a custom picker; with
+ * exact overlays (root) light and dark are picked separately.
+ */
+@Composable
+private fun ColorChoiceCard(state: ColorTabState, exact: Boolean) {
+    val c = state.activeColor.state
+    var source by rememberSaveable { mutableStateOf(ColorSource.WALLPAPER) }
+    SegmentCard {
+        ConnectedChoiceRow(ColorSource.entries, source, { source = it }) { stringResource(it.label) }
+        if (exact) {
+            ConnectedChoiceRow(listOf(false, true), state.editingDark, { state.editingDark = it }) {
+                stringResource(if (it) R.string.theme_dark else R.string.theme_light)
             }
         }
+        val argb = if (exact && state.editingDark) c.dark else c.light
+        val pick: (Long) -> Unit = { state.activeColor.pickColor(it, state.editingDark, exact) }
+        when (source) {
+            ColorSource.WALLPAPER -> WallpaperColorChooser(
+                onPick = { seed -> state.activeColor.pickWallpaperSeed(seed) },
+                selectedSeed = c.seed,
+                style = c.style,
+            )
+            ColorSource.PRESET -> SwatchesRow(argb = argb, onSelect = pick)
+            ColorSource.CUSTOM -> ColorPicker(argb = argb, onChange = pick, showAlpha = false, showSwatches = false)
+        }
+        if (source != ColorSource.CUSTOM) CurrentColorLine(argb)
     }
 }
 
@@ -268,20 +286,20 @@ private fun CurrentColorLine(argb: Long) {
 }
 
 /**
- * Honor tab: everything that goes into the Theme Manager colour theme — the colour of each area,
- * which areas it covers, the icons and the wallpaper. It is built with the floating button.
+ * Honor tab: everything that goes into the Theme Manager colour theme — the colour (shared with
+ * the Monet tab), how it is spread over the areas, each area's own colour, the icons and the
+ * wallpaper. It is built with the floating button.
  */
 fun LazyListScope.honorTabContent(
     state: ColorTabState,
+    icons: IconsTabState,
     shizukuReady: Boolean,
-    iconStyle: IconStyle,
-    iconPreview: List<ImageBitmap>,
-    onEditMainColor: () -> Unit,
 ) {
     val honor = state.honor
     val controller = state.activeColor
     val c = controller.state
     val colorTheme = c.toThemeSpec()
+    val exact = exactColors(shizukuReady)
 
     if (!honor.available) {
         item(key = "honor-missing") {
@@ -290,33 +308,13 @@ fun LazyListScope.honorTabContent(
     }
     item(key = "honor-info") { InfoText(stringResource(R.string.theme_honor_body)) }
 
-    item(key = "honor-preview") {
-        CompactThemePreview(colorTheme)
-    }
+    item(key = "honor-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
+    item(key = "honor-color") { ColorChoiceCard(state, exact) }
 
-    item(key = "honor-main") {
+    item(key = "honor-style-header") { SectionHeader(stringResource(R.string.theme_styles)) }
+    item(key = "honor-style") {
         SegmentCard {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                    listOf(c.light, c.dark).forEach { argb ->
-                        Box(
-                            Modifier
-                                .size(28.dp)
-                                .background(Color(argb.toInt()), CircleShape)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                        )
-                    }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.theme_main_color), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.theme_main_color_from_system),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = onEditMainColor) { Text(stringResource(R.string.common_change)) }
-            }
+            HarmonyChooser(c, c.harmony, controller::setHarmony)
         }
     }
 
@@ -325,8 +323,7 @@ fun LazyListScope.honorTabContent(
         SegmentCard {
             RegionColorsContent(
                 theme = colorTheme,
-                harmony = c.harmony,
-                onHarmony = controller::setHarmony,
+                canReset = c.regions.isNotEmpty() || c.harmony != null,
                 onSetColor = { region, argb, dark -> controller.setRegionColor(region, argb, dark, exact = dark) },
                 onClear = controller::clearRegion,
                 onClearAll = controller::clearRegions,
@@ -336,10 +333,17 @@ fun LazyListScope.honorTabContent(
         }
     }
 
+    item(key = "honor-icons-header") { SectionHeader(stringResource(R.string.theme_tab_icons)) }
+    iconsTabContent(
+        state = icons,
+        sharedColor = c,
+        shizukuReady = shizukuReady,
+    )
+
     item(key = "honor-pack-header") { SectionHeader(stringResource(R.string.hnt_contents)) }
-    item(key = "honor-icons") {
+    item(key = "honor-include-icons") {
         SegmentCard(shape = segmentShape(0, 2)) {
-            HonorIconsOption(honor.options, iconStyle, preview = iconPreview)
+            HonorIconsOption(honor.options, icons.style)
         }
     }
     item(key = "honor-wallpaper") {

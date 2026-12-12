@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,7 +21,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -48,21 +45,20 @@ import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 
 /**
- * Theme Park-style colours per part of the Honor UI: a harmony that spreads suggested colours
- * over the [ThemeRegion]s, and the regions under collapsible category headings, each opening a
- * picker for a colour of its own. Used inside a card; the caller keeps the state.
+ * Theme Park-style colours per part of the Honor UI: the [ThemeRegion]s under collapsible
+ * category headings, each opening a picker for a colour of its own (the harmony that suggests
+ * colours is chosen beside it with [HarmonyChooser]). Used inside a card; the caller keeps the state.
  *
  * [onSetColor] gets the edited variant: a light pick derives the dark tone, a dark pick changes
  * only the dark colour. [onClear] hands a region back to the suggestion or the main colour.
  * With [included], each region also gets a switch that puts it in the Honor theme or leaves it
  * on the phone's own colour.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.RegionColorsContent(
     theme: ThemeSpec,
-    harmony: RegionHarmony?,
-    onHarmony: (RegionHarmony?) -> Unit,
+    /** Something differs from the main colour (own colours or a suggestion), so it can be reset. */
+    canReset: Boolean,
     onSetColor: (region: ThemeRegion, argb: Long, editingDark: Boolean) -> Unit,
     onClear: (ThemeRegion) -> Unit,
     onClearAll: () -> Unit,
@@ -72,16 +68,6 @@ fun ColumnScope.RegionColorsContent(
     var editing by rememberSaveable { mutableStateOf<ThemeRegion?>(null) }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
-    Text(stringResource(R.string.region_harmony), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (listOf<RegionHarmony?>(null) + RegionHarmony.entries).forEach { h ->
-            FilterChip(
-                selected = h == harmony,
-                onClick = { onHarmony(h) },
-                label = { Text(h?.label ?: stringResource(R.string.region_harmony_none)) },
-            )
-        }
-    }
     Text(
         stringResource(R.string.regions_info),
         style = MaterialTheme.typography.bodySmall,
@@ -112,7 +98,7 @@ fun ColumnScope.RegionColorsContent(
         }
     }
 
-    if (theme.regions.isNotEmpty() || harmony != null) {
+    if (canReset) {
         TextButton(onClick = onClearAll, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.regions_reset_all))
         }

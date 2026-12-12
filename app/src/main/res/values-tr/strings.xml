@@ -358,22 +358,23 @@
     <string name="region_text_desc">Bağlantılar, imleç, seçili metin ve etkin araç çubuğu yazısı</string>
     <string name="region_other">Diğer vurgular</string>
     <string name="region_other_desc">Uygulamaların sistem vurgusundan aldığı kalan mavi ayrıntılar</string>
-    <string name="regions_header">Bölgelere göre renkler</string>
+    <string name="regions_header">Önizleme ve özelleştirme</string>
     <string name="regions_info">Değiştirmediğiniz bölgeler ana rengi ya da öneriyi izler; bir uygulama iki bölgeyi aynı renkle çizebilir.</string>
-    <string name="theme_tab_system">Sistem</string>
+    <string name="theme_tab_monet">Monet</string>
     <string name="theme_tab_honor">Honor</string>
-    <string name="theme_hub_sub_system">Telefon geneli vurgu rengi</string>
+    <string name="theme_hub_sub_monet">Material You renk paleti</string>
+    <string name="theme_color_choice">Renk seçimi</string>
+    <string name="theme_styles">Stiller</string>
+    <string name="monet_info_title">Material You (Monet)</string>
+    <string name="monet_info_body">Android, burada seçtiğiniz renkten bütün bir palet üretir. Google ve Material You uygulamaları bunu hemen kullanır; Honor\'un kendi uygulamaları kullanmaz, onları Honor sekmesinden renklendirin.</string>
     <string name="theme_hub_sub_honor">Honor uygulamaları için renk teması</string>
     <string name="color_source_wallpaper">Duvar kağıdı</string>
     <string name="color_source_preset">Hazır</string>
     <string name="color_source_custom">Özel</string>
-    <string name="theme_main_color">Ana renk</string>
-    <string name="theme_main_color_from_system">Sistem sekmesinden seçilir; değiştirmediğiniz bölgeler bunu izler</string>
     <string name="theme_reset_short">Sıfırla</string>
     <string name="theme_needs_shizuku">Rengi uygulamak için Shizuku çalışıyor olmalı.</string>
     <string name="theme_save_current">Şu anki renkleri tema olarak kaydet</string>
     <string name="theme_save_current_body">Ana renk ve bölge renkleri, düzenleyicide ince ayar için</string>
-    <string name="common_change">Değiştir</string>
     <string name="hnt_contents">Temada</string>
     <string name="hnt_needs_shizuku">Honor temasını oluşturmak için Shizuku çalışıyor olmalı.</string>
     <string name="hnt_no_groups">En az bir bölgeyi açın</string>
@@ -391,7 +392,6 @@
         <item quantity="one">%1$d kapalı</item>
         <item quantity="other">%1$d kapalı</item>
     </plurals>
-    <string name="region_harmony">Öneri</string>
     <string name="region_harmony_none">Tek renk</string>
     <string name="region_harmony_tonal">Tonal</string>
     <string name="region_harmony_analog">Analog</string>
@@ -425,7 +425,7 @@
     <string name="icons_shape_label">İkon şekli: %1$s</string>
     <string name="icons_style">İkon stili</string>
     <string name="icons_vivid">Canlı renkler</string>
-    <string name="hnt_icons_set_in_tab">Şekil ve renkler İkonlar sekmesinden ayarlanır.</string>
+    <string name="hnt_icons_set_in_tab">Şekil ve renkler yukarıdaki İkonlar bölümünden ayarlanır.</string>
     <string name="hnt_all_icon_settings">İkon ayarlarını aç</string>
     <string name="common_wallpaper">Duvar kağıdı</string>
     <string name="hnt_pick_gallery">Galeriden seç</string>
@@ -457,7 +457,6 @@
     <string name="icons_palette_vivid">%1$s · Canlı</string>
     <string name="file_copy_failed">Dosya kopyalanamadı</string>
     <string name="icons_no_theme_manager">Tema yöneticisi bulunamadı</string>
-    <string name="icons_no_theme_manager_body">Bu özellik Honor\'un tema uygulamasını gerektirir.</string>
     <string name="icons_info">Uygulama ikonlarını seçtiğiniz şekil ve renkte yeniden çizer; yalnızca ikonları değiştiren bir tema ekler.</string>
     <string name="icons_see_all">Tümünü gör (%1$d) ›</string>
     <string name="icons_shape">Şekil: %1$s</string>

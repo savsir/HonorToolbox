@@ -359,22 +359,23 @@
     <string name="region_text_desc">Links, the text cursor, selected text and active toolbar text</string>
     <string name="region_other">Other accents</string>
     <string name="region_other_desc">The remaining blue details apps take from the system accent</string>
-    <string name="regions_header">Colours by area</string>
+    <string name="regions_header">Preview and customise</string>
     <string name="regions_info">Areas you don\'t change follow the main colour or the suggestion; one app may draw two areas with the same colour.</string>
-    <string name="theme_tab_system">System</string>
+    <string name="theme_tab_monet">Monet</string>
     <string name="theme_tab_honor">Honor</string>
-    <string name="theme_hub_sub_system">The phone-wide accent colour</string>
+    <string name="theme_hub_sub_monet">The Material You colour palette</string>
+    <string name="theme_color_choice">Colour choice</string>
+    <string name="theme_styles">Styles</string>
+    <string name="monet_info_title">Material You (Monet)</string>
+    <string name="monet_info_body">Android builds a whole palette from the colour you pick here. Google and Material You apps use it straight away; Honor\'s own apps don\'t, so colour them in the Honor tab.</string>
     <string name="theme_hub_sub_honor">A colour theme for Honor\'s own apps</string>
     <string name="color_source_wallpaper">Wallpaper</string>
     <string name="color_source_preset">Ready-made</string>
     <string name="color_source_custom">Custom</string>
-    <string name="theme_main_color">Main colour</string>
-    <string name="theme_main_color_from_system">Set in the System tab; areas you don\'t change follow it</string>
     <string name="theme_reset_short">Reset</string>
     <string name="theme_needs_shizuku">Applying the colour needs Shizuku running.</string>
     <string name="theme_save_current">Save the current colours as a theme</string>
     <string name="theme_save_current_body">Main colour and area colours, to fine-tune in the editor</string>
-    <string name="common_change">Change</string>
     <string name="hnt_contents">In the theme</string>
     <string name="hnt_needs_shizuku">Building the Honor theme needs Shizuku running.</string>
     <string name="hnt_no_groups">Switch on at least one area</string>
@@ -392,7 +393,6 @@
         <item quantity="one">%1$d off</item>
         <item quantity="other">%1$d off</item>
     </plurals>
-    <string name="region_harmony">Suggestion</string>
     <string name="region_harmony_none">One colour</string>
     <string name="region_harmony_tonal">Tonal</string>
     <string name="region_harmony_analog">Analogous</string>
@@ -426,7 +426,7 @@
     <string name="icons_shape_label">Icon shape: %1$s</string>
     <string name="icons_style">Icon style</string>
     <string name="icons_vivid">Vivid colours</string>
-    <string name="hnt_icons_set_in_tab">Shape and colours come from the Icons tab.</string>
+    <string name="hnt_icons_set_in_tab">Shape and colours are set in the Icons section above.</string>
     <string name="hnt_all_icon_settings">Open icon settings</string>
     <string name="common_wallpaper">Wallpaper</string>
     <string name="hnt_pick_gallery">From gallery</string>
@@ -458,7 +458,6 @@
     <string name="icons_palette_vivid">%1$s · Vivid</string>
     <string name="file_copy_failed">Could not copy the file</string>
     <string name="icons_no_theme_manager">Theme Manager not found</string>
-    <string name="icons_no_theme_manager_body">This feature needs Honor\'s theme app.</string>
     <string name="icons_info">Redraws app icons in the shape and colour you pick; adds a theme that changes only the icons.</string>
     <string name="icons_see_all">See all (%1$d) ›</string>
     <string name="icons_shape">Shape: %1$s</string>

@@ -304,8 +304,8 @@ fun rememberHonorColorsAction(onOpenIcons: (() -> Unit)? = null): HonorColorsAct
 
 /**
  * The "add my icons" switch with a summary of the icon style and, when on, a few of the icons
- * that will be bundled ([preview]). The style itself is set in the Icons tab; [onOpenIcons]
- * adds a button that goes there, for screens outside the tabs.
+ * that will be bundled ([preview]). The style itself is set in the Icons section of the Honor
+ * tab; [onOpenIcons] adds a button that goes there, for screens outside it.
  */
 @Composable
 fun HonorIconsOption(
@@ -338,15 +338,16 @@ fun HonorIconsOption(
                 preview.take(6).forEach { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
             }
         }
-        Text(
-            stringResource(R.string.hnt_icons_set_in_tab),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         if (onOpenIcons != null) {
             TextButton(onClick = onOpenIcons) {
                 Text(stringResource(R.string.hnt_all_icon_settings))
             }
+        } else {
+            Text(
+                stringResource(R.string.hnt_icons_set_in_tab),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

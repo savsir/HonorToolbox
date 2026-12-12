@@ -85,7 +85,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
     ShowMessages(vm.messages)
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     val honor = rememberHonorColorsAction(
-        onOpenIcons = { nav.go(Screen.THEMES, ThemeTab.ICONS.id) },
+        onOpenIcons = { nav.go(Screen.THEMES, ThemeTab.HONOR.id) },
     )
 
     var theme by vm::theme
@@ -227,13 +227,22 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
         item { SectionHeader(stringResource(R.string.regions_header)) }
         item {
             SegmentCard {
-                RegionColorsContent(
-                    theme = t,
-                    harmony = regionHarmony,
-                    onHarmony = {
+                Text(stringResource(R.string.theme_styles), style = MaterialTheme.typography.titleSmall)
+                val accentLight = t.color(ThemeRole.ACCENT, Variant.LIGHT)
+                HarmonyChooser(
+                    light = accentLight,
+                    dark = t.color(ThemeRole.ACCENT, Variant.DARK),
+                    seed = accentLight.toInt(),
+                    style = t.style,
+                    selected = regionHarmony,
+                    onSelect = {
                         regionHarmony = it
                         theme = t.withHarmony(it)
                     },
+                )
+                RegionColorsContent(
+                    theme = t,
+                    canReset = t.regions.isNotEmpty() || regionHarmony != null,
                     onSetColor = { region, argb, dark -> theme = t.withRegionColor(region, argb, dark, exact = dark) },
                     onClear = { region -> theme = t.copy(regions = t.regions - region).withHarmony(regionHarmony) },
                     onClearAll = {

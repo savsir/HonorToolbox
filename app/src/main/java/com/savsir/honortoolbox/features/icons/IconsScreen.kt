@@ -69,7 +69,6 @@ import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolSwitch
-import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -152,7 +151,8 @@ fun rememberIconsTabState(activeColor: ActiveColor): IconsTabState {
 }
 
 /**
- * Pixel-style themed icons tab for MagicOS: every app's icon redrawn as one glyph on a chosen
+ * Pixel-style themed icons for MagicOS, shown in the Honor tab (which warns when Theme Manager
+ * is missing): every app's icon redrawn as one glyph on a chosen
  * shape and colours, packed as an icon theme for Honor's Theme Manager.
  */
 fun LazyListScope.iconsTabContent(
@@ -161,11 +161,6 @@ fun LazyListScope.iconsTabContent(
     shizukuReady: Boolean,
 ) {
     val style = state.style
-    if (!state.hasThemeManager) {
-        item(key = "icons-no-tm") {
-            WarningCard(stringResource(R.string.icons_no_theme_manager), stringResource(R.string.icons_no_theme_manager_body))
-        }
-    }
     item(key = "icons-info") {
         InfoText(stringResource(R.string.icons_info))
     }
