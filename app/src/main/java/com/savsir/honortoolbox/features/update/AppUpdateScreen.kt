@@ -30,7 +30,7 @@ import com.savsir.honortoolbox.ui.components.urlIntent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Checks GitHub for a newer release and installs it after the SHA-256 check. */
+/** Checks GitHub for a newer release and installs it after the SHA-256 and signer checks. */
 @Composable
 fun AppUpdateScreen(nav: Navigator) {
     val context = LocalContext.current
@@ -58,7 +58,7 @@ fun AppUpdateScreen(nav: Navigator) {
         item {
             InfoText(
                 "Yeni sürümler uygulamanın resmi GitHub sayfasından indirilir. Güvenliğiniz için dosya kurulmadan önce " +
-                    "bozulmamış ve değiştirilmemiş olduğu denetlenir."
+                    "bozulmamış olduğu ve kurulu uygulamayla aynı anahtarla imzalandığı denetlenir."
             )
         }
         if (checking) item { LoadingBlock() }

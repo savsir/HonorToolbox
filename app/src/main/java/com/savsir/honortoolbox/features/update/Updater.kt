@@ -2,6 +2,9 @@ package com.savsir.honortoolbox.features.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -34,9 +37,12 @@ data class Release(
 }
 
 /**
- * Checks GitHub releases and installs a newer APK, but only after its SHA-256 matches the one the
- * release publishes. The expected hash is taken, in order, from the asset digest GitHub computes on
- * upload, from a `<apk>.sha256` asset, or from a "SHA-256: <hex>" line in the release notes.
+ * Checks GitHub releases and installs a newer APK, but only after two checks:
+ * - its SHA-256 matches the one the release publishes, taken in order from the asset digest GitHub
+ *   computes on upload, from a `<apk>.sha256` asset, or from a "SHA-256: <hex>" line in the notes.
+ *   This proves the download is the file the release lists, not that the release is genuine.
+ * - it is this app, signed with the key of the installed app (or a key it rotated to). A release
+ *   someone else uploaded cannot pass this without the signing key.
  */
 object Updater {
 
@@ -133,8 +139,72 @@ object Updater {
                 file.delete()
                 error("SHA-256 uyuşmuyor\nbeklenen: $expected\nindirilen: $actual")
             }
+            runCatching { verifySigner(context, file) }.onFailure { file.delete(); throw it }
             file
         }
+
+    /**
+     * Refuses [apk] unless it is this package and every certificate the installed app is signed
+     * with appears in the APK's signing lineage, the same rule the system installer applies.
+     */
+    private fun verifySigner(context: Context, apk: File) {
+        val pm = context.packageManager
+        val archive = archiveInfo(pm, apk) ?: error("İndirilen APK okunamadı")
+        if (archive.packageName != context.packageName) {
+            error("İndirilen APK başka bir uygulamaya ait: ${archive.packageName}")
+        }
+        val installed = installedInfo(pm, context.packageName)
+        val current = currentSigners(installed)
+        val lineage = signerLineage(archive)
+        if (current.isEmpty() || lineage.isEmpty()) error("İmza bilgisi okunamadı")
+        if (!lineage.containsAll(current)) {
+            error(
+                "İndirilen APK, kurulu uygulamayla aynı anahtarla imzalanmamış; kurulmadı.\n" +
+                    "kurulu: ${current.joinToString()}\nindirilen: ${lineage.joinToString()}"
+            )
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private val signingFlags =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES
+        else PackageManager.GET_SIGNATURES
+
+    @Suppress("DEPRECATION")
+    private fun archiveInfo(pm: PackageManager, apk: File): PackageInfo? =
+        pm.getPackageArchiveInfo(apk.path, signingFlags)
+
+    @Suppress("DEPRECATION")
+    private fun installedInfo(pm: PackageManager, pkg: String): PackageInfo =
+        pm.getPackageInfo(pkg, signingFlags)
+
+    /** SHA-256 of each certificate the package is signed with now. */
+    @Suppress("DEPRECATION")
+    private fun currentSigners(info: PackageInfo): Set<String> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners.digests()
+        } else {
+            info.signatures.digests()
+        }
+
+    /** [currentSigners] plus the certificates the package proves it rotated from. */
+    @Suppress("DEPRECATION")
+    private fun signerLineage(info: PackageInfo): Set<String> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signing = info.signingInfo
+            when {
+                signing == null -> emptySet()
+                signing.hasMultipleSigners() -> signing.apkContentsSigners.digests()
+                else -> signing.signingCertificateHistory.digests()
+            }
+        } else {
+            info.signatures.digests()
+        }
+
+    private fun Array<Signature>?.digests(): Set<String> =
+        orEmpty().map { sig ->
+            MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
 
     fun canInstall(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
