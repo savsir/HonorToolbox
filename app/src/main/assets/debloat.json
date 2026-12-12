@@ -1,287 +1,1071 @@
 {
   "version": 1,
-  "_comment": "Packages are disabled per user (pm disable-user --user 0) or removed for user 0 (pm uninstall -k --user 0); both are reversible. Only packages present on the phone are shown. Optional breaks: what stops working when the package is disabled; the app asks before disabling such a package and leaves it out of batch actions.",
+  "_comment": "Packages are disabled per user (pm disable-user --user 0) or removed for user 0 (pm uninstall -k --user 0); both are reversible. Only packages present on the phone are shown. Turkish text in name/description/breaks, English in the *_en twins. Optional breaks: what stops working when the package is disabled; the app asks before disabling such a package and leaves it out of batch actions.",
   "packages": [
     {
       "package": "com.hihonor.tips",
       "name": "İpuçları",
+      "name_en": "Tips",
       "risk": "safe",
       "china": false,
-      "description": "Özellik tanıtımları ve ipucu bildirimleri."
+      "description": "Özellik tanıtımları ve ipucu bildirimleri.",
+      "description_en": "Feature tours and tip notifications."
     },
     {
       "package": "com.hihonor.hnstartupguide",
       "name": "Kurulum sihirbazı eklentisi",
+      "name_en": "Setup wizard add-on",
       "risk": "safe",
       "china": false,
-      "description": "İlk kurulumdaki tanıtım ekranları."
+      "description": "İlk kurulumdaki tanıtım ekranları.",
+      "description_en": "Intro screens shown during first setup."
+    },
+    {
+      "package": "com.hihonor.android.upgradeguide",
+      "name": "Güncelleme rehberi",
+      "name_en": "Upgrade guide",
+      "risk": "safe",
+      "china": false,
+      "description": "Sistem güncellemesinden sonra açılan tanıtım ekranları.",
+      "description_en": "Intro screens shown after a system update."
     },
     {
       "package": "com.hihonor.gamecenter",
       "name": "Oyun Merkezi",
+      "name_en": "Game Center",
       "risk": "safe",
       "china": false,
-      "description": "Oyun mağazası ve öneriler."
+      "description": "Oyun mağazası ve öneriler.",
+      "description_en": "Game store and recommendations."
+    },
+    {
+      "package": "com.hihonor.gameassistant",
+      "name": "Oyun asistanı",
+      "name_en": "Game assistant",
+      "risk": "safe",
+      "china": false,
+      "description": "Oyun içi kayan panel (bildirim engelleme, ekran kaydı kısayolları).",
+      "description_en": "In-game floating panel (notification blocking, recording shortcuts)."
+    },
+    {
+      "package": "com.hihonor.game.kitserver",
+      "name": "Oyun performans servisi",
+      "name_en": "Game performance service",
+      "risk": "medium",
+      "china": false,
+      "description": "Oyunlar için performans ve ağ hızlandırma servisi.",
+      "description_en": "Performance and network boost service for games.",
+      "breaks": [
+        "Oyunlarda Honor performans modu ve hızlandırma"
+      ],
+      "breaks_en": [
+        "Honor's performance mode and boost in games"
+      ]
     },
     {
       "package": "com.hihonor.magichome",
       "name": "Akıllı Ev (Honor Home)",
+      "name_en": "Smart Home (Honor Home)",
       "risk": "safe",
       "china": false,
-      "description": "Honor akıllı ev cihazları uygulaması."
+      "description": "Honor akıllı ev cihazları uygulaması.",
+      "description_en": "App for Honor smart home devices."
     },
     {
       "package": "com.hihonor.health",
       "name": "Sağlık",
+      "name_en": "Health",
       "risk": "safe",
       "china": false,
-      "description": "Honor Sağlık. Saat/bileklik kullanıyorsanız kaldırmayın."
+      "description": "Honor Sağlık. Saat/bileklik kullanıyorsanız kaldırmayın.",
+      "description_en": "Honor Health. Keep it if you use an Honor watch or band."
     },
     {
       "package": "com.hihonor.browser",
       "name": "Tarayıcı",
+      "name_en": "Browser",
       "risk": "safe",
       "china": true,
-      "description": "Honor tarayıcısı."
+      "description": "Honor tarayıcısı.",
+      "description_en": "Honor's browser."
+    },
+    {
+      "package": "com.honor.browser",
+      "name": "Tarayıcı",
+      "name_en": "Browser",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor tarayıcısı (yeni sürümlerdeki paket adı). Varsayılan tarayıcınızsa önce başka birini seçin.",
+      "description_en": "Honor's browser (package name on newer versions). Pick another default browser first if it is yours."
+    },
+    {
+      "package": "com.hihonor.browserhomepage",
+      "name": "Tarayıcı ana sayfası",
+      "name_en": "Browser home page",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor tarayıcısının haber/öneri ana sayfası.",
+      "description_en": "News and suggestions home page of Honor's browser."
     },
     {
       "package": "com.hihonor.email",
       "name": "E-posta",
+      "name_en": "Email",
       "risk": "safe",
       "china": false,
-      "description": "Honor e-posta istemcisi."
+      "description": "Honor e-posta istemcisi.",
+      "description_en": "Honor's email client."
     },
     {
       "package": "com.hihonor.compass",
       "name": "Pusula",
+      "name_en": "Compass",
       "risk": "safe",
       "china": false,
-      "description": "Pusula uygulaması."
+      "description": "Pusula uygulaması.",
+      "description_en": "Compass app."
     },
     {
       "package": "com.hihonor.hnoffice",
       "name": "Honor Office / ekran yansıtma",
+      "name_en": "Honor Office / screen casting",
       "risk": "safe",
       "china": false,
-      "description": "PC ile işbirliği ve ofis yansıtma."
+      "description": "PC ile işbirliği ve ofis yansıtma.",
+      "description_en": "PC collaboration and office casting."
+    },
+    {
+      "package": "com.hihonor.hnofficelauncher",
+      "name": "Office modu başlatıcısı",
+      "name_en": "Office mode launcher",
+      "risk": "safe",
+      "china": false,
+      "description": "Telefon bir ekrana yansıtıldığında açılan masaüstü başlatıcısı.",
+      "description_en": "Desktop launcher shown when the phone is cast to a screen."
+    },
+    {
+      "package": "com.hihonor.desktop.explorer",
+      "name": "Masaüstü modu dosya gezgini",
+      "name_en": "Desktop mode file explorer",
+      "risk": "medium",
+      "china": false,
+      "description": "PC/masaüstü modunun dosya gezgini.",
+      "description_en": "File explorer of PC/desktop mode.",
+      "breaks": [
+        "Masaüstü (PC) modu"
+      ],
+      "breaks_en": [
+        "Desktop (PC) mode"
+      ]
+    },
+    {
+      "package": "com.hihonor.desktop.systemui",
+      "name": "Masaüstü modu arayüzü",
+      "name_en": "Desktop mode UI",
+      "risk": "medium",
+      "china": false,
+      "description": "PC/masaüstü modunun görev çubuğu ve pencereleri.",
+      "description_en": "Taskbar and windows of PC/desktop mode.",
+      "breaks": [
+        "Masaüstü (PC) modu"
+      ],
+      "breaks_en": [
+        "Desktop (PC) mode"
+      ]
+    },
+    {
+      "package": "com.hihonor.pcassistant",
+      "name": "PC asistanı (HiSuite)",
+      "name_en": "PC assistant (HiSuite)",
+      "risk": "medium",
+      "china": false,
+      "description": "Bilgisayardaki Honor Suite ile bağlantı.",
+      "description_en": "Connection to Honor Suite on a computer.",
+      "breaks": [
+        "HiSuite ile yedekleme ve dosya aktarımı"
+      ],
+      "breaks_en": [
+        "Backups and file transfer with HiSuite"
+      ]
     },
     {
       "package": "com.hihonor.phoneservice",
       "name": "My Honor / Destek",
+      "name_en": "My Honor / Support",
       "risk": "safe",
       "china": false,
-      "description": "Destek, servis ve kampanya uygulaması."
+      "description": "Destek, servis ve kampanya uygulaması.",
+      "description_en": "Support, service and promotions app."
+    },
+    {
+      "package": "com.hihonor.detectrepair",
+      "name": "Akıllı tanılama",
+      "name_en": "Smart diagnosis",
+      "risk": "safe",
+      "china": false,
+      "description": "Donanım test ve arıza tanılama aracı.",
+      "description_en": "Hardware test and fault diagnosis tool."
     },
     {
       "package": "com.hihonor.hiboard",
       "name": "Akıllı ekran (sol ekran)",
+      "name_en": "Smart screen (left screen)",
       "risk": "risky",
       "china": false,
       "description": "Öneri ve haber kartları. Launcher sol ekranı bu paket üzerinden açar.",
-      "breaks": ["Sol ekrandaki Google Discover birkaç saniyede bir kendini kapatır"]
+      "description_en": "Suggestion and news cards. The launcher opens its left screen through this package.",
+      "breaks": [
+        "Sol ekrandaki Google Discover birkaç saniyede bir kendini kapatır"
+      ],
+      "breaks_en": [
+        "Google Discover on the left screen closes itself every few seconds"
+      ]
     },
     {
       "package": "com.hihonor.hifolder",
       "name": "Klasör önerileri",
+      "name_en": "Folder suggestions",
       "risk": "safe",
       "china": false,
-      "description": "Klasörlerdeki 'Önerilen uygulamalar'."
+      "description": "Klasörlerdeki 'Önerilen uygulamalar'.",
+      "description_en": "The 'Suggested apps' row in folders."
+    },
+    {
+      "package": "com.hihonor.magazine",
+      "name": "Kilit ekranı dergisi",
+      "name_en": "Lock screen magazine",
+      "risk": "safe",
+      "china": false,
+      "description": "Kilit ekranında değişen dergi duvar kağıtları ve içerikleri.",
+      "description_en": "Rotating magazine wallpapers and stories on the lock screen."
+    },
+    {
+      "package": "com.hihonor.magicavatar",
+      "name": "Sihirli avatar",
+      "name_en": "Magic avatar",
+      "risk": "safe",
+      "china": false,
+      "description": "Animasyonlu avatar ve kilit ekranı karakteri.",
+      "description_en": "Animated avatar and lock screen character."
+    },
+    {
+      "package": "com.hihonor.livewallpaper.paradise",
+      "name": "Canlı duvar kağıdı",
+      "name_en": "Live wallpaper",
+      "risk": "safe",
+      "china": false,
+      "description": "Hazır canlı duvar kağıdı. Kullanıyorsanız kapatmayın.",
+      "description_en": "Bundled live wallpaper. Keep it if you use it."
+    },
+    {
+      "package": "com.hihonor.contactscamcard",
+      "name": "Kartvizit tarayıcı",
+      "name_en": "Business card scanner",
+      "risk": "safe",
+      "china": false,
+      "description": "Kameradan kartvizit okuyup kişi ekler.",
+      "description_en": "Reads business cards with the camera and adds contacts."
+    },
+    {
+      "package": "com.hihonor.android.remotecontroller",
+      "name": "Akıllı Kumanda",
+      "name_en": "Smart Remote",
+      "risk": "safe",
+      "china": false,
+      "description": "Kızılötesi TV/klima kumandası.",
+      "description_en": "Infrared remote for TVs and air conditioners."
+    },
+    {
+      "package": "com.hihonor.lens",
+      "name": "Honor Lens",
+      "name_en": "Honor Lens",
+      "risk": "safe",
+      "china": false,
+      "description": "Kameradan nesne/metin tanıma.",
+      "description_en": "Object and text recognition from the camera."
+    },
+    {
+      "package": "com.hihonor.magictranslate",
+      "name": "Honor Çeviri",
+      "name_en": "Honor Translate",
+      "risk": "medium",
+      "china": false,
+      "description": "Ekran ve kamera çevirisi.",
+      "description_en": "Screen and camera translation.",
+      "breaks": [
+        "Honor'un ekran/kamera çevirisi"
+      ],
+      "breaks_en": [
+        "Honor's screen and camera translation"
+      ]
+    },
+    {
+      "package": "com.hihonor.android.clone",
+      "name": "Phone Clone",
+      "name_en": "Phone Clone",
+      "risk": "safe",
+      "china": false,
+      "description": "Eski telefondan veri taşıma. Taşıma bittiyse gereksiz.",
+      "description_en": "Moves data from an old phone. Not needed once done."
+    },
+    {
+      "package": "com.hihonor.koBackup",
+      "name": "Yedekleme",
+      "name_en": "Backup",
+      "risk": "medium",
+      "china": false,
+      "description": "Yerel/harici yedekleme ve geri yükleme.",
+      "description_en": "Local and external backup and restore.",
+      "breaks": [
+        "Honor yedekleme ve geri yükleme"
+      ],
+      "breaks_en": [
+        "Honor backup and restore"
+      ]
+    },
+    {
+      "package": "com.hihonor.prayerassistant",
+      "name": "Namaz asistanı",
+      "name_en": "Prayer assistant",
+      "risk": "safe",
+      "china": false,
+      "description": "Namaz vakitleri ve kıble.",
+      "description_en": "Prayer times and qibla."
     },
     {
       "package": "com.hihonor.wallet",
       "name": "Cüzdan",
+      "name_en": "Wallet",
       "risk": "safe",
       "china": true,
-      "description": "Honor Pay ve kartlar (Çin)."
+      "description": "Honor Pay ve kartlar (Çin).",
+      "description_en": "Honor Pay and cards (China)."
     },
     {
       "package": "com.hihonor.music",
       "name": "Müzik",
+      "name_en": "Music",
       "risk": "safe",
       "china": false,
-      "description": "Honor müzik çalar."
+      "description": "Honor müzik çalar.",
+      "description_en": "Honor's music player."
     },
     {
       "package": "com.hihonor.video",
       "name": "Video",
+      "name_en": "Video",
       "risk": "safe",
       "china": true,
-      "description": "Honor video uygulaması."
+      "description": "Honor video uygulaması.",
+      "description_en": "Honor's video app."
+    },
+    {
+      "package": "com.hihonor.hnvideoplayer",
+      "name": "Video oynatıcı",
+      "name_en": "Video player",
+      "risk": "medium",
+      "china": false,
+      "description": "Galeri ve dosyalardan açılan videoları oynatır.",
+      "description_en": "Plays videos opened from the gallery and files.",
+      "breaks": [
+        "Galeriden video açmak için başka bir oynatıcı gerekir"
+      ],
+      "breaks_en": [
+        "Opening videos from the gallery needs another player"
+      ]
+    },
+    {
+      "package": "com.hihonor.soundrecorder",
+      "name": "Ses kaydedici",
+      "name_en": "Sound recorder",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor ses kayıt uygulaması.",
+      "description_en": "Honor's voice recorder.",
+      "breaks": [
+        "Ses kaydedici"
+      ],
+      "breaks_en": [
+        "Voice recorder"
+      ]
+    },
+    {
+      "package": "com.hihonor.phone.recorder",
+      "name": "Arama kaydedici",
+      "name_en": "Call recorder",
+      "risk": "medium",
+      "china": false,
+      "description": "Telefon görüşmesi kaydı.",
+      "description_en": "Phone call recording.",
+      "breaks": [
+        "Arama kaydı"
+      ],
+      "breaks_en": [
+        "Call recording"
+      ]
+    },
+    {
+      "package": "com.hihonor.recordassistant",
+      "name": "Kayıt asistanı",
+      "name_en": "Recording assistant",
+      "risk": "medium",
+      "china": false,
+      "description": "Arama ve ses kaydı için yardımcı servis.",
+      "description_en": "Helper service for call and voice recording.",
+      "breaks": [
+        "Arama kaydı"
+      ],
+      "breaks_en": [
+        "Call recording"
+      ]
+    },
+    {
+      "package": "com.hihonor.android.totemweather",
+      "name": "Hava Durumu",
+      "name_en": "Weather",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor hava durumu uygulaması.",
+      "description_en": "Honor's weather app.",
+      "breaks": [
+        "Hava durumu widget'ı ve kilit ekranı/sol ekran hava bilgisi"
+      ],
+      "breaks_en": [
+        "Weather widget and weather on the lock screen and left screen"
+      ]
+    },
+    {
+      "package": "com.hihonor.parallelspace",
+      "name": "Uygulama ikizi",
+      "name_en": "App Twin",
+      "risk": "medium",
+      "china": false,
+      "description": "Bir uygulamanın ikinci kopyası.",
+      "description_en": "Second copy of an app.",
+      "breaks": [
+        "İkiz uygulamalar ve içindeki veriler erişilemez olur"
+      ],
+      "breaks_en": [
+        "Twin apps and their data become unreachable"
+      ]
+    },
+    {
+      "package": "com.hihonor.featurelayer.sharedfeature.stylus",
+      "name": "Kalem desteği",
+      "name_en": "Stylus support",
+      "risk": "medium",
+      "china": false,
+      "description": "Honor Magic-Pencil özellikleri.",
+      "description_en": "Honor Magic-Pencil features.",
+      "breaks": [
+        "Kalem kısayolları ve not alma"
+      ],
+      "breaks_en": [
+        "Stylus shortcuts and note taking"
+      ]
+    },
+    {
+      "package": "com.hihonor.realtimedevicemanager",
+      "name": "Gerçek zamanlı cihaz yöneticisi",
+      "name_en": "Real-time device manager",
+      "risk": "medium",
+      "china": false,
+      "description": "Cihazlar arası bağlantı yardımcısı; işlevi tam bilinmiyor.",
+      "description_en": "Cross-device connection helper; exact role unknown.",
+      "breaks": [
+        "Bazı cihazlar arası özellikler"
+      ],
+      "breaks_en": [
+        "Some cross-device features"
+      ]
     },
     {
       "package": "com.hihonor.calendar",
       "name": "Takvim",
+      "name_en": "Calendar",
       "risk": "medium",
       "china": false,
-      "description": "Honor takvimi. Başka takvim uygulamanız yoksa bırakın."
+      "description": "Honor takvimi. Başka takvim uygulamanız yoksa bırakın.",
+      "description_en": "Honor's calendar. Keep it if you have no other calendar app."
     },
     {
       "package": "com.hihonor.notepad",
       "name": "Not Defteri",
+      "name_en": "Notepad",
       "risk": "medium",
       "china": false,
-      "description": "Honor notlar. Notlarınızı yedeklemeden kaldırmayın."
+      "description": "Honor notlar. Notlarınızı yedeklemeden kaldırmayın.",
+      "description_en": "Honor's notes. Back up your notes before removing it."
     },
     {
       "package": "com.hihonor.search",
       "name": "Global arama",
+      "name_en": "Global search",
       "risk": "medium",
       "china": false,
-      "description": "Aşağı kaydırma araması ve öneriler."
+      "description": "Aşağı kaydırma araması ve öneriler.",
+      "description_en": "Swipe-down search and suggestions."
     },
     {
       "package": "com.hihonor.appmarket",
       "name": "App Market",
+      "name_en": "App Market",
       "risk": "medium",
       "china": false,
-      "description": "Honor uygulama mağazası. Sistem uygulaması güncellemeleri buradan gelir."
+      "description": "Honor uygulama mağazası. Sistem uygulaması güncellemeleri buradan gelir.",
+      "description_en": "Honor's app store. System app updates come through it."
     },
     {
       "package": "com.hihonor.hncloud",
       "name": "Honor Cloud",
+      "name_en": "Honor Cloud",
       "risk": "medium",
       "china": false,
-      "description": "Bulut yedekleme ve senkronizasyon."
+      "description": "Bulut yedekleme ve senkronizasyon.",
+      "description_en": "Cloud backup and sync."
     },
     {
       "package": "com.hihonor.findmydevice",
       "name": "Cihazımı Bul",
+      "name_en": "Find My Device",
       "risk": "medium",
       "china": false,
-      "description": "Kayıp cihaz bulma. Hırsızlık korumasını kaybedersiniz."
+      "description": "Kayıp cihaz bulma. Hırsızlık korumasını kaybedersiniz.",
+      "description_en": "Finds a lost phone. You lose theft protection."
     },
     {
       "package": "com.hihonor.dmsdp",
       "name": "Cihazlar arası bağlantı",
+      "name_en": "Cross-device connection",
       "risk": "medium",
       "china": false,
-      "description": "Çoklu cihaz işbirliği (DMSDP)."
+      "description": "Çoklu cihaz işbirliği (DMSDP).",
+      "description_en": "Multi-device collaboration (DMSDP)."
     },
     {
       "package": "com.hihonor.remotepassword",
       "name": "Uzaktan parola",
+      "name_en": "Remote password",
       "risk": "medium",
       "china": false,
-      "description": "Honor ID ile uzaktan şifre sıfırlama."
+      "description": "Honor ID ile uzaktan şifre sıfırlama.",
+      "description_en": "Remote password reset with Honor ID."
     },
     {
       "package": "com.hihonor.ouc",
       "name": "Sistem güncelleme",
+      "name_en": "System update",
       "risk": "medium",
       "china": false,
-      "description": "Kablosuz sistem güncellemesi. Engellerseniz güvenlik yamaları gelmez."
+      "description": "Kablosuz sistem güncellemesi. Engellerseniz güvenlik yamaları gelmez.",
+      "description_en": "Over-the-air system updates. Blocking it stops security patches."
     },
     {
       "package": "com.hihonor.pushservice",
       "name": "Push servisi",
+      "name_en": "Push service",
       "risk": "medium",
       "china": false,
-      "description": "Honor bildirim kanalı. Bazı Honor uygulamalarının bildirimleri durur."
+      "description": "Honor bildirim kanalı. Bazı Honor uygulamalarının bildirimleri durur.",
+      "description_en": "Honor's notification channel. Some Honor apps stop notifying."
     },
     {
       "package": "com.hihonor.bd",
       "name": "Büyük veri toplama",
+      "name_en": "Big data collection",
       "risk": "medium",
       "china": false,
-      "description": "Kullanım istatistiği servisi."
+      "description": "Kullanım istatistiği servisi.",
+      "description_en": "Usage statistics service."
+    },
+    {
+      "package": "com.hihonor.android.chr",
+      "name": "Bağlantı sağlık raporu",
+      "name_en": "Connectivity health report",
+      "risk": "medium",
+      "china": false,
+      "description": "Ağ bağlantısı hatalarını kaydedip Honor'a raporlar.",
+      "description_en": "Logs network connection faults and reports them to Honor.",
+      "breaks": [
+        "Ağ sorunlarının otomatik raporlanması"
+      ],
+      "breaks_en": [
+        "Automatic reporting of network problems"
+      ]
     },
     {
       "package": "com.hihonor.hiview",
       "name": "HiView log servisi",
-      "risk": "risky",
+      "name_en": "HiView log service",
+      "risk": "medium",
       "china": false,
-      "description": "Arıza analizi. Kapatmak pil/ısı yönetimini etkileyebilir."
+      "description": "Arıza analizi. Kapatınca pil/ısı istatistikleri eksik kalabilir.",
+      "description_en": "Fault analysis. Battery and heat statistics may be incomplete when off."
     },
     {
       "package": "com.hihonor.id",
       "name": "Honor ID",
+      "name_en": "Honor ID",
       "risk": "risky",
       "china": false,
-      "description": "Honor hesabı. Bulut, Cihazımı Bul ve tema mağazası çalışmaz."
+      "description": "Honor hesabı. Bulut, Cihazımı Bul ve tema mağazası çalışmaz.",
+      "description_en": "Honor account. Cloud, Find My Device and the theme store stop working."
     },
     {
       "package": "com.hihonor.android.thememanager",
       "name": "Temalar",
+      "name_en": "Themes",
       "risk": "risky",
       "china": false,
-      "description": "Tema mağazası ve duvar kağıdı ayarları."
+      "description": "Tema mağazası ve duvar kağıdı ayarları.",
+      "description_en": "Theme store and wallpaper settings."
     },
     {
       "package": "com.hihonor.camera",
       "name": "Kamera",
+      "name_en": "Camera",
       "risk": "risky",
       "china": false,
-      "description": "Sistem kamerası. Başka bir kamera uygulaması yoksa kaldırmayın."
+      "description": "Sistem kamerası. Başka bir kamera uygulaması yoksa kaldırmayın.",
+      "description_en": "System camera. Keep it if you have no other camera app."
     },
     {
       "package": "com.hihonor.contacts",
       "name": "Kişiler / Telefon",
+      "name_en": "Contacts / Phone",
       "risk": "risky",
       "china": false,
-      "description": "Arama ve kişiler. Kaldırırsanız arama yapamayabilirsiniz."
+      "description": "Arama ve kişiler. Kaldırırsanız arama yapamayabilirsiniz.",
+      "description_en": "Calls and contacts. Without it you may be unable to call."
     },
     {
       "package": "com.hihonor.controlcenter",
       "name": "Kontrol merkezi",
+      "name_en": "Control center",
       "risk": "risky",
       "china": false,
-      "description": "Kontrol merkezi paneli. Kapatmak bildirim panelini bozar."
+      "description": "Kontrol merkezi paneli. Kapatmak bildirim panelini bozar.",
+      "description_en": "Control center panel. Turning it off breaks the notification shade."
     },
     {
       "package": "com.hihonor.yoyo",
       "name": "YOYO asistan",
+      "name_en": "YOYO assistant",
       "risk": "safe",
       "china": true,
-      "description": "Çin sürümündeki sesli asistan."
+      "description": "Çin sürümündeki sesli asistan.",
+      "description_en": "Voice assistant on China ROMs."
     },
     {
       "package": "com.hihonor.hnaiengine",
       "name": "YOYO öneri motoru",
+      "name_en": "YOYO suggestion engine",
       "risk": "medium",
       "china": true,
-      "description": "Akıllı öneriler motoru."
+      "description": "Akıllı öneriler motoru.",
+      "description_en": "Smart suggestions engine."
     },
     {
       "package": "com.hihonor.android.pushagent",
       "name": "Honor push ajanı",
+      "name_en": "Honor push agent",
       "risk": "medium",
       "china": false,
-      "description": "Bazı sürümlerde push servisinin adı."
+      "description": "Bazı sürümlerde push servisinin adı.",
+      "description_en": "Name of the push service on some versions."
+    },
+    {
+      "package": "com.hihonor.autoinstallapkfrommcc",
+      "name": "Bölgesel otomatik kurulum",
+      "name_en": "Regional auto-install",
+      "risk": "safe",
+      "china": false,
+      "description": "Ülkeye/operatöre göre önerilen uygulamaları kendiliğinden kurar.",
+      "description_en": "Installs suggested apps by country or carrier on its own."
     },
     {
       "package": "com.huawei.android.hwouc",
       "name": "Sistem güncelleme (eski)",
+      "name_en": "System update (old)",
       "risk": "medium",
       "china": false,
-      "description": "Eski Honor/Huawei sürümlerinde güncelleme servisi."
+      "description": "Eski Honor/Huawei sürümlerinde güncelleme servisi.",
+      "description_en": "Update service on older Honor/Huawei versions."
     },
     {
       "package": "com.huawei.bd",
       "name": "HwBigData (eski)",
+      "name_en": "HwBigData (old)",
       "risk": "medium",
       "china": false,
-      "description": "Eski sürümlerde kullanım istatistiği."
+      "description": "Eski sürümlerde kullanım istatistiği.",
+      "description_en": "Usage statistics on older versions."
     },
     {
       "package": "com.huawei.android.tips",
       "name": "İpuçları (eski)",
+      "name_en": "Tips (old)",
       "risk": "safe",
       "china": false,
-      "description": "Eski EMUI/Magic UI ipuçları."
+      "description": "Eski EMUI/Magic UI ipuçları.",
+      "description_en": "Tips on older EMUI/Magic UI."
     },
     {
       "package": "com.huawei.hifolder",
       "name": "Klasör önerileri (eski)",
+      "name_en": "Folder suggestions (old)",
       "risk": "safe",
       "china": false,
-      "description": "Eski sürümlerde klasör önerileri."
+      "description": "Eski sürümlerde klasör önerileri.",
+      "description_en": "Folder suggestions on older versions."
     },
     {
       "package": "com.huawei.intelligent",
       "name": "Akıllı ekran (eski)",
+      "name_en": "Smart screen (old)",
       "risk": "safe",
       "china": false,
-      "description": "HiBoard / HiTouch."
+      "description": "HiBoard / HiTouch.",
+      "description_en": "HiBoard / HiTouch."
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "name_en": "Facebook App Manager",
+      "risk": "safe",
+      "china": false,
+      "description": "Önyüklü Facebook güncelleyicisi. Facebook uygulamaları çalışmaya devam eder.",
+      "description_en": "Preloaded Facebook updater. Facebook apps keep working."
+    },
+    {
+      "package": "com.facebook.services",
+      "name": "Facebook Services",
+      "name_en": "Facebook Services",
+      "risk": "safe",
+      "china": false,
+      "description": "Önyüklü Facebook arka plan servisi.",
+      "description_en": "Preloaded Facebook background service."
+    },
+    {
+      "package": "com.facebook.system",
+      "name": "Facebook App Installer",
+      "name_en": "Facebook App Installer",
+      "risk": "safe",
+      "china": false,
+      "description": "Önyüklü Facebook yükleyicisi.",
+      "description_en": "Preloaded Facebook installer."
+    },
+    {
+      "package": "com.amazon.appmanager",
+      "name": "Amazon App Manager",
+      "name_en": "Amazon App Manager",
+      "risk": "safe",
+      "china": false,
+      "description": "Önyüklü Amazon yükleyicisi. Amazon uygulamaları etkilenmez.",
+      "description_en": "Preloaded Amazon installer. Amazon apps are not affected."
+    },
+    {
+      "package": "com.baidu.input_hihonor",
+      "name": "Baidu klavye",
+      "name_en": "Baidu keyboard",
+      "risk": "safe",
+      "china": false,
+      "description": "Honor için Baidu klavyesi. Varsayılan klavyeniz değilse gereksiz.",
+      "description_en": "Baidu keyboard for Honor. Not needed unless it is your keyboard."
+    },
+    {
+      "package": "com.microsoft.appmanager",
+      "name": "Windows'a Bağlantı",
+      "name_en": "Link to Windows",
+      "risk": "medium",
+      "china": false,
+      "description": "Microsoft Phone Link eşlikçisi.",
+      "description_en": "Microsoft Phone Link companion.",
+      "breaks": [
+        "Windows Phone Link (bildirim, SMS, arama)"
+      ],
+      "breaks_en": [
+        "Windows Phone Link (notifications, SMS, calls)"
+      ]
+    },
+    {
+      "package": "com.microsoft.deviceintegrationservice",
+      "name": "Microsoft cihaz entegrasyonu",
+      "name_en": "Microsoft device integration",
+      "risk": "medium",
+      "china": false,
+      "description": "Phone Link'in sistem servisi.",
+      "description_en": "System service of Phone Link.",
+      "breaks": [
+        "Windows Phone Link"
+      ],
+      "breaks_en": [
+        "Windows Phone Link"
+      ]
+    },
+    {
+      "package": "com.microsoftsdk.crossdeviceservicebroker",
+      "name": "Microsoft cihazlar arası servis",
+      "name_en": "Microsoft cross-device service",
+      "risk": "medium",
+      "china": false,
+      "description": "Phone Link'in cihazlar arası aracısı.",
+      "description_en": "Cross-device broker of Phone Link.",
+      "breaks": [
+        "Windows Phone Link"
+      ],
+      "breaks_en": [
+        "Windows Phone Link"
+      ]
+    },
+    {
+      "package": "com.android.chrome",
+      "name": "Chrome",
+      "name_en": "Chrome",
+      "risk": "safe",
+      "china": false,
+      "description": "Google Chrome. Başka bir varsayılan tarayıcınız varsa gereksiz; WebView ayrı pakettir, etkilenmez.",
+      "description_en": "Google Chrome. Not needed if another browser is default; WebView is a separate package and is not affected."
+    },
+    {
+      "package": "com.google.android.apps.tachyon",
+      "name": "Google Meet",
+      "name_en": "Google Meet",
+      "risk": "safe",
+      "china": false,
+      "description": "Görüntülü arama (eski Duo).",
+      "description_en": "Video calls (formerly Duo)."
+    },
+    {
+      "package": "com.google.android.videos",
+      "name": "Google TV",
+      "name_en": "Google TV",
+      "risk": "safe",
+      "china": false,
+      "description": "Film ve dizi mağazası.",
+      "description_en": "Movie and show store."
+    },
+    {
+      "package": "com.google.android.devicelockcontroller",
+      "name": "Cihaz kilidi denetleyicisi",
+      "name_en": "Device Lock controller",
+      "risk": "safe",
+      "china": false,
+      "description": "Taksitle satılan cihazları kilitlemek için. Normal kullanımda gereksiz.",
+      "description_en": "Locks phones sold on credit. Not needed otherwise."
+    },
+    {
+      "package": "com.google.android.apps.setupwizard.searchselector",
+      "name": "Arama motoru seçici",
+      "name_en": "Search engine selector",
+      "risk": "safe",
+      "china": false,
+      "description": "İlk kurulumda arama motoru seçimi.",
+      "description_en": "Search engine choice during first setup."
+    },
+    {
+      "package": "com.google.android.apps.restore",
+      "name": "Veri geri yükleme",
+      "name_en": "Data restore",
+      "risk": "safe",
+      "china": false,
+      "description": "İlk kurulumda eski telefondan geri yükleme. Kurulumdan sonra gereksiz.",
+      "description_en": "Restore from an old phone during setup. Not needed afterwards."
+    },
+    {
+      "package": "com.google.android.feedback",
+      "name": "Google geri bildirim",
+      "name_en": "Google feedback",
+      "risk": "safe",
+      "china": false,
+      "description": "Uygulama çökme/geri bildirim raporları.",
+      "description_en": "App crash and feedback reports."
+    },
+    {
+      "package": "com.google.android.printservice.recommendation",
+      "name": "Yazdırma servisi önerisi",
+      "name_en": "Print service recommendation",
+      "risk": "safe",
+      "china": false,
+      "description": "Yazıcı eklentisi önerir.",
+      "description_en": "Suggests printer plug-ins."
+    },
+    {
+      "package": "com.google.android.apps.youtube.music",
+      "name": "YouTube Music",
+      "name_en": "YouTube Music",
+      "risk": "medium",
+      "china": false,
+      "description": "Google müzik uygulaması.",
+      "description_en": "Google's music app.",
+      "breaks": [
+        "YouTube Music"
+      ],
+      "breaks_en": [
+        "YouTube Music"
+      ]
+    },
+    {
+      "package": "com.google.android.apps.bard",
+      "name": "Gemini",
+      "name_en": "Gemini",
+      "risk": "medium",
+      "china": false,
+      "description": "Gemini uygulaması. Asistan olarak Gemini kullanıyorsanız kapatmayın.",
+      "description_en": "Gemini app. Keep it if Gemini is your assistant.",
+      "breaks": [
+        "Gemini uygulaması"
+      ],
+      "breaks_en": [
+        "The Gemini app"
+      ]
+    },
+    {
+      "package": "com.google.android.projection.gearhead",
+      "name": "Android Auto",
+      "name_en": "Android Auto",
+      "risk": "medium",
+      "china": false,
+      "description": "Araç ekranı bağlantısı.",
+      "description_en": "Car display connection.",
+      "breaks": [
+        "Android Auto"
+      ],
+      "breaks_en": [
+        "Android Auto"
+      ]
+    },
+    {
+      "package": "com.google.android.apps.accessibility.voiceaccess",
+      "name": "Sesle Erişim",
+      "name_en": "Voice Access",
+      "risk": "medium",
+      "china": false,
+      "description": "Telefonu sesle kontrol etme (erişilebilirlik).",
+      "description_en": "Voice control of the phone (accessibility).",
+      "breaks": [
+        "Sesle Erişim"
+      ],
+      "breaks_en": [
+        "Voice Access"
+      ]
+    },
+    {
+      "package": "com.google.android.gms.location.history",
+      "name": "Konum geçmişi",
+      "name_en": "Location history",
+      "risk": "medium",
+      "china": false,
+      "description": "Google Haritalar Zaman Çizelgesi.",
+      "description_en": "Google Maps Timeline.",
+      "breaks": [
+        "Haritalar Zaman Çizelgesi"
+      ],
+      "breaks_en": [
+        "Maps Timeline"
+      ]
+    },
+    {
+      "package": "com.android.hotwordenrollment.okgoogle",
+      "name": "\"Hey Google\" eşleştirme",
+      "name_en": "\"Hey Google\" enrollment",
+      "risk": "medium",
+      "china": false,
+      "description": "Sesli komut için ses modeli kaydı.",
+      "description_en": "Voice model enrollment for the hotword.",
+      "breaks": [
+        "\"Hey Google\" sesle uyandırma"
+      ],
+      "breaks_en": [
+        "\"Hey Google\" voice wake-up"
+      ]
+    },
+    {
+      "package": "com.android.hotwordenrollment.xgoogle",
+      "name": "\"Hey Google\" eşleştirme (2)",
+      "name_en": "\"Hey Google\" enrollment (2)",
+      "risk": "medium",
+      "china": false,
+      "description": "Sesli komut için ses modeli kaydı.",
+      "description_en": "Voice model enrollment for the hotword.",
+      "breaks": [
+        "\"Hey Google\" sesle uyandırma"
+      ],
+      "breaks_en": [
+        "\"Hey Google\" voice wake-up"
+      ]
+    },
+    {
+      "package": "android.autoinstalls.config.honor.device",
+      "name": "Play otomatik kurulum ayarı",
+      "name_en": "Play Auto Install config",
+      "risk": "safe",
+      "china": false,
+      "description": "İlk kurulumda önerilen uygulamaları Play Store'dan kurdurur.",
+      "description_en": "Makes Play Store install suggested apps during setup."
+    },
+    {
+      "package": "com.android.egg",
+      "name": "Android easter egg",
+      "name_en": "Android easter egg",
+      "risk": "safe",
+      "china": false,
+      "description": "Sürüm ekranındaki gizli oyun.",
+      "description_en": "Hidden game behind the Android version screen."
+    },
+    {
+      "package": "com.android.dreams.basic",
+      "name": "Ekran koruyucu (renkler)",
+      "name_en": "Screen saver (colours)",
+      "risk": "safe",
+      "china": false,
+      "description": "Şarjda gösterilen ekran koruyucu.",
+      "description_en": "Screen saver shown while charging."
+    },
+    {
+      "package": "com.android.dreams.phototable",
+      "name": "Ekran koruyucu (fotoğraflar)",
+      "name_en": "Screen saver (photos)",
+      "risk": "safe",
+      "china": false,
+      "description": "Fotoğraf masası ekran koruyucusu.",
+      "description_en": "Photo table screen saver."
+    },
+    {
+      "package": "com.android.bookmarkprovider",
+      "name": "Yer imi sağlayıcı",
+      "name_en": "Bookmark provider",
+      "risk": "safe",
+      "china": false,
+      "description": "Eski AOSP tarayıcısının yer imleri.",
+      "description_en": "Bookmarks of the old AOSP browser."
+    },
+    {
+      "package": "com.android.providers.partnerbookmarks",
+      "name": "Ortak yer imleri",
+      "name_en": "Partner bookmarks",
+      "risk": "safe",
+      "china": false,
+      "description": "Üreticinin tarayıcıya eklediği yer imleri.",
+      "description_en": "Bookmarks the maker adds to the browser."
+    },
+    {
+      "package": "com.android.dynsystem",
+      "name": "Dinamik sistem güncellemesi",
+      "name_en": "Dynamic System Updates",
+      "risk": "safe",
+      "china": false,
+      "description": "Geliştiricilerin GSI denemesi için (DSU).",
+      "description_en": "Lets developers try GSIs (DSU)."
+    },
+    {
+      "package": "com.android.virtualization.terminal",
+      "name": "Linux terminali",
+      "name_en": "Linux terminal",
+      "risk": "safe",
+      "china": false,
+      "description": "Geliştirici seçeneklerindeki Linux ortamı.",
+      "description_en": "Linux environment from developer options."
     }
   ]
 }

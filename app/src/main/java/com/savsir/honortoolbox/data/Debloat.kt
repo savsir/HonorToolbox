@@ -12,6 +12,7 @@ import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.Locale
 
 enum class Risk(val id: String, @StringRes private val labelRes: Int) {
     SAFE("safe", R.string.risk_safe),
@@ -99,15 +100,22 @@ object Debloat {
     suspend fun load(context: Context): List<DebloatEntry> = withContext(Dispatchers.IO) {
         val text = context.assets.open("debloat.json").bufferedReader().use { it.readText() }
         val arr = JSONObject(text).getJSONArray("packages")
+        // The list is written in Turkish with English twins (name_en, ...); the app's default language is English
+        val english = Locale.getDefault().language != "tr"
+        fun JSONObject.text(key: String): String =
+            optString("${key}_en").takeIf { english && it.isNotBlank() } ?: optString(key)
+        fun JSONObject.list(key: String): List<String> =
+            ((if (english) optJSONArray("${key}_en") else null) ?: optJSONArray(key))
+                ?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
             DebloatEntry(
                 packageName = o.getString("package"),
-                name = o.getString("name"),
+                name = o.text("name").ifBlank { o.getString("package") },
                 risk = Risk.of(o.getString("risk")),
                 china = o.optBoolean("china"),
-                description = o.optString("description"),
-                breaks = o.optJSONArray("breaks")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+                description = o.text("description"),
+                breaks = o.list("breaks"),
             )
         }
     }
