@@ -64,6 +64,36 @@
                 android:value="true" />
         </service>
 
+        <!-- Quick Settings tile: refresh rate lock -->
+        <service
+            android:name=".features.tiles.RefreshRateTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_refresh_rate"
+            android:label="@string/tile_refresh_rate"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- Quick Settings tile: VoLTE -->
+        <service
+            android:name=".features.tiles.VolteTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_volte"
+            android:label="@string/tile_volte"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <!-- After boot: re-apply changes a system update undid (when the user turned it on) -->
         <receiver
             android:name=".features.backup.BootReceiver"

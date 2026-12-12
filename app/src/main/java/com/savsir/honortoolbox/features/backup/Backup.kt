@@ -26,6 +26,9 @@ data class BackupFile(
     val userTweaks: List<Tweak>,
 )
 
+/** The changes of a backup to apply, oldest first, and how many were left out. */
+data class RestorePlan(val toApply: List<Change>, val skipped: Int)
+
 data class RestoreReport(val applied: Int, val failed: Int, val skipped: Int, val themes: Int, val userTweaks: Int)
 
 /**
@@ -76,6 +79,17 @@ object Backup {
     }
 
     /**
+     * Which of [changes] to apply: packages in [protected] or [missing] on this phone are skipped,
+     * whatever the file says. Oldest first, so a later change to the same target wins.
+     */
+    fun plan(changes: List<Change>, protected: Set<String>, missing: (String) -> Boolean): RestorePlan {
+        val (skip, apply) = changes.sortedBy { it.time }.partition {
+            it is Change.Package && (it.pkg in protected || missing(it.pkg))
+        }
+        return RestorePlan(apply, skip.size)
+    }
+
+    /**
      * Saves the themes and keys of [file] and, with [applyChanges], brings the phone to every target
      * in it. Packages the app protects are never touched, whatever the file says, and packages this
      * phone does not have are skipped.
@@ -91,16 +105,12 @@ object Backup {
         var failed = 0
         var skipped = 0
         if (applyChanges) {
-            val protected = Debloat.protectedPackages(context)
-            // Oldest first, so a later change to the same target wins
-            for (change in file.changes.sortedBy { it.time }) {
-                val skip = change is Change.Package &&
-                    (change.pkg in protected || Packages.state(context, change.pkg) == Packages.State.MISSING)
-                when {
-                    skip -> skipped++
-                    ChangeJournal.reapply(change) -> applied++
-                    else -> failed++
-                }
+            val plan = plan(file.changes, Debloat.protectedPackages(context)) { pkg ->
+                Packages.state(context, pkg) == Packages.State.MISSING
+            }
+            skipped = plan.skipped
+            for (change in plan.toApply) {
+                if (ChangeJournal.reapply(change)) applied++ else failed++
             }
         }
         return RestoreReport(applied, failed, skipped, file.themes.size, newTweaks.size)

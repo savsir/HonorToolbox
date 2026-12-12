@@ -1,6 +1,12 @@
 package com.savsir.honortoolbox.core
 
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
+import com.savsir.honortoolbox.BuildConfig
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.str
 import kotlinx.coroutines.Dispatchers
@@ -25,20 +31,98 @@ data class LoggedCommand(val command: String, val result: ShellResult, val timeM
 /**
  * Runs shell commands with the identity Shizuku runs as (shell, or root when Shizuku was started
  * with root). All public calls are main-safe.
+ *
+ * Commands go to [ShellService], a Shizuku user service kept bound for the life of the app.
+ * When it cannot be bound (Shizuku older than API 10, or the bind times out) they fall back to the
+ * private Shizuku.newProcess call.
  */
 object Shell {
 
     private const val TAG = "HonorToolboxShell"
     private const val TIMEOUT_SECONDS = 30L
     private const val POLL_MS = 25L
-    private const val LOG_SIZE = 200
 
-    private val log = ArrayDeque<LoggedCommand>()
+    private const val BIND_TIMEOUT_MS = 5_000L
+    /** After a failed bind, use the fallback for this long before trying again. */
+    private const val BIND_RETRY_MS = 60_000L
 
-    /** The most recent commands, newest first. */
-    fun history(): List<LoggedCommand> = synchronized(log) { log.toList().asReversed() }
 
-    fun clearHistory() = synchronized(log) { log.clear() }
+    private val serviceLock = Object()
+    @Volatile private var service: IShellService? = null
+    private var binding = false
+    private var bindFailedAt = 0L
+
+    private val serviceArgs by lazy {
+        Shizuku.UserServiceArgs(ComponentName(BuildConfig.APPLICATION_ID, ShellService::class.java.name))
+            .daemon(false)
+            .processNameSuffix("shell")
+            .debuggable(BuildConfig.DEBUG)
+            .version(BuildConfig.VERSION_CODE)
+    }
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder?) {
+            synchronized(serviceLock) {
+                service = binder?.takeIf { it.pingBinder() }?.let(IShellService.Stub::asInterface)
+                binding = false
+                serviceLock.notifyAll()
+            }
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            synchronized(serviceLock) {
+                service = null
+                binding = false
+                serviceLock.notifyAll()
+            }
+        }
+    }
+
+    /** True when commands currently go through the user service rather than the fallback. */
+    val usesUserService: Boolean get() = service?.asBinder()?.pingBinder() == true
+
+    /**
+     * The bound user service, binding it first if needed. Null means "use the fallback": the
+     * service is unavailable, or this is the main thread, which must not wait for the connection
+     * (Shizuku delivers it there).
+     */
+    private fun boundService(): IShellService? {
+        service?.let { if (it.asBinder().pingBinder()) return it else service = null }
+        if (runCatching { Shizuku.getVersion() }.getOrDefault(0) < 10) return null
+        val onMain = Looper.myLooper() == Looper.getMainLooper()
+        synchronized(serviceLock) {
+            if (!binding) {
+                if (SystemClock.elapsedRealtime() - bindFailedAt < BIND_RETRY_MS && bindFailedAt != 0L) return null
+                binding = true
+                val started = runCatching { Shizuku.bindUserService(serviceArgs, connection) }
+                    .onFailure { Log.w(TAG, "bindUserService failed", it) }
+                    .isSuccess
+                if (!started) {
+                    binding = false
+                    bindFailedAt = SystemClock.elapsedRealtime()
+                    return null
+                }
+            }
+            if (onMain) return service
+            val deadline = SystemClock.elapsedRealtime() + BIND_TIMEOUT_MS
+            while (service == null && binding) {
+                val left = deadline - SystemClock.elapsedRealtime()
+                if (left <= 0) break
+                serviceLock.wait(left)
+            }
+            if (service == null) {
+                Log.w(TAG, "user service did not connect; using newProcess")
+                binding = false
+                bindFailedAt = SystemClock.elapsedRealtime()
+            }
+            return service
+        }
+    }
+
+    /** The most recent commands, newest first; kept across restarts by [CommandLog]. */
+    fun history(): List<LoggedCommand> = CommandLog.history()
+
+    fun clearHistory() = CommandLog.clear()
 
     suspend fun run(command: String): ShellResult = withContext(Dispatchers.IO) { runBlocking(command) }
 
@@ -70,14 +154,25 @@ object Shell {
 
     /** Adds a privileged call made without a shell process (e.g. a binder call) to the command log. */
     fun record(command: String, result: ShellResult) {
-        synchronized(log) {
-            log.addLast(LoggedCommand(command, result, System.currentTimeMillis()))
-            while (log.size > LOG_SIZE) log.removeFirst()
-        }
+        CommandLog.add(LoggedCommand(command, result, System.currentTimeMillis()))
     }
 
-    /** Shizuku.newProcess went private in API 13 but still works; it runs as shell (or root). */
     private fun exec(command: String): ShellResult {
+        val remote = boundService()
+        if (remote != null) {
+            val r = runCatching { remote.exec(command, TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS)) }
+                .onFailure { Log.w(TAG, "user service call failed", it); service = null }
+                .getOrNull()
+            if (r != null && r.size == 3) {
+                val code = r[0].toIntOrNull() ?: -1
+                return ShellResult(code, r[1], if (code == -1 && r[2].isBlank()) str(R.string.shell_timeout) else r[2])
+            }
+        }
+        return execNewProcess(command)
+    }
+
+    /** Fallback: Shizuku.newProcess went private in API 13 but still works; it runs as shell (or root). */
+    private fun execNewProcess(command: String): ShellResult {
         val method = Shizuku::class.java.getDeclaredMethod(
             "newProcess",
             Array<String>::class.java,

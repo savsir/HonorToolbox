@@ -95,6 +95,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     packaging {
@@ -135,4 +136,6 @@ dependencies {
     implementation(libs.google.material)
 
     testImplementation(libs.junit)
+    // Real org.json for unit tests; android.jar only has stubs that throw
+    testImplementation(libs.org.json)
 }

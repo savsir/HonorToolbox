@@ -36,7 +36,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
@@ -62,9 +62,9 @@ import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ExpandableSection
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
-import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ShowMessages
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
@@ -80,59 +80,37 @@ import kotlinx.coroutines.launch
 fun ThemeEditorScreen(nav: Navigator, name: String?) {
     val context = LocalContext.current
     val repo = context.app.themes
-    val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
+    val vm: ThemeEditorViewModel = viewModel { ThemeEditorViewModel(name) }
+    ShowMessages(vm.messages)
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     val honor = rememberHonorColorsAction(
         onOpenIcons = { nav.go(Screen.THEMES, ThemeTab.ICONS.id) },
     )
 
-    var theme by remember { mutableStateOf<ThemeSpec?>(null) }
-    var savedName by remember { mutableStateOf(name) }
+    var theme by vm::theme
+    val savedName = vm.savedName
     var variant by remember { mutableStateOf(Variant.LIGHT) }
     var role by remember { mutableStateOf(ThemeRole.ACCENT) }
     var preview by remember { mutableStateOf(PreviewKind.SETTINGS) }
     var applyDialog by remember { mutableStateOf(false) }
-    var steps by remember { mutableStateOf<List<OverlayApplier.Step>?>(null) }
-    var applying by remember { mutableStateOf(false) }
+    var steps by vm::steps
+    val applying = vm.applying
     var confirmDelete by remember { mutableStateOf(false) }
     var targetsOpen by remember { mutableStateOf(false) }
 
-    LaunchedEffect(name) {
-        theme = name?.let { n -> repo.list().firstOrNull { it.name == n } } ?: ThemeSpec.default()
-    }
-
     val exportDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val t = theme ?: return@rememberLauncherForActivityResult
-        if (uri != null) scope.launch {
-            runCatching { repo.exportTo(t, uri) }
-                .onSuccess { messenger.show(str(R.string.exported)) }
-                .onFailure { messenger.show(str(R.string.export_failed, it.message.orEmpty())) }
-        }
+        if (uri != null) vm.exportTo(uri)
     }
 
-    fun save(t: ThemeSpec) = scope.launch {
-        val old = savedName
-        if (old != null && old != t.name) repo.delete(old)
-        repo.save(t)
-        savedName = t.name
-        messenger.show(str(R.string.saved))
-    }
+    fun save(t: ThemeSpec) = vm.save(t)
 
     fun applyToPhone(t: ThemeSpec) {
         if (MonetTheme.overlaysPossible) {
             applyDialog = true
             return
         }
-        // Without root only the system palette seed can be set: the main colour.
-        applying = true
-        scope.launch {
-            try {
-                steps = MonetTheme.applySeed(context, t.color(ThemeRole.ACCENT, Variant.LIGHT), t.style)
-            } finally {
-                applying = false
-            }
-        }
+        vm.applySeed(t)
     }
 
     val t = theme
@@ -238,7 +216,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                     style = t.style,
                     onPick = { seed ->
                         theme = t.withWallpaperSeed(seed, t.style)
-                        messenger.show(str(R.string.editor_filled_from_wallpaper))
+                        vm.messages.send(str(R.string.editor_filled_from_wallpaper))
                     },
                 )
             }
@@ -358,10 +336,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
             onDismiss = { applyDialog = false },
             onApply = { roles ->
                 applyDialog = false
-                applying = true
-                scope.launch {
-                    try { steps = OverlayApplier.apply(context, t, roles) } finally { applying = false }
-                }
+                vm.applyOverlays(t, roles)
             },
         )
     }
@@ -374,7 +349,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
             text = stringResource(R.string.editor_delete_body, savedName.orEmpty()),
             confirm = stringResource(R.string.common_delete),
             destructive = true,
-            onConfirm = { scope.launch { savedName?.let { repo.delete(it) }; nav.back() } },
+            onConfirm = { vm.delete(); nav.back() },
             onDismiss = { confirmDelete = false },
         )
     }

@@ -1,19 +1,28 @@
 package com.savsir.honortoolbox.features.debloat
 
-import androidx.annotation.StringRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ImportExport
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,11 +31,9 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,12 +42,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Packages
-import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
-import com.savsir.honortoolbox.data.Debloat
 import com.savsir.honortoolbox.data.DebloatItem
 import com.savsir.honortoolbox.data.Risk
 import com.savsir.honortoolbox.str
@@ -50,36 +56,14 @@ import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
-import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.RiskBadge
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ShowMessages
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentColors
-import kotlinx.coroutines.launch
-
-/** What to do with one package. All of them can be undone. */
-private enum class PkgAction(@StringRes private val labelRes: Int) {
-    DISABLE(R.string.pkg_action_disable),
-    ENABLE(R.string.pkg_action_enable),
-    UNINSTALL(R.string.common_remove),
-    RESTORE(R.string.pkg_action_restore);
-
-    val label: String get() = str(labelRes)
-}
-
-private suspend fun execute(action: PkgAction, pkg: String): ShellResult = when (action) {
-    PkgAction.DISABLE -> Packages.disable(pkg)
-    PkgAction.ENABLE -> Packages.enable(pkg)
-    PkgAction.UNINSTALL -> Packages.uninstallForUser(pkg)
-    PkgAction.RESTORE -> Packages.restore(pkg)
-}
-
-/** Safe to include in "turn off all safe apps": safe tier, on, not locked and breaking nothing known. */
-private fun batchSafe(it: DebloatItem) =
-    it.entry.risk == Risk.SAFE && it.state == Packages.State.ENABLED && !it.protected && it.entry.breaks.isEmpty()
 
 /** "Kapatılırsa:" and the list of what breaks, followed by a blank line; empty when nothing is known. */
 private fun breaksText(entry: com.savsir.honortoolbox.data.DebloatEntry) =
@@ -92,43 +76,55 @@ private fun breaksText(entry: com.savsir.honortoolbox.data.DebloatEntry) =
  */
 @Composable
 fun DebloatScreen(nav: Navigator) {
-    val context = LocalContext.current
-    val device = context.app.device
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
+    val vm: DebloatViewModel = viewModel()
+    val device = LocalContext.current.app.device
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
-    var items by remember { mutableStateOf<List<DebloatItem>?>(null) }
-    var chinaOnly by remember { mutableStateOf(device.isChinaRom) }
-    var risks by remember { mutableStateOf(setOf(Risk.SAFE, Risk.MEDIUM)) }
-    var query by remember { mutableStateOf("") }
-    var includeUnknown by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<DebloatItem?>(null) }
     var pendingRisky by remember { mutableStateOf<Pair<DebloatItem, PkgAction>?>(null) }
     var batch by remember { mutableStateOf(false) }
+    ShowMessages(vm.messages)
 
-    suspend fun reload() {
-        items = Debloat.scan(context, includeUnknown)
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportTo(uri)
     }
-    LaunchedEffect(includeUnknown) { reload() }
-
-    fun perform(item: DebloatItem, action: PkgAction) = scope.launch {
-        val r = execute(action, item.entry.packageName)
-        messenger.result(r, "${item.entry.name}: ${action.label.lowercase()}")
-        reload()
+    val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFrom(uri)
     }
 
     fun request(item: DebloatItem, action: PkgAction) {
         if (item.protected) return
         val destructive = action == PkgAction.DISABLE || action == PkgAction.UNINSTALL
         val warn = item.entry.risk != Risk.SAFE || item.entry.breaks.isNotEmpty()
-        if (destructive && warn) pendingRisky = item to action else perform(item, action)
+        if (destructive && warn) pendingRisky = item to action else vm.perform(item, action)
     }
 
+    val ready = status.isReady && !vm.busy
     ToolScaffold(
         needsShizuku = true,
         title = stringResource(R.string.debloat_title),
         subtitle = stringResource(R.string.debloat_subtitle),
         onBack = nav::back,
+        actions = {
+            Box {
+                var menuOpen by remember { mutableStateOf(false) }
+                IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Rounded.ImportExport, contentDescription = stringResource(R.string.debloat_list_menu))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.debloat_export_list)) },
+                        leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
+                        onClick = { menuOpen = false; export.launch("honortoolbox-debloat-${device.model}.json") },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.debloat_import_list)) },
+                        enabled = ready,
+                        leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                        onClick = { menuOpen = false; importDoc.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    )
+                }
+            }
+        },
     ) {
         item {
             WarningCard(
@@ -139,27 +135,27 @@ fun DebloatScreen(nav: Navigator) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(
-                    value = query, onValueChange = { query = it }, singleLine = true, shape = CircleShape,
+                    value = vm.query, onValueChange = { vm.query = it }, singleLine = true, shape = CircleShape,
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     placeholder = { Text(stringResource(R.string.debloat_search)) }, modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Risk.entries.forEach { r ->
-                        FilterChip(selected = r in risks, onClick = { risks = if (r in risks) risks - r else risks + r }, label = { Text(r.label) })
+                        FilterChip(selected = r in vm.risks, onClick = { vm.risks = if (r in vm.risks) vm.risks - r else vm.risks + r }, label = { Text(r.label) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = chinaOnly, onClick = { chinaOnly = !chinaOnly }, label = { Text(stringResource(R.string.debloat_china_only)) })
-                    FilterChip(selected = includeUnknown, onClick = { includeUnknown = !includeUnknown }, label = { Text(stringResource(R.string.debloat_include_unknown)) })
+                    FilterChip(selected = vm.chinaOnly, onClick = { vm.chinaOnly = !vm.chinaOnly }, label = { Text(stringResource(R.string.debloat_china_only)) })
+                    FilterChip(selected = vm.includeUnknown, onClick = { vm.showUnknown(!vm.includeUnknown) }, label = { Text(stringResource(R.string.debloat_include_unknown)) })
                 }
             }
         }
-        val all = items
+        val all = vm.items
         if (all == null) {
             item { LoadingBlock() }
             return@ToolScaffold
         }
-        if (chinaOnly) {
+        if (vm.chinaOnly) {
             item {
                 SegmentCard {
                     Text(
@@ -174,13 +170,14 @@ fun DebloatScreen(nav: Navigator) {
                 }
             }
         }
-        val shown = all.filter { it.entry.risk in risks }
-            .filter { !chinaOnly || it.entry.china }
+        val query = vm.query
+        val shown = all.filter { it.entry.risk in vm.risks }
+            .filter { !vm.chinaOnly || it.entry.china }
             .filter { query.isBlank() || it.entry.name.contains(query, true) || it.entry.packageName.contains(query, true) }
         val safeEnabled = all.filter(::batchSafe)
         if (safeEnabled.isNotEmpty()) {
             item {
-                Button(onClick = { batch = true }, enabled = status.isReady, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { batch = true }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
                     Text(pluralStringResource(R.plurals.debloat_disable_safe, safeEnabled.size, safeEnabled.size))
                 }
             }
@@ -214,7 +211,7 @@ fun DebloatScreen(nav: Navigator) {
                     if (it.protected) {
                         Icon(Icons.Rounded.Lock, contentDescription = stringResource(R.string.debloat_protected))
                     } else if (it.state != Packages.State.UNINSTALLED) {
-                        ToolSwitch(checked = on, enabled = status.isReady) { v ->
+                        ToolSwitch(checked = on, enabled = ready) { v ->
                             request(it, if (v) PkgAction.ENABLE else PkgAction.DISABLE)
                         }
                     }
@@ -238,7 +235,7 @@ fun DebloatScreen(nav: Navigator) {
                             PkgAction.RESTORE -> item.state == Packages.State.UNINSTALLED
                         }
                     }.forEach { a ->
-                        TextButton(enabled = status.isReady, onClick = { selected = null; request(item, a) }) { Text(a.label) }
+                        TextButton(enabled = ready, onClick = { selected = null; request(item, a) }) { Text(a.label) }
                     }
                 }
             },
@@ -252,24 +249,31 @@ fun DebloatScreen(nav: Navigator) {
                 stringResource(R.string.debloat_confirm_body),
             confirm = action.label,
             destructive = true,
-            onConfirm = { perform(item, action) },
+            onConfirm = { vm.perform(item, action) },
             onDismiss = { pendingRisky = null },
         )
     }
     if (batch) {
-        val targets = items.orEmpty().filter(::batchSafe)
+        val targets = vm.items.orEmpty().filter(::batchSafe)
         ConfirmDialog(
             title = pluralStringResource(R.plurals.debloat_batch_title, targets.size, targets.size),
             text = targets.joinToString("\n") { "• ${it.entry.name}" },
             confirm = stringResource(R.string.pkg_action_disable),
-            onConfirm = {
-                scope.launch {
-                    val ok = targets.count { Packages.disable(it.entry.packageName).isSuccess }
-                    messenger.show(str(R.string.debloat_batch_done, ok, targets.size))
-                    reload()
-                }
-            },
+            onConfirm = vm::disableSafe,
             onDismiss = { batch = false },
+        )
+    }
+    vm.pendingPreset?.let { p ->
+        ConfirmDialog(
+            title = pluralStringResource(R.plurals.debloat_import_title, p.changes.size, p.changes.size),
+            text = (p.preset.model?.let { stringResource(R.string.debloat_import_from, it) + "\n\n" } ?: "") +
+                p.changes.joinToString("\n") { (item, state) ->
+                    "• ${item.entry.name}: " + if (state == Packages.State.UNINSTALLED) PkgAction.UNINSTALL.label.lowercase() else PkgAction.DISABLE.label.lowercase()
+                } + "\n\n" + stringResource(R.string.debloat_import_body),
+            confirm = stringResource(R.string.common_apply),
+            destructive = true,
+            onConfirm = vm::applyPreset,
+            onDismiss = vm::dismissPreset,
         )
     }
 }

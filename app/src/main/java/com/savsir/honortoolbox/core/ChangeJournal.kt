@@ -113,13 +113,18 @@ object ChangeJournal {
     /** Records that [ref] now holds [value] (null: deleted); [before] is used only for the first change. */
     fun recordSetting(ref: SettingRef, before: String?, value: String?) {
         if (!ready) return
-        update { list ->
-            val old = list.firstOrNull { it.id == Change.idOf(ref) } as Change.Setting?
-            val original = old?.original ?: before.takeIf { old == null }
-            val rest = list.filter { it.id != Change.idOf(ref) }
-            if (value == original) rest
-            else listOf(Change.Setting(ref, original, value, System.currentTimeMillis())) + rest
-        }
+        update { list -> mergeSetting(list, ref, before, value, System.currentTimeMillis()) }
+    }
+
+    /**
+     * [list] after [ref] was set to [value]. The first change keeps [before] as the original; a
+     * change back to the original drops the entry. The entry moves to the front (newest first).
+     */
+    internal fun mergeSetting(list: List<Change>, ref: SettingRef, before: String?, value: String?, now: Long): List<Change> {
+        val old = list.firstOrNull { it.id == Change.idOf(ref) } as Change.Setting?
+        val original = if (old != null) old.original else before
+        val rest = list.filter { it.id != Change.idOf(ref) }
+        return if (value == original) rest else listOf(Change.Setting(ref, original, value, now)) + rest
     }
 
     /** The state of [pkg] to remember as original if this is its first change; read before the command runs. */
@@ -128,13 +133,15 @@ object ChangeJournal {
 
     fun recordPackage(pkg: String, before: Packages.State?, target: Packages.State) {
         if (!ready || before == null) return
-        update { list ->
-            val old = list.firstOrNull { it.id == Change.idOf(pkg) } as Change.Package?
-            val original = old?.original ?: before
-            val rest = list.filter { it.id != Change.idOf(pkg) }
-            if (target == original) rest
-            else listOf(Change.Package(pkg, original, target, System.currentTimeMillis())) + rest
-        }
+        update { list -> mergePackage(list, pkg, before, target, System.currentTimeMillis()) }
+    }
+
+    /** Like [mergeSetting], for a package state. */
+    internal fun mergePackage(list: List<Change>, pkg: String, before: Packages.State, target: Packages.State, now: Long): List<Change> {
+        val old = list.firstOrNull { it.id == Change.idOf(pkg) } as Change.Package?
+        val original = old?.original ?: before
+        val rest = list.filter { it.id != Change.idOf(pkg) }
+        return if (target == original) rest else listOf(Change.Package(pkg, original, target, now)) + rest
     }
 
     /** Drops [change] from the journal without touching the phone. */

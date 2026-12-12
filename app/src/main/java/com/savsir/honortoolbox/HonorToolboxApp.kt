@@ -8,6 +8,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.savsir.honortoolbox.core.AppSettings
 import com.savsir.honortoolbox.core.ChangeJournal
+import com.savsir.honortoolbox.core.CommandLog
 import com.savsir.honortoolbox.core.DeviceInfo
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyDatabase
@@ -42,6 +43,7 @@ class HonorToolboxApp : Application() {
             // SystemProperties is read by reflection for the MagicOS version
             runCatching { HiddenApiBypass.addHiddenApiExemptions("Landroid/os/SystemProperties") }
         }
+        CommandLog.init(this)
         ChangeJournal.init(this)
         ShizukuManager.init(this)
         AutoReapply.init(this)

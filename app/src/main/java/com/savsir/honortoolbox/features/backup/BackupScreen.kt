@@ -7,10 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -22,11 +22,9 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.Change
@@ -49,14 +48,13 @@ import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.InfoText
-import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ToolSwitch
+import com.savsir.honortoolbox.ui.components.ShowMessages
 import com.savsir.honortoolbox.ui.components.ToolScaffold
+import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -98,42 +96,21 @@ private fun detail(c: Change): String = when (c) {
 @Composable
 fun BackupScreen(nav: Navigator) {
     val context = LocalContext.current
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
+    val vm: BackupViewModel = viewModel()
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     val changes by ChangeJournal.changes.collectAsStateWithLifecycle()
     val journalProblem by ChangeJournal.storageProblem.collectAsStateWithLifecycle()
-    val lastAutoRun by AutoReapply.lastRun.collectAsStateWithLifecycle()
     var autoReapply by remember { mutableStateOf(AutoReapply.isEnabled(context)) }
-    var titles by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var drifted by remember { mutableStateOf<Set<String>?>(null) }
-    var busy by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Change?>(null) }
     var confirmUndoAll by remember { mutableStateOf(false) }
-    var pendingImport by remember { mutableStateOf<BackupFile?>(null) }
+    val drifted = vm.drifted
+    val busy = vm.busy
+    ShowMessages(vm.messages)
 
-    LaunchedEffect(changes) { titles = changeTitles(context, changes) }
-    LaunchedEffect(status, changes, lastAutoRun) {
-        drifted = if (status.isReady) ChangeJournal.driftedChanges().map { it.id }.toSet() else null
-    }
-
-    fun title(c: Change) = titles[c.id] ?: c.id
-
-    fun runAll(label: String, targets: List<Change>, action: suspend (Change) -> Boolean) {
-        busy = true
-        scope.launch {
-            val ok = targets.count { action(it) }
-            messenger.show("$label: $ok / ${targets.size}")
-            busy = false
-        }
-    }
+    fun title(c: Change) = vm.title(c)
 
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            runCatching { Backup.write(context, uri) }
-                .onSuccess { messenger.show(str(R.string.backup_saved)) }
-                .onFailure { messenger.show(str(R.string.backup_save_failed, it.message.orEmpty())) }
-        }
+        if (uri != null) vm.exportTo(uri)
     }
     // Turning the option on asks for notifications; it stays on without them, only silent
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -146,11 +123,7 @@ fun BackupScreen(nav: Navigator) {
     }
 
     val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            runCatching { Backup.read(context, uri) }
-                .onSuccess { pendingImport = it }
-                .onFailure { messenger.show(str(R.string.backup_read_failed, it.message.orEmpty())) }
-        }
+        if (uri != null) vm.importFrom(uri)
     }
 
     ToolScaffold(needsShizuku = true, title = stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_subtitle), onBack = nav::back) {
@@ -174,7 +147,7 @@ fun BackupScreen(nav: Navigator) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         enabled = status.isReady && !busy && reset > 0,
-                        onClick = { runAll(str(R.string.reapplied), changes.filter { it.id in drifted.orEmpty() }, ChangeJournal::reapply) },
+                        onClick = vm::reapplyReset,
                         modifier = Modifier.weight(1f),
                     ) { Text(if (reset > 0) stringResource(R.string.reapply_count, reset) else stringResource(R.string.reapply)) }
                     OutlinedButton(
@@ -267,18 +240,17 @@ fun BackupScreen(nav: Navigator) {
             text = { Text(detail(c)) },
             confirmButton = {
                 Column {
-                    TextButton(enabled = status.isReady, onClick = {
+                    TextButton(enabled = status.isReady && !busy, onClick = {
                         selected = null
-                        scope.launch { messenger.show(str(if (ChangeJournal.reapply(c)) R.string.reapplied else R.string.apply_failed)) }
+                        vm.reapply(c)
                     }) { Text(stringResource(R.string.reapply)) }
-                    TextButton(enabled = status.isReady, onClick = {
+                    TextButton(enabled = status.isReady && !busy, onClick = {
                         selected = null
-                        scope.launch { messenger.show(str(if (ChangeJournal.undo(c)) R.string.backup_restored else R.string.backup_undo_failed)) }
+                        vm.undo(c)
                     }) { Text(stringResource(R.string.backup_restore_original)) }
                     TextButton(onClick = {
                         selected = null
-                        ChangeJournal.forget(c)
-                        messenger.show(str(R.string.backup_forgotten))
+                        vm.forget(c)
                     }) { Text(stringResource(R.string.backup_forget)) }
                 }
             },
@@ -292,16 +264,16 @@ fun BackupScreen(nav: Navigator) {
             text = stringResource(R.string.backup_undo_all_body),
             confirm = stringResource(R.string.backup_undo_all),
             destructive = true,
-            onConfirm = { runAll(str(R.string.backup_undone), changes, ChangeJournal::undo) },
+            onConfirm = vm::undoAll,
             onDismiss = { confirmUndoAll = false },
         )
     }
 
-    pendingImport?.let { file ->
+    vm.pendingImport?.let { file ->
         val created = if (file.created > 0) DateFormat.getDateTimeInstance().format(Date(file.created)) else stringResource(R.string.common_unknown)
         val sameDevice = file.device == context.app.device.summary
         AlertDialog(
-            onDismissRequest = { pendingImport = null },
+            onDismissRequest = vm::dismissImport,
             title = { Text(stringResource(R.string.backup_import_title)) },
             text = {
                 Text(
@@ -317,27 +289,15 @@ fun BackupScreen(nav: Navigator) {
                 )
             },
             confirmButton = {
-                TextButton(enabled = status.isReady && file.changes.isNotEmpty(), onClick = {
-                    pendingImport = null
-                    busy = true
-                    scope.launch {
-                        runCatching { Backup.restore(context, file, applyChanges = true) }
-                            .onSuccess { r -> messenger.show(str(R.string.backup_restore_report, r.applied, r.failed, r.skipped, r.themes)) }
-                            .onFailure { messenger.show(str(R.string.backup_restore_failed, it.message.orEmpty())) }
-                        busy = false
-                    }
+                TextButton(enabled = status.isReady && !busy && file.changes.isNotEmpty(), onClick = {
+                    vm.restoreImport(applyChanges = true)
                 }) { Text(stringResource(R.string.common_apply)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.common_cancel)) }
-                    TextButton(onClick = {
-                        pendingImport = null
-                        scope.launch {
-                            runCatching { Backup.restore(context, file, applyChanges = false) }
-                                .onSuccess { r -> messenger.show(str(R.string.backup_saved_only, r.themes, r.userTweaks)) }
-                                .onFailure { messenger.show(str(R.string.save_failed, it.message.orEmpty())) }
-                        }
+                    TextButton(onClick = vm::dismissImport) { Text(stringResource(R.string.common_cancel)) }
+                    TextButton(enabled = !busy, onClick = {
+                        vm.restoreImport(applyChanges = false)
                     }) { Text(stringResource(R.string.backup_save_only)) }
                 }
             },

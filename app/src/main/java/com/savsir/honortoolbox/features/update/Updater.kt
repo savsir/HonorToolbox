@@ -62,20 +62,16 @@ object Updater {
 
         var sha: String? = null
         var source: String? = null
-        apk.optString("digest").takeIf { it.startsWith("sha256:") }?.let {
-            sha = it.removePrefix("sha256:").lowercase(); source = "GitHub asset digest"
-        }
+        shaFromDigest(apk.optString("digest"))?.let { sha = it; source = "GitHub asset digest" }
         if (sha == null) {
             list.firstOrNull { it.getString("name").let { n -> n == "$apkName.sha256" || n.endsWith(".sha256") } }
                 ?.let { asset ->
                     val text = httpGet(asset.getString("browser_download_url"))
-                    Regex("""[0-9a-fA-F]{64}""").find(text)?.value?.lowercase()?.let {
-                        sha = it; source = asset.getString("name")
-                    }
+                    shaFromFile(text)?.let { sha = it; source = asset.getString("name") }
                 }
         }
         if (sha == null) {
-            SHA_RE.find(notes)?.groupValues?.get(1)?.lowercase()?.let { sha = it; source = str(R.string.update_release_notes) }
+            shaFromNotes(notes)?.let { sha = it; source = str(R.string.update_release_notes) }
         }
         Release(
             tag = json.getString("tag_name"),
@@ -89,6 +85,20 @@ object Updater {
             htmlUrl = json.optString("html_url"),
         )
     }
+
+    private val HEX64 = Regex("""^[0-9a-f]{64}$""")
+
+    /** The hash of GitHub's asset `digest` field ("sha256:<hex>"); null for another algorithm. */
+    fun shaFromDigest(digest: String?): String? =
+        digest?.takeIf { it.startsWith("sha256:", ignoreCase = true) }
+            ?.substring(7)?.trim()?.lowercase()?.takeIf { HEX64.matches(it) }
+
+    /** The first 64-digit hex word of a `.sha256` file (`sha256sum` output or the bare hash). */
+    fun shaFromFile(text: String): String? =
+        Regex("""(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])""").find(text)?.value?.lowercase()
+
+    /** A hash written as "SHA-256: <hex>" (or "sha256 <hex>") in the release notes. */
+    fun shaFromNotes(notes: String): String? = SHA_RE.find(notes)?.groupValues?.get(1)?.lowercase()
 
     /** True when [remote] (e.g. "1.2.0") is newer than the installed version. */
     fun isNewer(remote: String, current: String = BuildConfig.VERSION_NAME): Boolean {

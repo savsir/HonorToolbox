@@ -661,4 +661,28 @@
     <string name="settings_auto_reapply_sub">Bring back changes reset by a restart or system update automatically.</string>
     <string name="settings_app">App</string>
     <string name="home_settings_sub">Language, theme, automatic re-apply and updates</string>
+    <string name="debloat_list_menu">Export or import list</string>
+    <string name="debloat_export_list">Export what I turned off</string>
+    <string name="debloat_import_list">Import a list</string>
+    <string name="debloat_export_empty">No apps are turned off or removed</string>
+    <string name="debloat_exported">Saved a list of %1$d apps</string>
+    <string name="debloat_import_nothing">Nothing in the list needs changing on this phone</string>
+    <string name="debloat_import_from">Saved on: %1$s</string>
+    <string name="debloat_import_body">Apps missing from this phone or locked are skipped. Each can be turned back on from this screen.</string>
+    <string name="debloat_import_done">Changed %1$d / %2$d apps</string>
+    <plurals name="debloat_import_title">
+        <item quantity="one">Change %1$d app?</item>
+        <item quantity="other">Change %1$d apps?</item>
+    </plurals>
+    <string name="keys_propose_all">Propose what I found on GitHub</string>
+    <string name="keys_propose_one">Propose on GitHub</string>
+    <string name="keys_propose_none">You have not found any settings with the setting hunter yet</string>
+    <string name="keys_propose_attach">The settings did not fit in the link; attach the file saved with \"Share what I found\" to the issue</string>
+    <string name="tile_refresh_rate">Refresh rate lock</string>
+    <string name="tile_refresh_adaptive">Adaptive</string>
+    <string name="tile_hz">%1$d Hz</string>
+    <string name="tile_volte">VoLTE</string>
+    <string name="tile_volte_missing">Not on this phone</string>
+    <string name="command_log_share">Share the log</string>
+    <string name="command_log_kept">The last %1$d commands are kept even after the app closes. Shared reports include the phone model and system version.</string>
 </resources>

@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savsir.honortoolbox.core.AppSettings
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.ThemeMode
@@ -63,6 +65,7 @@ import com.savsir.honortoolbox.features.wallpaper.WallpaperScreen
 import com.savsir.honortoolbox.ui.HomeScreen
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Route
+import com.savsir.honortoolbox.ui.RouteViewModels
 import com.savsir.honortoolbox.ui.Screen
 import com.savsir.honortoolbox.ui.components.CommandLogSheet
 import com.savsir.honortoolbox.ui.components.LocalMessenger
@@ -122,6 +125,7 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
     val messenger = remember { Messenger(snackbar, scope) }
     val context = LocalContext.current
     var showLog by remember { mutableStateOf(false) }
+    val routeViewModels: RouteViewModels = viewModel()
 
     // Shizuku can be started or stopped while the app is in the background
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { ShizukuManager.refresh() }
@@ -160,7 +164,10 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
                     withFrameNanos {}
                     val activeIds = nav.entries.mapTo(mutableSetOf()) { it.id }
                     val stale = seenIds - activeIds
-                    stale.forEach { stateHolder.removeState(it) }
+                    stale.forEach {
+                        stateHolder.removeState(it)
+                        routeViewModels.clear(it)
+                    }
                     seenIds.removeAll(stale)
                 }
             }
@@ -179,7 +186,10 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
                 contentKey = { it.id },
             ) { route ->
                 stateHolder.SaveableStateProvider(route.id) {
-                    ScreenContent(route, nav)
+                    val owner = remember(route.id) { routeViewModels.owner(route.id) }
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                        ScreenContent(route, nav)
+                    }
                 }
             }
             SnackbarHost(

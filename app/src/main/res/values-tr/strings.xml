@@ -660,4 +660,28 @@
     <string name="settings_auto_reapply_sub">Yeniden başlatma veya sistem güncellemesinden sonra sıfırlanan değişiklikleri kendiliğinden geri getir.</string>
     <string name="settings_app">Uygulama</string>
     <string name="home_settings_sub">Dil, tema, otomatik yeniden uygulama ve güncellemeler</string>
+    <string name="debloat_list_menu">Liste dışa/içe aktar</string>
+    <string name="debloat_export_list">Kapattıklarımı dışa aktar</string>
+    <string name="debloat_import_list">Liste içe aktar</string>
+    <string name="debloat_export_empty">Kapatılmış veya kaldırılmış uygulama yok</string>
+    <string name="debloat_exported">%1$d uygulamalık liste kaydedildi</string>
+    <string name="debloat_import_nothing">Listede bu telefonda değiştirilecek bir şey yok</string>
+    <string name="debloat_import_from">Kaydedildiği telefon: %1$s</string>
+    <string name="debloat_import_body">Bu telefonda olmayan ve kilitli uygulamalar atlandı. Hepsi bu ekrandan geri açılabilir.</string>
+    <string name="debloat_import_done">%1$d / %2$d uygulama değiştirildi</string>
+    <plurals name="debloat_import_title">
+        <item quantity="one">%1$d uygulama değiştirilsin mi?</item>
+        <item quantity="other">%1$d uygulama değiştirilsin mi?</item>
+    </plurals>
+    <string name="keys_propose_all">Bulduklarımı GitHub\'da öner</string>
+    <string name="keys_propose_one">GitHub\'da öner</string>
+    <string name="keys_propose_none">Henüz ayar avcısıyla bulduğunuz bir ayar yok</string>
+    <string name="keys_propose_attach">Ayarlar bağlantıya sığmadı; \"Bulduklarımı paylaş\" ile kaydettiğiniz dosyayı konuya ekleyin</string>
+    <string name="tile_refresh_rate">Yenileme hızı kilidi</string>
+    <string name="tile_refresh_adaptive">Uyarlanabilir</string>
+    <string name="tile_hz">%1$d Hz</string>
+    <string name="tile_volte">VoLTE</string>
+    <string name="tile_volte_missing">Bu telefonda yok</string>
+    <string name="command_log_share">Günlüğü paylaş</string>
+    <string name="command_log_kept">Son %1$d komut, uygulama kapansa da saklanır. Paylaşılan rapora telefon modeli ve sistem sürümü eklenir.</string>
 </resources>

@@ -23,8 +23,8 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
 **System**
 - Performance and display on one screen: performance mode (`system/SmartModeStatus`) with a Quick
   Settings tile, and a refresh rate lock (60 / 90 / 120 Hz) that reads every key back and reports
-  the rate the display really runs at
-- Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
+  the rate the display really runs at, also as a Quick Settings tile (highest rate / adaptive)
+- Network and location: VoLTE / IMS (with a Quick Settings tile), preferred network type (5G) and A-GPS / SUPL
 - Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
 - System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
   `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`
@@ -35,7 +35,8 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
   switch: `com.hihonor.id/.oaid.ui.IntelligentRecommendActivity` (verified on MagicOS 10)
 - Debloat: Honor packages in safe / medium / risky tiers; critical packages, the launcher and
   keyboard are locked. Packages are disabled or removed for user 0 only, so everything can be
-  restored. A "China-only" filter (on by default on China ROMs) narrows the list to China-only apps
+  restored. A "China-only" filter (on by default on China ROMs) narrows the list to China-only apps.
+  The apps you turned off can be exported as a list and applied on another phone
 
 **Advanced**
 - Setting hunter: snapshot the settings tables, change a setting in the system UI, see which key
@@ -63,13 +64,18 @@ Many MagicOS keys are undocumented and change between versions. Each database en
 **verified**, **community**, **unverified** (known from Huawei/EMUI or by name) or **mine** (found
 with the setting hunter). Unverified entries are shown only when the key or package exists on the
 phone. Every settings write is read back, and the command log (terminal icon) shows each command
-and its output.
+and its output. The last 200 commands are kept across restarts and can be shared as a report with
+the phone model and system version.
+
+Commands run in a Shizuku user service that stays bound while the app runs; on Shizuku older than
+API 10 the app falls back to `Shizuku.newProcess`.
 
 ## Contributing keys
 
-Find a key with the setting hunter, add it to your database, export it from
-*Advanced tools > Settings list > Share what I found* and open a pull request that adds it to
-`database/keys-community.json`.
+Find a key with the setting hunter and add it to your database. Then, in *Advanced tools >
+Settings list*, tap *Propose what I found on GitHub* (or the link icon on one key): it opens a new
+issue with the keys and the phone filled in, for you to check and send. You can also export them
+with *Share what I found* and open a pull request that adds them to `database/keys-community.json`.
 
 ## Releases
 

@@ -92,7 +92,7 @@ class Messenger(private val host: SnackbarHostState, private val scope: Coroutin
 
     /** "Done" or the command's error, whichever applies. */
     fun result(r: ShellResult, success: String = str(R.string.common_applied)) {
-        show(if (r.isSuccess) success else str(R.string.common_error, r.output.ifBlank { str(R.string.common_exit_code, r.exitCode) }.take(160)))
+        show(resultText(r, success))
     }
 }
 
