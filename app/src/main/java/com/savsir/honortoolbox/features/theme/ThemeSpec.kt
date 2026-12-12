@@ -65,6 +65,8 @@ data class ThemeSpec(
     val targets: List<OverlayTarget> = DEFAULT_TARGETS,
     val author: String = "",
     val style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
+    /** Per-region colours for the Honor colour theme; a region without one follows its role. */
+    val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
 ) {
     fun color(role: ThemeRole, variant: Variant): Long =
         (if (variant == Variant.DARK) dark else light)[role] ?: DEFAULT_LIGHT.getValue(role)
@@ -72,6 +74,32 @@ data class ThemeSpec(
     fun with(role: ThemeRole, variant: Variant, argb: Long): ThemeSpec = when (variant) {
         Variant.LIGHT -> copy(light = light + (role to argb))
         Variant.DARK -> copy(dark = dark + (role to argb))
+    }
+
+    /**
+     * Gives [region] a colour picked by hand. A non-[exact] pick derives the dark tone like the
+     * main colour; an exact one changes only the edited variant. Control Center regions keep one
+     * colour for both modes.
+     */
+    fun withRegionColor(region: ThemeRegion, argb: Long, editingDark: Boolean, exact: Boolean): ThemeSpec {
+        val current = regions[region]
+            ?: RegionColor(region.baseColor(this, Variant.LIGHT), region.baseColor(this, Variant.DARK), manual = true)
+        val next = when {
+            region.singleVariant -> RegionColor(argb, argb, manual = true)
+            exact && editingDark -> current.copy(dark = argb, manual = true)
+            exact -> current.copy(light = argb, manual = true)
+            else -> RegionColor(argb, WallpaperPalette.accent(argb.toInt(), style).second, manual = true)
+        }
+        return copy(regions = regions + (region to next))
+    }
+
+    /** The hand-picked regions plus [harmony]'s suggestions (from the accent) for the rest. */
+    fun withHarmony(harmony: RegionHarmony?): ThemeSpec {
+        val accent = color(ThemeRole.ACCENT, Variant.LIGHT)
+        val suggested = harmony?.let {
+            RegionPalette.suggest(accent, color(ThemeRole.ACCENT, Variant.DARK), accent.toInt(), style, it)
+        }.orEmpty()
+        return copy(regions = suggested + regions.filterValues { it.manual })
     }
 
     fun toJson(): String = JSONObject()
@@ -83,6 +111,7 @@ data class ThemeSpec(
         .put("light", colorsJson(light))
         .put("dark", colorsJson(dark))
         .put("targets", JSONArray(targets.map { it.toJson() }))
+        .apply { if (regions.isNotEmpty()) put("regions", ThemeRegion.toJson(regions)) }
         .toString(2)
 
     companion object {
@@ -141,6 +170,7 @@ data class ThemeSpec(
                 targets = targets,
                 author = o.optString("author"),
                 style = MonetTheme.Style.of(o.optString("style")) ?: MonetTheme.Style.TONAL_SPOT,
+                regions = ThemeRegion.fromJson(o.optJSONObject("regions")),
             )
         }
 

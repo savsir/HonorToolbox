@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import androidx.annotation.StringRes
 import com.google.android.material.color.utilities.Hct
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.icons.IconPack
@@ -38,6 +37,7 @@ import java.util.zip.ZipOutputStream
  *   Dark_Olive) and written under every drawable name and folder `hnt_icons.json` lists. Icons
  *   it does not name still follow: their plate colours are set by name in [SETTINGS_ICON_COLORS].
  * - Blue the template theme missed: colours in [EXTRA_COLORS], tab animations in [BLANK_TAB_ANIMS].
+ * - Each colour goes to a [ThemeRegion] ([classify]) and takes that region's colour.
  * - `wallpaper/` with the user's current wallpaper as [WALLPAPER_FILES]. Applied as a whole theme,
  *   MagicOS reads the home wallpaper from the theme (the dark-mode one on every switch to dark),
  *   so without it the wallpaper falls back to the stock one and can't be kept.
@@ -56,39 +56,12 @@ object HonorColorPack {
     /** Where MagicOS looks for the home wallpaper of the applied theme: light mode, then dark mode. */
     private val WALLPAPER_FILES = listOf("wallpaper/home_wallpaper_0.jpg", "wallpaper/home_dark_wallpaper_0.jpg")
 
-    /** Parts of the system UI that can be coloured separately, each from one role of the theme. */
-    enum class Group(@StringRes private val labelRes: Int, @StringRes private val descriptionRes: Int, val role: ThemeRole) {
-        QUICK_SETTINGS(R.string.group_quick_settings, R.string.group_quick_settings_desc, ThemeRole.SETTINGS_ICON),
-        CONTROLS(R.string.group_controls, R.string.group_controls_desc, ThemeRole.ACCENT),
-        TAB_BAR(R.string.group_tab_bar, R.string.group_tab_bar_desc, ThemeRole.ACCENT),
-        FLOATING(R.string.role_floating, R.string.group_floating_desc, ThemeRole.FLOATING),
-        SETTINGS_ICONS(R.string.role_settings_icon, R.string.group_settings_icons_desc, ThemeRole.SETTINGS_ICON),
-        OTHER(R.string.group_other, R.string.group_other_desc, ThemeRole.ACCENT);
-
-        val label: String get() = str(labelRes)
-        val description: String get() = str(descriptionRes)
-
-        /**
-         * The colour this group gets in [variant]. MagicOS Control Center mixes day and night
-         * resources on dark frosted glass even in light mode, so both modes share one pair: the
-         * light-mode Settings icon plate for "on" tiles, slider fills and the volume panel fill, and
-         * its glyph colour ([qsGlyphColor]) for their icons, so they match the Settings list icons.
-         * Switches, checkboxes and FABs carry fixed white thumbs/glyphs. Settings icons follow each mode's [SETTINGS_ICON]
-         * colour with matching [qsContentColor] glyphs.
-         */
-        fun color(theme: ThemeSpec, variant: Variant): Long = when (this) {
-            QUICK_SETTINGS -> SETTINGS_ICONS.color(theme, Variant.LIGHT)
-            CONTROLS, FLOATING -> darkForWhite(theme.color(role, variant), 3.2)
-            else -> theme.color(role, variant)
-        }
-    }
-
     /**
-     * Every group. Page, card and bar backgrounds are never themed: apps' glass bars, the gradient
+     * Every region. Page, card and bar backgrounds are never themed: apps' glass bars, the gradient
      * under them and the search bar take their tint from `magic_toolbar_bg`, and users want stock
      * backgrounds (Dark_Olive-style surface colours in `framework-res-hnext` still tinted them).
      */
-    val ACCENT_GROUPS: Set<Group> = Group.entries.toSet()
+    val ALL_REGIONS: Set<ThemeRegion> = ThemeRegion.entries.toSet()
 
     /** Modules whose colours all belong to the quick settings / control center. */
     private val QS_MODULES = setOf("com.android.systemui", "com.hihonor.controlcenter", "com.hihonor.desktop.systemui")
@@ -164,8 +137,11 @@ object HonorColorPack {
         "qs_large_tile_text_color",
     )
 
-    /** Glyph colour on an "on" Quick Settings tile, the same as on a light-mode Settings icon plate. */
-    fun qsGlyphColor(theme: ThemeSpec): Long = qsContentColor(Group.QUICK_SETTINGS.color(theme, Variant.LIGHT))
+    /** Glyph colour on an "on" Quick Settings tile (and the focus mode icons). */
+    fun qsGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_TILES.color(theme, Variant.LIGHT))
+
+    /** Icon colour on the Control Center slider fill and the volume panel. */
+    fun sliderGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_SLIDERS.color(theme, Variant.LIGHT))
 
     /**
      * Foreground colour (icon glyph and text) on a plate painted [tileBg]: a Quick Settings "on"
@@ -205,7 +181,7 @@ object HonorColorPack {
     )
 
     /** A colour the template lacks, with its alpha in the light and the night file. */
-    private class ExtraColor(val name: String, val group: Group, val alpha: String = "")
+    private class ExtraColor(val name: String, val region: ThemeRegion, val alpha: String = "")
 
     /**
      * Colours the template theme left blue, so they are not in `hnt_colors.json`, read from the
@@ -216,7 +192,7 @@ object HonorColorPack {
      * colour name reaches it.
      */
     private val EXTRA_COLORS: Map<String, List<ExtraColor>> = mapOf(
-        "com.hihonor.android.thememanager" to listOf(ExtraColor("bottom_nav_icon_color", Group.TAB_BAR)),
+        "com.hihonor.android.thememanager" to listOf(ExtraColor("bottom_nav_icon_color", ThemeRegion.BOTTOM_TABS)),
     )
 
     /**
@@ -236,24 +212,41 @@ object HonorColorPack {
         "com.hihonor.hnofficelauncher" to listOf("anim_bottom_myfile", "anim_bottom_recently"),
     )
 
-    private val TAB_WORDS = listOf("bottomnavigation", "bottombar", "tab_", "subtab")
+    /** Control Center slider and volume panel fills, apart from the tiles. */
+    private val QS_SLIDER_NAMES = QS_SLIDER_FILLS + "volume_image_color"
+    private val BOTTOM_TAB_WORDS = listOf("bottomnavigation", "bottombar", "bottom_nav")
+    private val TOP_TAB_WORDS = listOf("subtab", "tab_")
     private val FAB_WORDS = listOf("fab", "floatingbutton")
-    private val CONTROL_WORDS = listOf(
-        "switch", "progress", "seekbar", "slider", "checkbox", "radio", "loading",
+    private val PROGRESS_WORDS = listOf("progress", "seekbar", "slider", "loading")
+
+    /** Switches, checkboxes and the kit accent MagicUI draws them with. */
+    private val SWITCH_WORDS = listOf(
+        "switch", "checkbox", "check_box", "radio",
         "accent_magic", "magic_accent", "activated", "magic_control", "magic_primary", "master_color",
     )
+    private val BUTTON_WORDS = listOf("button", "dialog", "popup")
+    private val TEXT_WORDS = listOf("link", "cursor", "highlight", "edittext", "search", "_text_on", "text_actived", "toolbar")
 
-    /** The group a colour belongs to, or null for one never changed. */
-    fun classify(module: String, name: String): Group? {
+    /**
+     * The region a colour belongs to, or null for one never changed. Names are matched most
+     * specific first: one kit colour (say `magic_accent`) can paint more than one kind of element
+     * in an app, and it can only take one region's colour.
+     */
+    fun classify(module: String, name: String): ThemeRegion? {
         val n = name.lowercase()
         return when {
-            SETTINGS_ICON_COLORS[module]?.containsKey(name) == true -> Group.SETTINGS_ICONS
+            SETTINGS_ICON_COLORS[module]?.containsKey(name) == true -> ThemeRegion.SETTINGS_ICONS
             module in QS_MODULES && SYSTEM_UI_KEEP.any { it in n } -> null
-            module in QS_MODULES || n.startsWith("qs_") || "tile" in n -> Group.QUICK_SETTINGS
-            TAB_WORDS.any { it in n } -> Group.TAB_BAR
-            FAB_WORDS.any { it in n } -> Group.FLOATING
-            CONTROL_WORDS.any { it in n } -> Group.CONTROLS
-            else -> Group.OTHER
+            module in QS_MODULES && name in QS_SLIDER_NAMES -> ThemeRegion.QS_SLIDERS
+            module in QS_MODULES || n.startsWith("qs_") || "tile" in n -> ThemeRegion.QS_TILES
+            BOTTOM_TAB_WORDS.any { it in n } -> ThemeRegion.BOTTOM_TABS
+            TOP_TAB_WORDS.any { it in n } -> ThemeRegion.TOP_TABS
+            FAB_WORDS.any { it in n } -> ThemeRegion.FLOATING
+            PROGRESS_WORDS.any { it in n } -> ThemeRegion.PROGRESS
+            SWITCH_WORDS.any { it in n } -> ThemeRegion.SWITCHES
+            BUTTON_WORDS.any { it in n } -> ThemeRegion.BUTTONS
+            TEXT_WORDS.any { it in n } -> ThemeRegion.TEXT_HIGHLIGHT
+            else -> ThemeRegion.OTHER
         }
     }
 
@@ -318,9 +311,9 @@ object HonorColorPack {
     /** The Settings icon images of each module: path in the module's zip → PNG, per day/night mode. */
     private fun settingsIcons(context: Context, theme: ThemeSpec): Map<String, List<Pair<String, ByteArray>>> {
         val icons = iconTemplate(context)
-        val lightPlate = Group.SETTINGS_ICONS.color(theme, Variant.LIGHT)
+        val lightPlate = ThemeRegion.SETTINGS_ICONS.color(theme, Variant.LIGHT)
         val lightGlyph = qsContentColor(lightPlate)
-        val darkPlate = Group.SETTINGS_ICONS.color(theme, Variant.DARK)
+        val darkPlate = ThemeRegion.SETTINGS_ICONS.color(theme, Variant.DARK)
         val darkGlyph = qsContentColor(darkPlate)
         val dayDirs = icons.dirs.filter { !it.contains("-night") }
         val nightDirs = (icons.dirs.filter { it.contains("-night") } + dayDirs.map { "night/$it" }).distinct()
@@ -365,15 +358,15 @@ object HonorColorPack {
     suspend fun build(
         context: Context,
         theme: ThemeSpec,
-        groups: Set<Group>,
+        groups: Set<ThemeRegion>,
         wallpaper: ByteArray?,
         iconBundle: IconPack.IconsBundle? = null,
     ): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { str(R.string.pack_need_group) }
         val modules = template(context).modules
         val icons = listOfNotNull(
-            settingsIcons(context, theme).takeIf { Group.SETTINGS_ICONS in groups },
-            blankTabAnims().takeIf { Group.TAB_BAR in groups },
+            settingsIcons(context, theme).takeIf { ThemeRegion.SETTINGS_ICONS in groups },
+            blankTabAnims().takeIf { ThemeRegion.BOTTOM_TABS in groups },
         ).flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, lists) -> lists.flatten() }
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
@@ -425,13 +418,15 @@ object HonorColorPack {
         files: Map<String, List<Pair<String, String>>>,
         images: List<Pair<String, ByteArray>>,
         theme: ThemeSpec,
-        groups: Set<Group>,
+        groups: Set<ThemeRegion>,
     ): ByteArray? {
         val entries = mutableListOf<Pair<String, ByteArray>>()
-        val iconColors = SETTINGS_ICON_COLORS[module]?.takeIf { Group.SETTINGS_ICONS in groups }.orEmpty()
-        val extras = EXTRA_COLORS[module].orEmpty().filter { it.group in groups }
+        val iconColors = SETTINGS_ICON_COLORS[module]?.takeIf { ThemeRegion.SETTINGS_ICONS in groups }.orEmpty()
+        val extras = EXTRA_COLORS[module].orEmpty().filter { it.region in groups }
         val extraMain = iconColors.isNotEmpty() || extras.isNotEmpty()
-        val qsSystemUi = module == SYSTEM_UI && Group.QUICK_SETTINGS in groups
+        val qsTiles = module == SYSTEM_UI && ThemeRegion.QS_TILES in groups
+        val qsSliders = module == SYSTEM_UI && ThemeRegion.QS_SLIDERS in groups
+        val qsSystemUi = qsTiles || qsSliders
         val paths = files.keys + (if (extraMain) MAIN_FILES else emptySet()) +
             (if (qsSystemUi) MAIN_FILES + SYSTEM_UI_HNEXT_FILES else emptySet())
         for (path in paths) {
@@ -439,29 +434,29 @@ object HonorColorPack {
             val emitted = HashSet<String>()
             // SystemUI colours set here win over the template's value for the same name
             val forced = HashMap<String, Pair<String, Long>>()
-            if (qsSystemUi) {
-                val tile = Group.QUICK_SETTINGS.color(theme, variant)
+            if (qsSliders && path in MAIN_FILES) {
+                val fill = ThemeRegion.QS_SLIDERS.color(theme, variant)
+                val onFill = sliderGlyphColor(theme)
+                QS_SLIDER_FILLS.forEach { forced[it] = QS_SLIDER_FILL_ALPHA to fill }
+                QS_SLIDER_ICONS.forEach { forced[it] = "" to onFill }
+                VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onFill }
+            }
+            if (qsTiles && path in SYSTEM_UI_HNEXT_FILES) {
                 val onTile = qsGlyphColor(theme)
-                if (path in MAIN_FILES) {
-                    QS_SLIDER_FILLS.forEach { forced[it] = QS_SLIDER_FILL_ALPHA to tile }
-                    QS_SLIDER_ICONS.forEach { forced[it] = "" to onTile }
-                    VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onTile }
-                } else if (path in SYSTEM_UI_HNEXT_FILES) {
-                    ZEN_ICON_COLORS.forEach { forced[it] = "" to onTile }
-                }
+                ZEN_ICON_COLORS.forEach { forced[it] = "" to onTile }
             }
             val lines = files[path].orEmpty().mapNotNull { (name, alpha) ->
                 forced[name]?.let { (a, c) -> emitted += name; return@mapNotNull colorLine(name, a, c) }
-                val group = classify(module, name)?.takeIf { it in groups && it != Group.SETTINGS_ICONS } ?: return@mapNotNull null
+                val region = classify(module, name)?.takeIf { it in groups && it != ThemeRegion.SETTINGS_ICONS } ?: return@mapNotNull null
                 emitted += name
-                colorLine(name, alpha, group.color(theme, variant))
+                colorLine(name, alpha, region.color(theme, variant))
             }.toMutableList()
             forced.forEach { (name, v) -> if (emitted.add(name)) lines += colorLine(name, v.first, v.second) }
             if (path in MAIN_FILES) {
                 extras.forEach {
-                    if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.group.color(theme, variant))
+                    if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.region.color(theme, variant))
                 }
-                if (module == SYSTEM_UI && Group.QUICK_SETTINGS in groups) {
+                if (qsTiles) {
                     val qsOn = qsGlyphColor(theme)
                     QS_ON_ICONS.forEach {
                         if (emitted.add(it)) lines += colorLine(it, "", qsOn)
@@ -471,7 +466,7 @@ object HonorColorPack {
                     }
                 }
                 // Fallback XML vector icons carry fixed white glyphs, so keep white readable on their plate.
-                val base = darkForWhite(Group.SETTINGS_ICONS.color(theme, variant), 3.0)
+                val base = darkForWhite(ThemeRegion.SETTINGS_ICONS.color(theme, variant), 3.0)
                 iconColors.forEach { (name, shade) ->
                     if (emitted.add(name)) {
                         lines += colorLine(name, "", if (shade == Shade.LIGHTER) blend(base, 0xFFFFFFFF, 0.3) else base)
@@ -505,7 +500,7 @@ object HonorColorPack {
     }
 
     /** [argb] with its channels scaled down, keeping the hue, until white on it has [contrast]:1 contrast. */
-    private fun darkForWhite(argb: Long, contrast: Double): Long {
+    internal fun darkForWhite(argb: Long, contrast: Double): Long {
         var c = argb or 0xFF000000
         while (1.05 / (luminance(c) + 0.05) < contrast) {
             fun ch(shift: Int) = ((((c shr shift) and 0xFF) * 0.92).toLong()) shl shift
@@ -525,12 +520,12 @@ object HonorColorPack {
         return parts.indices.map { i -> parts.take(i + 1).joinToString("/") + "/" }
     }
 
-    /** The groups in the theme, for Theme Manager's short description. */
-    private fun brief(groups: Set<Group>, withIcons: Boolean): String =
+    /** The regions in the theme, for Theme Manager's short description. */
+    private fun brief(groups: Set<ThemeRegion>, withIcons: Boolean): String =
         groups.sortedBy { it.ordinal }.joinToString(", ") { it.label } +
             if (withIcons) " · " + str(R.string.theme_tab_icons) else ""
 
-    internal fun description(theme: ThemeSpec, groups: Set<Group>, withIcons: Boolean, brief: String = ""): String {
+    internal fun description(theme: ThemeSpec, groups: Set<ThemeRegion>, withIcons: Boolean, brief: String = ""): String {
         val version = System.currentTimeMillis() / 1000
         val iconShow = if (withIcons) "" else "\n<icon-show>false</icon-show>"
         return """<?xml version="1.0" encoding="UTF-8"?><HnTheme>
@@ -548,12 +543,12 @@ object HonorColorPack {
     private fun xmlEscape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     /** The light variant on the left half, the dark one on the right: a bar per group and a switch. */
-    private fun preview(theme: ThemeSpec, groups: Set<Group>, w: Int, h: Int): Bitmap {
+    private fun preview(theme: ThemeSpec, groups: Set<ThemeRegion>, w: Int, h: Int): Bitmap {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val shown = Group.entries.filter { it in groups }
-            .ifEmpty { listOf(Group.CONTROLS) }
+        val shown = ThemeRegion.entries.filter { it in groups }
+            .ifEmpty { listOf(ThemeRegion.SWITCHES) }
         for ((i, variant) in Variant.entries.withIndex()) {
             val left = w / 2f * i
             val right = left + w / 2f

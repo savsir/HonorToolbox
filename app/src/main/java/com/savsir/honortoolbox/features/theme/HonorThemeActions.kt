@@ -176,7 +176,7 @@ class HonorColorsAction internal constructor(
     /** [wallpaper] is an image picked from the gallery; null takes the current wallpaper. */
     private fun build(
         theme: ThemeSpec,
-        groups: Set<HonorColorPack.Group>,
+        groups: Set<ThemeRegion>,
         wallpaper: Uri?,
         includeIcons: Boolean,
         iconStyle: IconStyle,
@@ -233,7 +233,7 @@ class HonorColorsAction internal constructor(
             HonorPackSheet(
                 theme = req.theme,
                 showRoles = req.showRoles,
-                initialGroups = HonorColorPack.ACCENT_GROUPS,
+                initialGroups = HonorColorPack.ALL_REGIONS,
                 initialIncludeIcons = savedIncludeIcons,
                 onIconStyleChanged = onIconStyleChanged,
                 onOpenIcons = onOpenIcons,
@@ -295,12 +295,12 @@ fun rememberHonorColorsAction(
 private fun HonorPackSheet(
     theme: ThemeSpec,
     showRoles: Boolean,
-    initialGroups: Set<HonorColorPack.Group>,
+    initialGroups: Set<ThemeRegion>,
     initialIncludeIcons: Boolean,
     onIconStyleChanged: ((IconStyle) -> Unit)?,
     onOpenIcons: (() -> Unit)?,
     onDismiss: () -> Unit,
-    onBuild: (Set<HonorColorPack.Group>, Uri?, Boolean, IconStyle) -> Unit,
+    onBuild: (Set<ThemeRegion>, Uri?, Boolean, IconStyle) -> Unit,
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -478,42 +478,50 @@ private fun HonorPackSheet(
                 ) {
                     Text(
                         (if (groupsExpanded) "▾ " else "▸ ") +
-                            stringResource(R.string.hnt_customise_groups, groups.size, HonorColorPack.Group.entries.size),
+                            stringResource(R.string.hnt_customise_groups, groups.size, ThemeRegion.entries.size),
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 AnimatedVisibility(groupsExpanded) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HonorColorPack.Group.entries.forEach { g ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { groups = if (g in groups) groups - g else groups + g }
-                                    .padding(vertical = 4.dp),
-                            ) {
-                                Checkbox(
-                                    checked = g in groups,
-                                    onCheckedChange = { groups = if (it) groups + g else groups - g },
-                                )
-                                Column(Modifier.weight(1f)) {
-                                    Text(g.label, style = MaterialTheme.typography.bodyMedium)
-                                    Text(
-                                        if (showRoles) "${g.description} · ${g.role.label}" else g.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ThemeRegion.entries.groupBy { it.category }.forEach { (category, regions) ->
+                            Text(
+                                category.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                            )
+                            regions.forEach { g ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { groups = if (g in groups) groups - g else groups + g }
+                                        .padding(vertical = 4.dp),
+                                ) {
+                                    Checkbox(
+                                        checked = g in groups,
+                                        onCheckedChange = { groups = if (it) groups + g else groups - g },
                                     )
-                                }
-                                Variant.entries.forEach { v ->
-                                    Box(
-                                        Modifier
-                                            .padding(start = 4.dp)
-                                            .size(18.dp)
-                                            .background(Color(g.color(theme, v).toInt()), CircleShape)
-                                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(g.label, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            if (showRoles) "${g.description} · ${g.fallbackRole.label}" else g.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    (if (g.singleVariant) listOf(Variant.LIGHT) else Variant.entries).forEach { v ->
+                                        Box(
+                                            Modifier
+                                                .padding(start = 4.dp)
+                                                .size(18.dp)
+                                                .background(Color(g.color(theme, v).toInt()), CircleShape)
+                                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                        )
+                                    }
                                 }
                             }
                         }

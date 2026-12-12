@@ -94,7 +94,7 @@ object WallpaperPalette {
         }.getOrNull()
     }
 
-    private fun schemeFor(seed: Int, dark: Boolean, style: MonetTheme.Style): DynamicScheme {
+    internal fun schemeFor(seed: Int, dark: Boolean, style: MonetTheme.Style): DynamicScheme {
         val hct = Hct.fromInt(seed)
         return when (style) {
             MonetTheme.Style.TONAL_SPOT -> SchemeTonalSpot(hct, dark, 0.0)

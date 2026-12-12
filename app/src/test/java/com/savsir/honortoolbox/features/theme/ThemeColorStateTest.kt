@@ -49,13 +49,20 @@ class ThemeColorStateTest {
     }
 
     @Test
-    fun `HonorColorPack classify assigns FAB, QS, tabs, controls and keeps protected SystemUI entries`() {
-        assertEquals(HonorColorPack.Group.FLOATING, HonorColorPack.classify("framework-res-hnext", "magic_fab_bg_normal"))
-        assertEquals(HonorColorPack.Group.FLOATING, HonorColorPack.classify("com.android.settings", "hwfloatingbutton_pressed"))
-        assertEquals(HonorColorPack.Group.QUICK_SETTINGS, HonorColorPack.classify("com.android.systemui", "qs_tile_bg"))
-        assertNull(HonorColorPack.classify("com.android.systemui", "notification_card_bg"))
-        assertEquals(HonorColorPack.Group.TAB_BAR, HonorColorPack.classify("com.hihonor.filemanager", "magic_bottombar_text_on"))
-        assertEquals(HonorColorPack.Group.CONTROLS, HonorColorPack.classify("framework-res-hnext", "accent_magic"))
+    fun `HonorColorPack classify assigns each colour to its region and keeps protected SystemUI entries`() {
+        fun classify(module: String, name: String) = HonorColorPack.classify(module, name)
+        assertEquals(ThemeRegion.FLOATING, classify("framework-res-hnext", "magic_fab_bg_normal"))
+        assertEquals(ThemeRegion.FLOATING, classify("com.android.settings", "hwfloatingbutton_pressed"))
+        assertEquals(ThemeRegion.QS_TILES, classify("com.android.systemui", "qs_tile_bg"))
+        assertEquals(ThemeRegion.QS_SLIDERS, classify("com.android.systemui", "hncentralslider_progress_color"))
+        assertNull(classify("com.android.systemui", "notification_card_bg"))
+        assertEquals(ThemeRegion.BOTTOM_TABS, classify("com.hihonor.filemanager", "magic_bottombar_text_on"))
+        assertEquals(ThemeRegion.TOP_TABS, classify("framework-res-hnext", "hwsubtab_indicator_color"))
+        assertEquals(ThemeRegion.SWITCHES, classify("framework-res-hnext", "accent_magic"))
+        assertEquals(ThemeRegion.PROGRESS, classify("framework-res-hnext", "magic_color_progress"))
+        assertEquals(ThemeRegion.BUTTONS, classify("framework-res-hnext", "hwbutton_gradient_end_color"))
+        assertEquals(ThemeRegion.TEXT_HIGHLIGHT, classify("com.android.settings", "link_text_color"))
+        assertEquals(ThemeRegion.OTHER, classify("framework-res-hnext", "magic_functional_blue"))
     }
 
     private fun wcagLum(argb: Long): Double {
@@ -83,18 +90,19 @@ class ThemeColorStateTest {
     }
 
     @Test
-    fun `Group QUICK_SETTINGS uses the light-mode Settings icon colours in both modes`() {
+    fun `unset QS regions use the light-mode Settings icon colours in both modes`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec()
-        val expected = HonorColorPack.Group.SETTINGS_ICONS.color(spec, Variant.LIGHT)
+        val expected = ThemeRegion.SETTINGS_ICONS.color(spec, Variant.LIGHT)
         assertEquals(HonorColorPack.qsContentColor(expected), HonorColorPack.qsGlyphColor(spec))
-        assertEquals(expected, HonorColorPack.Group.QUICK_SETTINGS.color(spec, Variant.LIGHT))
-        assertEquals(expected, HonorColorPack.Group.QUICK_SETTINGS.color(spec, Variant.DARK))
+        assertEquals(expected, ThemeRegion.QS_TILES.color(spec, Variant.LIGHT))
+        assertEquals(expected, ThemeRegion.QS_TILES.color(spec, Variant.DARK))
+        assertEquals(expected, ThemeRegion.QS_SLIDERS.color(spec, Variant.DARK))
     }
 
     @Test
-    fun `Group CONTROLS dark mode retains readable contrast for white switch thumbs`() {
+    fun `SWITCHES dark mode retains readable contrast for white switch thumbs`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec()
-        val darkSwitchTrack = HonorColorPack.Group.CONTROLS.color(spec, Variant.DARK)
+        val darkSwitchTrack = ThemeRegion.SWITCHES.color(spec, Variant.DARK)
         val contrastWithWhite = 1.05 / (wcagLum(darkSwitchTrack) + 0.05)
         assertTrue("Expected >= 3.0 contrast against white thumb, got $contrastWithWhite", contrastWithWhite >= 3.0)
     }
@@ -109,10 +117,10 @@ class ThemeColorStateTest {
     }
 
     @Test
-    fun `Group SETTINGS_ICONS adapts between light and dark modes with contrasting glyph`() {
+    fun `SETTINGS_ICONS adapts between light and dark modes with contrasting glyph`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec()
-        val lightPlate = HonorColorPack.Group.SETTINGS_ICONS.color(spec, Variant.LIGHT)
-        val darkPlate = HonorColorPack.Group.SETTINGS_ICONS.color(spec, Variant.DARK)
+        val lightPlate = ThemeRegion.SETTINGS_ICONS.color(spec, Variant.LIGHT)
+        val darkPlate = ThemeRegion.SETTINGS_ICONS.color(spec, Variant.DARK)
         assertEquals(spec.color(ThemeRole.SETTINGS_ICON, Variant.LIGHT), lightPlate)
         assertEquals(spec.color(ThemeRole.SETTINGS_ICON, Variant.DARK), darkPlate)
         assertNotEquals(lightPlate, darkPlate)
@@ -127,5 +135,43 @@ class ThemeColorStateTest {
         assertNotEquals(tones.lightBg, tones.lightVividBg)
         assertNotEquals(tones.darkBg, tones.darkVividBg)
         assertEquals(tones.darkFg, tones.darkVividFg)
+    }
+
+    @Test
+    fun `a region colour overrides its role and survives the theme file`() {
+        val spec = ActiveColor().withWallpaperSeed(0xFF2B4BC8.toInt()).toThemeSpec()
+            .withRegionColor(ThemeRegion.PROGRESS, 0xFFC62828, editingDark = false, exact = false)
+            .withRegionColor(ThemeRegion.PROGRESS, 0xFFFF8A80, editingDark = true, exact = true)
+        assertEquals(0xFFC62828, ThemeRegion.PROGRESS.color(spec, Variant.LIGHT))
+        assertEquals(0xFFFF8A80, ThemeRegion.PROGRESS.color(spec, Variant.DARK))
+        assertEquals(spec.color(ThemeRole.ACCENT, Variant.LIGHT), ThemeRegion.TOP_TABS.color(spec, Variant.LIGHT))
+
+        val back = ThemeSpec.fromJson(spec.toJson())
+        assertEquals(spec.regions, back.regions)
+    }
+
+    @Test
+    fun `a theme file without regions still opens`() {
+        val json = ThemeSpec.default("Eski").toJson()
+        assertTrue(ThemeSpec.fromJson(json).regions.isEmpty())
+    }
+
+    @Test
+    fun `harmony suggestions follow the main colour but keep hand-picked regions`() {
+        val active = ActiveColor().withPickedColor(0xFF00897B, editingDark = false, exact = false)
+            .withHarmony(RegionHarmony.COMPLEMENTARY)
+            .withRegionColor(ThemeRegion.FLOATING, 0xFFFFB300, editingDark = false, exact = false)
+        val tabs = active.regions.getValue(ThemeRegion.BOTTOM_TABS)
+        assertTrue(!tabs.manual)
+        assertNotEquals(active.light, tabs.light)
+        assertEquals(active.light, active.regions.getValue(ThemeRegion.QS_TILES).light)
+
+        val recoloured = active.withPickedColor(0xFF6A1B9A, editingDark = false, exact = false)
+        assertNotEquals(tabs.light, recoloured.regions.getValue(ThemeRegion.BOTTOM_TABS).light)
+        assertEquals(0xFFFFB300, recoloured.regions.getValue(ThemeRegion.FLOATING).light)
+
+        val cleared = recoloured.withoutRegions()
+        assertTrue(cleared.regions.isEmpty())
+        assertNull(cleared.harmony)
     }
 }

@@ -17,10 +17,10 @@ class HonorColorPackTest {
     fun `description hides icon picker entry only when icons are omitted`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec("Test")
 
-        val withoutIcons = HonorColorPack.description(spec, HonorColorPack.ACCENT_GROUPS, withIcons = false)
+        val withoutIcons = HonorColorPack.description(spec, HonorColorPack.ALL_REGIONS, withIcons = false)
         assertTrue(withoutIcons.contains("<icon-show>false</icon-show>"))
 
-        val withIcons = HonorColorPack.description(spec, HonorColorPack.ACCENT_GROUPS, withIcons = true)
+        val withIcons = HonorColorPack.description(spec, HonorColorPack.ALL_REGIONS, withIcons = true)
         assertFalse(withIcons.contains("<icon-show>"))
     }
 

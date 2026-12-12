@@ -202,6 +202,21 @@ fun LazyListScope.colorTabContent(
         }
     }
 
+    item(key = "color-regions-header") { SectionHeader(stringResource(R.string.regions_header)) }
+    item(key = "color-regions") {
+        val controller = state.activeColor
+        SegmentCard {
+            RegionColorsContent(
+                theme = colorTheme,
+                harmony = c.harmony,
+                onHarmony = controller::setHarmony,
+                onSetColor = { region, argb, dark -> controller.setRegionColor(region, argb, dark, exact = dark) },
+                onClear = controller::clearRegion,
+                onClearAll = controller::clearRegions,
+            )
+        }
+    }
+
     item(key = "color-apply-header") { SectionHeader(stringResource(R.string.theme_step_apply)) }
     item(key = "color-apply-system") {
         SegmentCard(shape = segmentShape(0, 2)) {

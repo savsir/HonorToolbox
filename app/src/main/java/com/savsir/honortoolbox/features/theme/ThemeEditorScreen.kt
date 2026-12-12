@@ -89,6 +89,8 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
     )
 
     var theme by vm::theme
+    /** The harmony last suggested in this editor; the theme file keeps only the resulting colours. */
+    var regionHarmony by remember { mutableStateOf<RegionHarmony?>(null) }
     val savedName = vm.savedName
     var variant by remember { mutableStateOf(Variant.LIGHT) }
     var role by remember { mutableStateOf(ThemeRole.ACCENT) }
@@ -217,6 +219,26 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                     onPick = { seed ->
                         theme = t.withWallpaperSeed(seed, t.style)
                         vm.messages.send(str(R.string.editor_filled_from_wallpaper))
+                    },
+                )
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.regions_header)) }
+        item {
+            SegmentCard {
+                RegionColorsContent(
+                    theme = t,
+                    harmony = regionHarmony,
+                    onHarmony = {
+                        regionHarmony = it
+                        theme = t.withHarmony(it)
+                    },
+                    onSetColor = { region, argb, dark -> theme = t.withRegionColor(region, argb, dark, exact = dark) },
+                    onClear = { region -> theme = t.copy(regions = t.regions - region).withHarmony(regionHarmony) },
+                    onClearAll = {
+                        regionHarmony = null
+                        theme = t.copy(regions = emptyMap())
                     },
                 )
             }

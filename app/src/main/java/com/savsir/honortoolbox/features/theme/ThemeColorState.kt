@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.str
+import org.json.JSONObject
 
 /**
  * The single active colour shared across the "Renkler" and "İkonlar" tabs of "Tema ve renkler".
@@ -23,12 +24,16 @@ data class ActiveColor(
     val style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
     val seed: Int? = null,
     val hasUserSelection: Boolean = false,
+    /** Per-region colours for the Honor theme: picked by the user or suggested by [harmony]. */
+    val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
+    /** The harmony suggested region colours follow; null keeps regions on the main colour. */
+    val harmony: RegionHarmony? = null,
 ) {
     fun effectiveSeed(): Int = seed ?: light.toInt()
 
     fun withWallpaperSeed(newSeed: Int): ActiveColor {
         val (l, d) = WallpaperPalette.accent(newSeed, style)
-        return copy(light = l, dark = d, seed = newSeed, hasUserSelection = true)
+        return copy(light = l, dark = d, seed = newSeed, hasUserSelection = true).withSuggestions()
     }
 
     fun withPickedColor(argb: Long, editingDark: Boolean, exact: Boolean): ActiveColor = when {
@@ -38,23 +43,43 @@ data class ActiveColor(
             val darkTone = WallpaperPalette.accent(argb.toInt(), style).second
             copy(light = argb, dark = darkTone, seed = argb.toInt(), hasUserSelection = true)
         }
-    }
+    }.withSuggestions()
 
     fun withStyle(newStyle: MonetTheme.Style, exact: Boolean): ActiveColor {
-        if (exact) return copy(style = newStyle)
+        if (exact) return copy(style = newStyle).withSuggestions()
         val base = effectiveSeed()
         val (l, d) = WallpaperPalette.accent(base, newStyle)
         return copy(
             light = if (seed != null) l else light,
             dark = d,
             style = newStyle,
-        )
+        ).withSuggestions()
+    }
+
+    /** Picks [newHarmony] (null: no suggestions) and refills the regions the user did not set. */
+    fun withHarmony(newHarmony: RegionHarmony?): ActiveColor = copy(harmony = newHarmony).withSuggestions()
+
+    /** Sets [region]'s colour by hand; see [ThemeSpec.withRegionColor]. */
+    fun withRegionColor(region: ThemeRegion, argb: Long, editingDark: Boolean, exact: Boolean): ActiveColor =
+        copy(regions = toThemeSpec().withRegionColor(region, argb, editingDark, exact).regions, hasUserSelection = true)
+
+    /** Hands [region] back to the suggestion, or to the main colour when there is none. */
+    fun withoutRegion(region: ThemeRegion): ActiveColor = copy(regions = regions - region).withSuggestions()
+
+    /** Every region back on the main colour, suggestions off. */
+    fun withoutRegions(): ActiveColor = copy(regions = emptyMap(), harmony = null)
+
+    /** Recomputes the suggested (non-manual) region colours from the current main colour. */
+    private fun withSuggestions(): ActiveColor {
+        val manual = regions.filterValues { it.manual }
+        val suggested = harmony?.let { RegionPalette.suggest(light, dark, effectiveSeed(), style, it) }.orEmpty()
+        return copy(regions = suggested + manual)
     }
 
     /**
      * Converts the shared colour into a [ThemeSpec] for previews and [HonorColorPack]: surface
      * roles get harmonious Material You tones from the seed, while accent/control center/settings
-     * icons/FAB take the active [light] and [dark] colours.
+     * icons/FAB take the active [light] and [dark] colours, and [regions] are carried over.
      */
     fun toThemeSpec(name: String = str(R.string.role_accent)): ThemeSpec {
         val base = ThemeSpec.default(name, style).withWallpaperSeed(effectiveSeed(), style)
@@ -65,7 +90,7 @@ data class ActiveColor(
             ThemeRole.FLOATING,
         ).fold(base) { t, role ->
             t.with(role, Variant.LIGHT, light).with(role, Variant.DARK, dark)
-        }
+        }.copy(regions = regions)
     }
 }
 
@@ -77,6 +102,8 @@ private object ThemeColorPrefs {
     private const val KEY_HAS_SEED = "has_seed"
     private const val KEY_SEED = "seed"
     private const val KEY_HAS_USER = "has_user_selection"
+    private const val KEY_REGIONS = "regions"
+    private const val KEY_HARMONY = "harmony"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -91,6 +118,10 @@ private object ThemeColorPrefs {
             style = style,
             seed = seed,
             hasUserSelection = p.getBoolean(KEY_HAS_USER, false),
+            regions = p.getString(KEY_REGIONS, null)
+                ?.let { runCatching { ThemeRegion.fromJson(JSONObject(it)) }.getOrNull() }
+                .orEmpty(),
+            harmony = RegionHarmony.of(p.getString(KEY_HARMONY, null)),
         )
     }
 
@@ -100,6 +131,8 @@ private object ThemeColorPrefs {
             putLong(KEY_DARK, value.dark)
             putString(KEY_STYLE, value.style.id)
             putBoolean(KEY_HAS_USER, value.hasUserSelection)
+            putString(KEY_REGIONS, ThemeRegion.toJson(value.regions).toString())
+            if (value.harmony != null) putString(KEY_HARMONY, value.harmony.id) else remove(KEY_HARMONY)
             if (value.seed != null) {
                 putBoolean(KEY_HAS_SEED, true)
                 putInt(KEY_SEED, value.seed)
@@ -135,6 +168,15 @@ class ActiveColorController internal constructor(
 
     fun setStyle(newStyle: MonetTheme.Style, exact: Boolean) =
         update(state.withStyle(newStyle, exact))
+
+    fun setHarmony(harmony: RegionHarmony?) = update(state.withHarmony(harmony))
+
+    fun setRegionColor(region: ThemeRegion, argb: Long, editingDark: Boolean, exact: Boolean) =
+        update(state.withRegionColor(region, argb, editingDark, exact))
+
+    fun clearRegion(region: ThemeRegion) = update(state.withoutRegion(region))
+
+    fun clearRegions() = update(state.withoutRegions())
 
     fun resetToSystem() {
         ThemeColorPrefs.clear(context)

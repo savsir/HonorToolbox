@@ -57,16 +57,19 @@ enum class PreviewKind(@StringRes private val labelRes: Int) {
 
 private class Palette(private val theme: ThemeSpec, private val variant: Variant) {
     private fun c(role: ThemeRole) = Color(theme.color(role, variant).toInt())
-    val accent = c(ThemeRole.ACCENT)
-    val switchTrack = Color(HonorColorPack.Group.CONTROLS.color(theme, variant).toInt())
+    private fun r(region: ThemeRegion) = Color(region.color(theme, variant).toInt())
+    val switchTrack = r(ThemeRegion.SWITCHES)
+    val progress = r(ThemeRegion.PROGRESS)
+    val tab = r(ThemeRegion.BOTTOM_TABS)
     val card = c(ThemeRole.CARD)
     val page = c(ThemeRole.PAGE)
     val bar = c(ThemeRole.BAR)
-    val floating = c(ThemeRole.FLOATING)
-    private val tileColor = HonorColorPack.Group.QUICK_SETTINGS.color(theme, variant)
-    val tile = Color(tileColor.toInt())
+    val floating = r(ThemeRegion.FLOATING)
+    val tile = r(ThemeRegion.QS_TILES)
     val onTile = Color(HonorColorPack.qsGlyphColor(theme).toInt())
-    private val iconColor = HonorColorPack.Group.SETTINGS_ICONS.color(theme, variant)
+    val slider = r(ThemeRegion.QS_SLIDERS)
+    val onSlider = Color(HonorColorPack.sliderGlyphColor(theme).toInt())
+    private val iconColor = ThemeRegion.SETTINGS_ICONS.color(theme, variant)
     val icon = Color(iconColor.toInt())
     val onIcon = Color(HonorColorPack.qsContentColor(iconColor).toInt())
     val onPage = contentColorOn(page)
@@ -98,11 +101,14 @@ private fun CompactVariantCard(
 ) {
     val page = Color(theme.color(ThemeRole.PAGE, variant).toInt())
     val card = Color(theme.color(ThemeRole.CARD, variant).toInt())
-    val switchTrack = Color(HonorColorPack.Group.CONTROLS.color(theme, variant).toInt())
-    val qsColor = HonorColorPack.Group.QUICK_SETTINGS.color(theme, variant)
-    val tile = Color(qsColor.toInt())
+    val switchTrack = Color(ThemeRegion.SWITCHES.color(theme, variant).toInt())
+    val progress = Color(ThemeRegion.PROGRESS.color(theme, variant).toInt())
+    val slider = Color(ThemeRegion.QS_SLIDERS.color(theme, variant).toInt())
+    val tab = Color(ThemeRegion.BOTTOM_TABS.color(theme, variant).toInt())
+    val floating = Color(ThemeRegion.FLOATING.color(theme, variant).toInt())
+    val tile = Color(ThemeRegion.QS_TILES.color(theme, variant).toInt())
     val onTile = Color(HonorColorPack.qsGlyphColor(theme).toInt())
-    val iconColor = HonorColorPack.Group.SETTINGS_ICONS.color(theme, variant)
+    val iconColor = ThemeRegion.SETTINGS_ICONS.color(theme, variant)
     val iconPlate = Color(iconColor.toInt())
     val onIconPlate = Color(HonorColorPack.qsContentColor(iconColor).toInt())
     val onPage = contentColorOn(page)
@@ -148,6 +154,27 @@ private fun CompactVariantCard(
             Box(Modifier.width(26.dp).height(14.dp).background(switchTrack, CircleShape), contentAlignment = Alignment.CenterEnd) {
                 Box(Modifier.padding(2.dp).size(10.dp).background(Color.White, CircleShape))
             }
+        }
+        // Control Center slider, a progress bar, the selected bottom tab and a FAB, one per region
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.weight(1f).height(14.dp).background(card, CircleShape)) {
+                Box(Modifier.fillMaxWidth(0.6f).height(14.dp).background(slider, CircleShape))
+            }
+            Box(Modifier.size(14.dp).background(floating, RoundedCornerShape(4.dp)))
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.weight(1f).height(4.dp).background(card, CircleShape)) {
+                Box(Modifier.fillMaxWidth(0.45f).height(4.dp).background(progress, CircleShape))
+            }
+            Icon(Icons.Rounded.Apps, contentDescription = null, tint = tab, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -215,11 +242,23 @@ private fun SettingsMock(p: Palette) {
                     Icons.Rounded.Lock to stringResource(R.string.preview_security),
                 ),
             )
+            Box(Modifier.fillMaxWidth().height(4.dp).background(p.card, CircleShape)) {
+                Box(Modifier.fillMaxWidth(0.55f).height(4.dp).background(p.progress, CircleShape))
+            }
         }
         Spacer(Modifier.weight(1f))
-        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.BottomEnd) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.BottomEnd) {
             Box(Modifier.size(44.dp).background(p.floating, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, null, tint = contentColorOn(p.floating))
+                Icon(Icons.Rounded.Add, null, tint = Color.White)
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().background(p.bar, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            listOf(Icons.Rounded.Apps to true, Icons.Rounded.Search to false, Icons.Rounded.Notifications to false).forEach { (icon, on) ->
+                Icon(icon, null, tint = if (on) p.tab else p.onBar.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -292,7 +331,7 @@ private fun BigTile(p: Palette, icon: ImageVector, label: String, on: Boolean, m
 @Composable
 private fun MockSlider(p: Palette, icon: ImageVector, fraction: Float) {
     Box(Modifier.fillMaxWidth().height(40.dp).background(p.card, RoundedCornerShape(20.dp))) {
-        Box(Modifier.fillMaxWidth(fraction).height(40.dp).background(p.accent, RoundedCornerShape(20.dp)))
-        Icon(icon, null, tint = contentColorOn(p.accent), modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp).size(18.dp))
+        Box(Modifier.fillMaxWidth(fraction).height(40.dp).background(p.slider, RoundedCornerShape(20.dp)))
+        Icon(icon, null, tint = p.onSlider, modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp).size(18.dp))
     }
 }
