@@ -2,13 +2,10 @@ package com.savsir.honortoolbox.features.theme
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -69,14 +66,6 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
         title = stringResource(R.string.home_themes),
         subtitle = stringResource(tab.subtitle),
         onBack = nav::back,
-        actions = {
-            when (tab) {
-                ThemeTab.MONET -> IconButton(onClick = { colorState.techOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.common_tech_details))
-                }
-                else -> Unit
-            }
-        },
         floatingActionButton = {
             when (tab) {
                 ThemeTab.MONET -> ExtendedFloatingActionButton(

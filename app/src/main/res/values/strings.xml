@@ -243,8 +243,6 @@
     <string name="theme_build_honor">Build Honor theme</string>
     <string name="theme_status_changed">The system-wide colour was changed with this app.</string>
     <string name="theme_status_system">The phone\'s own colours are in use.</string>
-    <string name="theme_tech_body">Without root, the colour is written to Settings.Secure.theme_customization_overlay_packages as the Material You seed colour (system_palette); SystemUI builds the whole palette from it. For Honor\'s own apps a .hnt package is added to Theme Manager. With Shizuku running as root, colours can also be applied directly as fabricated overlays.</string>
-    <string name="theme_active_overlays">Active overlays:</string>
     <string name="import_failed">Could not import: %1$s</string>
     <string name="monet_tonal_spot">Balanced</string>
     <string name="monet_vibrant">Vibrant</string>

@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,7 +67,6 @@ class ColorTabState internal constructor(
     var hasMonetBackup by mutableStateOf(MonetTheme.hasBackup(context))
     var steps by mutableStateOf<List<OverlayApplier.Step>?>(null)
     var busy by mutableStateOf<String?>(null)
-    var techOpen by mutableStateOf(false)
 
     /** The phone's colours were changed with this app, so there is something to undo. */
     val changed: Boolean get() = overlays.isNotEmpty() || hasMonetBackup
@@ -371,35 +368,4 @@ fun ColorTabState.applySystem(shizukuReady: Boolean, messenger: Messenger) {
 fun ColorTabDialogs(state: ColorTabState) {
     state.busy?.let { ApplyingDialog(it) }
     state.steps?.let { StepsDialog(it) { state.steps = null } }
-    if (state.techOpen) TechDialog(state) { state.techOpen = false }
-}
-
-/** How the colour reaches the system, the command it runs and the overlays this app installed. */
-@Composable
-private fun TechDialog(state: ColorTabState, onDismiss: () -> Unit) {
-    val c = state.activeColor.state
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_tech_details)) },
-        text = {
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.theme_tech_body), style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        "cmd overlay fabricate --user 0 --target android --name htb_accent_light_0 " +
-                            "android:color/accent_device_default_light 0x1c 0x%08x".format(c.light and 0xFFFFFFFF),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (state.overlays.isNotEmpty()) {
-                        Text(stringResource(R.string.theme_active_overlays), style = MaterialTheme.typography.titleSmall)
-                        state.overlays.forEach { (id, on) ->
-                            Text("${if (on) "●" else "○"} $id", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
-    )
 }

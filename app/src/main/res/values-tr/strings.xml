@@ -242,8 +242,6 @@
     <string name="theme_build_honor">Honor teması oluştur</string>
     <string name="theme_status_changed">Telefon geneli renk bu uygulamayla değiştirildi.</string>
     <string name="theme_status_system">Telefonun kendi renkleri kullanılıyor.</string>
-    <string name="theme_tech_body">Root olmadan: renk, Settings.Secure.theme_customization_overlay_packages ayarına Material You tohum rengi (system_palette) olarak yazılır; SystemUI tüm paleti bundan üretir. Honor\'un kendi uygulamaları için Tema Yöneticisi\'ne .hnt paketi eklenir. Root\'lu Shizuku ile renkler doğrudan fabricated overlay olarak da uygulanabilir.</string>
-    <string name="theme_active_overlays">Etkin overlay\'ler:</string>
     <string name="import_failed">İçe aktarılamadı: %1$s</string>
     <string name="monet_tonal_spot">Dengeli</string>
     <string name="monet_vibrant">Canlı</string>
