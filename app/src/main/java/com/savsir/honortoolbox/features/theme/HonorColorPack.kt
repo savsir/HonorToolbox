@@ -183,12 +183,19 @@ object HonorColorPack {
         ),
     )
 
-    /** A colour the template lacks, with its alpha in the light and the night file. */
-    private class ExtraColor(val name: String, val region: ThemeRegion, val alpha: String = "")
+    /**
+     * A colour the template lacks, with its alpha in the light and the night file. [variant], when
+     * set, is the region tone written to both files.
+     */
+    private class ExtraColor(val name: String, val region: ThemeRegion, val alpha: String = "", val variant: Variant? = null)
 
     /**
      * Colours the template theme left blue, so they are not in `hnt_colors.json`, read from the
-     * apps: the Themes app's selected tab icons (`ic_tabbar_*_on`).
+     * apps: the Themes app's selected tab icons (`ic_tabbar_*_on`), and the highlighted text
+     * (connected network or device, section titles) of the Wi-Fi and Bluetooth lists opened from
+     * the Control Center: `hnnotification_accent_trans_mode` in Settings, which draws them, and
+     * `dialog_list_item_chosen_color_trans_mode` in SystemUI (both stock #8FB6FF). They sit on dark
+     * frosted glass in both modes, so they take the night (pastel) tone of the text colour.
      *
      * Not themable: the Clock's big "+" (`float_add`) is an `HnTransRelativeLayout` whose glass
      * colour the app writes in code (`BlurParam.setColors`, #2771FF light, #3D7FFF night), so no
@@ -196,6 +203,12 @@ object HonorColorPack {
      */
     private val EXTRA_COLORS: Map<String, List<ExtraColor>> = mapOf(
         "com.hihonor.android.thememanager" to listOf(ExtraColor("bottom_nav_icon_color", ThemeRegion.BOTTOM_TABS)),
+        "com.android.settings" to listOf(
+            ExtraColor("hnnotification_accent_trans_mode", ThemeRegion.TEXT_HIGHLIGHT, variant = Variant.DARK),
+        ),
+        SYSTEM_UI to listOf(
+            ExtraColor("dialog_list_item_chosen_color_trans_mode", ThemeRegion.TEXT_HIGHLIGHT, variant = Variant.DARK),
+        ),
     )
 
     /**
@@ -515,7 +528,7 @@ object HonorColorPack {
             forced.forEach { (name, v) -> if (emitted.add(name)) lines += colorLine(name, v.first, v.second) }
             if (path in MAIN_FILES) {
                 extras.forEach {
-                    if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.region.color(theme, variant))
+                    if (emitted.add(it.name)) lines += colorLine(it.name, it.alpha, it.region.color(theme, it.variant ?: variant))
                 }
                 if (qsTiles) {
                     val qsOn = qsGlyphColor(theme)
