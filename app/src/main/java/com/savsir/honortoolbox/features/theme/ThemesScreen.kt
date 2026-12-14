@@ -84,6 +84,7 @@ class ColorTabState internal constructor(
             try {
                 steps = if (exact) OverlayApplier.apply(context, theme, setOf(ThemeRole.ACCENT))
                 else MonetTheme.applySeed(context, c.light, c.style)
+                if (steps.orEmpty().any { it.result.isSuccess }) WallpaperWatch.markThemed(context, ThemeTab.MONET)
             } finally {
                 busy = null
             }

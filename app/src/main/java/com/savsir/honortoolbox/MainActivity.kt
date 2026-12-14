@@ -60,6 +60,7 @@ import com.savsir.honortoolbox.features.settings.SettingsScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
 import com.savsir.honortoolbox.features.theme.ThemeEditorScreen
 import com.savsir.honortoolbox.features.theme.ThemeHubScreen
+import com.savsir.honortoolbox.features.theme.WallpaperWatch
 import com.savsir.honortoolbox.features.update.AppUpdateScreen
 import com.savsir.honortoolbox.features.wallpaper.WallpaperScreen
 import com.savsir.honortoolbox.ui.HomeScreen
@@ -80,6 +81,9 @@ class MainActivity : ComponentActivity() {
     /** A theme file opened from another app, waiting to be imported. */
     private var pendingImport by mutableStateOf<String?>(null)
 
+    /** The "Tema ve renkler" tab to open, from the "wallpaper changed" notification. */
+    private var pendingThemeTab by mutableStateOf<String?>(null)
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppSettings.wrap(newBase))
     }
@@ -87,7 +91,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) pendingImport = importUri(intent)
+        if (savedInstanceState == null) {
+            pendingImport = importUri(intent)
+            pendingThemeTab = themeTab(intent)
+        }
         setContent {
             val themeMode by AppSettings.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by AppSettings.dynamicColor.collectAsStateWithLifecycle()
@@ -103,7 +110,12 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             HonorToolboxTheme(darkTheme = dark, dynamicColor = dynamicColor) {
-                AppRoot(pendingImport = pendingImport, onImportHandled = { pendingImport = null })
+                AppRoot(
+                    pendingImport = pendingImport,
+                    onImportHandled = { pendingImport = null },
+                    pendingThemeTab = pendingThemeTab,
+                    onThemeTabHandled = { pendingThemeTab = null },
+                )
             }
         }
     }
@@ -111,14 +123,24 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         importUri(intent)?.let { pendingImport = it }
+        themeTab(intent)?.let { pendingThemeTab = it }
     }
+
+    /** The tab a tap on the "wallpaper changed" notification opens; asks it to refresh the colour. */
+    private fun themeTab(intent: Intent?): String? =
+        intent?.getStringExtra(WallpaperWatch.EXTRA_TAB)?.also { WallpaperWatch.requestRefresh(this) }
 
     private fun importUri(intent: Intent?): String? =
         intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.toString()
 }
 
 @Composable
-private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
+private fun AppRoot(
+    pendingImport: String?,
+    onImportHandled: () -> Unit,
+    pendingThemeTab: String?,
+    onThemeTabHandled: () -> Unit,
+) {
     val nav = rememberNavigator()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -141,6 +163,12 @@ private fun AppRoot(pendingImport: String?, onImportHandled: () -> Unit) {
                 nav.go(Screen.THEME_EDITOR, theme.name)
             }
             .onFailure { messenger.show(str(R.string.theme_import_failed, it.message.orEmpty())) }
+    }
+
+    LaunchedEffect(pendingThemeTab) {
+        val tab = pendingThemeTab ?: return@LaunchedEffect
+        onThemeTabHandled()
+        nav.go(Screen.THEMES, tab)
     }
 
     BackHandler(enabled = nav.canGoBack) { nav.back() }

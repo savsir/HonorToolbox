@@ -103,6 +103,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Every 15 minutes: suggest a theme refresh when the wallpaper's colours changed -->
+        <service
+            android:name=".features.theme.WallpaperWatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Downloaded update APKs and exported themes -->
         <provider
             android:name="androidx.core.content.FileProvider"

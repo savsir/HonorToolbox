@@ -693,6 +693,11 @@
     <string name="settings_dynamic_color_sub">Take the app\'s colours from the wallpaper; when off, Honor blue is used.</string>
     <string name="settings_changes">Changes</string>
     <string name="settings_auto_reapply_sub">Bring back changes reset by a restart or system update automatically.</string>
+    <string name="wallpaper_watch_channel">Theme suggestions</string>
+    <string name="wallpaper_watch_title">Your wallpaper changed</string>
+    <string name="wallpaper_watch_body">Tap to take the theme colours from the new wallpaper.</string>
+    <string name="wallpaper_watch_setting">Suggest a theme for a new wallpaper</string>
+    <string name="wallpaper_watch_setting_sub">After you applied a colour here, a notification offers to refresh it when the wallpaper changes.</string>
     <string name="settings_app">App</string>
     <string name="home_settings_sub">Language, theme, automatic re-apply and updates</string>
     <string name="debloat_list_menu">Export or import list</string>

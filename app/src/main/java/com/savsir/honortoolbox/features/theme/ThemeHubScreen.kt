@@ -10,11 +10,13 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
@@ -51,6 +53,14 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
     val honor = rememberHonorColorsAction()
 
     val colorState = rememberColorTabState(activeColor, honor, shizukuReady)
+    val context = LocalContext.current
+    // Opened from the "wallpaper changed" notification: take the colour from the new wallpaper
+    LaunchedEffect(Unit) {
+        if (WallpaperWatch.consumeRefresh(context)) {
+            honor.options.picked = null
+            colorState.useWallpaper(null)
+        }
+    }
 
     val tabs: @Composable () -> Unit = {
         PrimaryTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent) {

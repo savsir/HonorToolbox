@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import com.savsir.honortoolbox.core.AppLanguage
 import com.savsir.honortoolbox.core.AppSettings
 import com.savsir.honortoolbox.core.ThemeMode
 import com.savsir.honortoolbox.features.backup.AutoReapply
+import com.savsir.honortoolbox.features.theme.WallpaperWatch
 import com.savsir.honortoolbox.ui.AboutDialog
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
@@ -61,6 +63,7 @@ fun SettingsScreen(nav: Navigator) {
     val dynamicColor by AppSettings.dynamicColor.collectAsStateWithLifecycle()
     val language = remember { AppSettings.language(context) }
     var autoReapply by remember { mutableStateOf(AutoReapply.isEnabled(context)) }
+    var wallpaperWatch by remember { mutableStateOf(WallpaperWatch.isEnabled(context)) }
     var showAbout by remember { mutableStateOf(false) }
 
     // Turning re-apply on asks for notifications; it stays on without them, only silent
@@ -72,6 +75,15 @@ fun SettingsScreen(nav: Navigator) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+
+    fun setWallpaperWatch(on: Boolean) {
+        WallpaperWatch.setEnabled(context, on)
+        wallpaperWatch = on
+        if (on && !AutoReapply.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val changesCount = if (WallpaperWatch.isSupported) 3 else 2
 
     ToolScaffold(title = stringResource(R.string.settings_title), onBack = nav::back) {
         item(key = "language-header") { SectionHeader(stringResource(R.string.settings_language)) }
@@ -119,7 +131,7 @@ fun SettingsScreen(nav: Navigator) {
         item(key = "changes-header") { SectionHeader(stringResource(R.string.settings_changes)) }
         item(key = "auto-reapply") {
             SwitchRow(
-                index = 0, count = 2,
+                index = 0, count = changesCount,
                 icon = Icons.Rounded.Autorenew,
                 title = stringResource(R.string.auto_reapply_title),
                 subtitle = stringResource(R.string.settings_auto_reapply_sub),
@@ -127,8 +139,18 @@ fun SettingsScreen(nav: Navigator) {
                 onChange = ::setAutoReapply,
             )
         }
+        if (WallpaperWatch.isSupported) item(key = "wallpaper-watch") {
+            SwitchRow(
+                index = 1, count = changesCount,
+                icon = Icons.Rounded.Wallpaper,
+                title = stringResource(R.string.wallpaper_watch_setting),
+                subtitle = stringResource(R.string.wallpaper_watch_setting_sub),
+                checked = wallpaperWatch,
+                onChange = ::setWallpaperWatch,
+            )
+        }
         item(key = "backup") {
-            LinkRow(1, 2, Icons.Rounded.SettingsBackupRestore, stringResource(R.string.backup_title), null) { nav.go(Screen.BACKUP) }
+            LinkRow(changesCount - 1, changesCount, Icons.Rounded.SettingsBackupRestore, stringResource(R.string.backup_title), null) { nav.go(Screen.BACKUP) }
         }
 
         item(key = "app-header") { SectionHeader(stringResource(R.string.settings_app)) }

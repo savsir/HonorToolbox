@@ -230,7 +230,12 @@ class HonorColorsAction internal constructor(
                     wallpaperMissing = jpeg == null
                     ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle))
                 }
-                    .onSuccess { r -> if (r.isSuccess) done = true else messenger.result(r) }
+                    .onSuccess { r ->
+                        if (r.isSuccess) {
+                            done = true
+                            WallpaperWatch.markThemed(context, ThemeTab.HONOR)
+                        } else messenger.result(r)
+                    }
                     .onFailure { messenger.show(str(R.string.hnt_build_failed, it.message.orEmpty())) }
             } finally {
                 iconProgress = null
