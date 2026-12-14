@@ -28,6 +28,8 @@ data class ActiveColor(
     val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
     /** The harmony suggested region colours follow; null keeps regions on the main colour. */
     val harmony: RegionHarmony? = null,
+    /** Light-mode (dark) or night (pastel) tone for the Control Center's "on" colours. */
+    val controlCenterTone: ControlCenterTone = ControlCenterTone.DARK,
 ) {
     fun effectiveSeed(): Int = seed ?: light.toInt()
 
@@ -66,6 +68,8 @@ data class ActiveColor(
     /** Hands [region] back to the suggestion, or to the main colour when there is none. */
     fun withoutRegion(region: ThemeRegion): ActiveColor = copy(regions = regions - region).withSuggestions()
 
+    fun withControlCenterTone(tone: ControlCenterTone): ActiveColor = copy(controlCenterTone = tone)
+
     /** Every region back on the main colour, suggestions off. */
     fun withoutRegions(): ActiveColor = copy(regions = emptyMap(), harmony = null)
 
@@ -90,7 +94,7 @@ data class ActiveColor(
             ThemeRole.FLOATING,
         ).fold(base) { t, role ->
             t.with(role, Variant.LIGHT, light).with(role, Variant.DARK, dark)
-        }.copy(regions = regions)
+        }.copy(regions = regions, controlCenterTone = controlCenterTone)
     }
 }
 
@@ -104,6 +108,7 @@ private object ThemeColorPrefs {
     private const val KEY_HAS_USER = "has_user_selection"
     private const val KEY_REGIONS = "regions"
     private const val KEY_HARMONY = "harmony"
+    private const val KEY_CC_TONE = "control_center_tone"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -122,6 +127,7 @@ private object ThemeColorPrefs {
                 ?.let { runCatching { ThemeRegion.fromJson(JSONObject(it)) }.getOrNull() }
                 .orEmpty(),
             harmony = RegionHarmony.of(p.getString(KEY_HARMONY, null)),
+            controlCenterTone = ControlCenterTone.of(p.getString(KEY_CC_TONE, null)) ?: defaults.controlCenterTone,
         )
     }
 
@@ -133,6 +139,7 @@ private object ThemeColorPrefs {
             putBoolean(KEY_HAS_USER, value.hasUserSelection)
             putString(KEY_REGIONS, ThemeRegion.toJson(value.regions).toString())
             if (value.harmony != null) putString(KEY_HARMONY, value.harmony.id) else remove(KEY_HARMONY)
+            putString(KEY_CC_TONE, value.controlCenterTone.id)
             if (value.seed != null) {
                 putBoolean(KEY_HAS_SEED, true)
                 putInt(KEY_SEED, value.seed)
@@ -173,6 +180,8 @@ class ActiveColorController internal constructor(
 
     fun setRegionColor(region: ThemeRegion, argb: Long, editingDark: Boolean, exact: Boolean) =
         update(state.withRegionColor(region, argb, editingDark, exact))
+
+    fun setControlCenterTone(tone: ControlCenterTone) = update(state.withControlCenterTone(tone))
 
     fun clearRegion(region: ThemeRegion) = update(state.withoutRegion(region))
 

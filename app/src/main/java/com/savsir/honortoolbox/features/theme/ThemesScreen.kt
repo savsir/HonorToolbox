@@ -327,6 +327,7 @@ fun LazyListScope.honorTabContent(
                 onClearAll = controller::clearRegions,
                 included = honor.groups,
                 onIncluded = honor::setIncluded,
+                onControlCenterTone = controller::setControlCenterTone,
             )
         }
     }

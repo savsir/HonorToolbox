@@ -17,12 +17,29 @@ enum class RegionCategory(@StringRes private val labelRes: Int) {
 }
 
 /**
+ * How the Control Center's "on" colours read: [DARK] takes the light-mode tone of the colour (the
+ * light-mode Settings icon plate, with pale glyphs), [LIGHT] the pastel night-mode tone (with deep
+ * same-hue glyphs). [variant] is the palette the single-variant regions read from.
+ */
+enum class ControlCenterTone(val id: String, @StringRes private val labelRes: Int, val variant: Variant) {
+    DARK("dark", R.string.cc_tone_dark, Variant.LIGHT),
+    LIGHT("light", R.string.cc_tone_light, Variant.DARK);
+
+    val label: String get() = str(labelRes)
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id }
+    }
+}
+
+/**
  * A part of the system UI that can take its own colour in the Honor colour theme
  * ([HonorColorPack]), like Theme Park's per-area colours. Without an entry in
  * [ThemeSpec.regions] a region follows [fallbackRole].
  *
  * [singleVariant] regions live in the Control Center, which mixes day and night resources on dark
- * frosted glass even in light mode, so both modes share the light colour.
+ * frosted glass even in light mode, so both modes share one colour: the light or the night tone,
+ * as [ThemeSpec.controlCenterTone] says.
  * [whiteContentContrast] is set for regions drawn with fixed white thumbs or glyphs (switches,
  * checkboxes, FABs): their colour is darkened, hue kept, until white reads on it.
  */
@@ -52,16 +69,16 @@ enum class ThemeRegion(
 
     /**
      * The colour chosen for this region in [variant], before any contrast fix: the user's or
-     * suggested colour, else [fallbackRole]. Unset Quick Settings tiles follow the light-mode
-     * Settings icon plate in both modes, so they match the Settings list icons, and unset sliders
-     * follow the tiles.
+     * suggested colour, else [fallbackRole]. Unset Quick Settings tiles follow the Settings icon
+     * plate of the [ControlCenterTone]'s mode in both modes, so they match the Settings list icons,
+     * and unset sliders follow the tiles.
      */
     fun baseColor(theme: ThemeSpec, variant: Variant): Long {
-        val v = if (singleVariant) Variant.LIGHT else variant
+        val v = if (singleVariant) theme.controlCenterTone.variant else variant
         theme.regions[this]?.let { return it.get(v) }
         return when (this) {
-            QS_TILES -> SETTINGS_ICONS.baseColor(theme, Variant.LIGHT)
-            QS_SLIDERS -> QS_TILES.baseColor(theme, Variant.LIGHT)
+            QS_TILES -> SETTINGS_ICONS.baseColor(theme, v)
+            QS_SLIDERS -> QS_TILES.baseColor(theme, v)
             else -> theme.color(fallbackRole, v)
         }
     }

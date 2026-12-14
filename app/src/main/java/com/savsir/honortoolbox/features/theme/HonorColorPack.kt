@@ -133,7 +133,10 @@ object HonorColorPack {
         "qs_large_tile_text_color",
     )
 
-    /** Glyph colour on an "on" Quick Settings tile (and the focus mode icons). */
+    /**
+     * Glyph colour on an "on" Quick Settings tile (and the focus mode icons): pale on the dark
+     * [ControlCenterTone], deep same-hue on the light one, since it follows the tile's own colour.
+     */
     fun qsGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_TILES.color(theme, Variant.LIGHT))
 
     /** Icon colour on the Control Center slider fill and the volume panel. */

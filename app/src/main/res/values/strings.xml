@@ -397,6 +397,9 @@
     <string name="region_reset">Back to automatic colour</string>
     <string name="regions_reset_all">Put every area back on the main colour</string>
     <string name="region_single_variant">The Control Center uses the same colour in light and dark mode.</string>
+    <string name="cc_tone_title">Active colours</string>
+    <string name="cc_tone_dark">Dark</string>
+    <string name="cc_tone_light">Light</string>
     <string name="region_light_hint">The dark mode colour is derived from this one.</string>
     <string name="region_dark_hint">Changes only the dark mode colour.</string>
     <string name="region_contrast_note">Darkened if needed so the white thumb or icon on it stays readable.</string>

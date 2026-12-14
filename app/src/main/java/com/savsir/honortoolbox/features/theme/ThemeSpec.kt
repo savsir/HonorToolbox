@@ -67,6 +67,8 @@ data class ThemeSpec(
     val style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
     /** Per-region colours for the Honor colour theme; a region without one follows its role. */
     val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
+    /** Whether the Control Center's "on" colours take the light-mode (dark) or night (pastel) tone. */
+    val controlCenterTone: ControlCenterTone = ControlCenterTone.DARK,
 ) {
     fun color(role: ThemeRole, variant: Variant): Long =
         (if (variant == Variant.DARK) dark else light)[role] ?: DEFAULT_LIGHT.getValue(role)
@@ -112,6 +114,7 @@ data class ThemeSpec(
         .put("dark", colorsJson(dark))
         .put("targets", JSONArray(targets.map { it.toJson() }))
         .apply { if (regions.isNotEmpty()) put("regions", ThemeRegion.toJson(regions)) }
+        .apply { if (controlCenterTone != ControlCenterTone.DARK) put("controlCenterTone", controlCenterTone.id) }
         .toString(2)
 
     companion object {
@@ -171,6 +174,7 @@ data class ThemeSpec(
                 author = o.optString("author"),
                 style = MonetTheme.Style.of(o.optString("style")) ?: MonetTheme.Style.TONAL_SPOT,
                 regions = ThemeRegion.fromJson(o.optJSONObject("regions")),
+                controlCenterTone = ControlCenterTone.of(o.optString("controlCenterTone")) ?: ControlCenterTone.DARK,
             )
         }
 

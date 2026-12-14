@@ -100,6 +100,22 @@ class ThemeColorStateTest {
     }
 
     @Test
+    fun `light Control Center tone uses the pastel night tone with deep glyphs`() {
+        val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt())
+            .withControlCenterTone(ControlCenterTone.LIGHT).toThemeSpec()
+        val expected = ThemeRegion.SETTINGS_ICONS.color(spec, Variant.DARK)
+        assertEquals(expected, ThemeRegion.QS_TILES.color(spec, Variant.LIGHT))
+        assertEquals(expected, ThemeRegion.QS_TILES.color(spec, Variant.DARK))
+        assertEquals(expected, ThemeRegion.QS_SLIDERS.color(spec, Variant.LIGHT))
+        val glyph = HonorColorPack.qsGlyphColor(spec)
+        assertEquals(glyph, HonorColorPack.sliderGlyphColor(spec))
+        assertTrue(wcagLum(glyph) < wcagLum(expected))
+        val contrast = (wcagLum(expected) + 0.05) / (wcagLum(glyph) + 0.05)
+        assertTrue("Expected contrast >= 4.5, got $contrast", contrast >= 4.5)
+        assertEquals(ControlCenterTone.LIGHT, ThemeSpec.fromJson(spec.toJson()).controlCenterTone)
+    }
+
+    @Test
     fun `SWITCHES dark mode retains readable contrast for white switch thumbs`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec()
         val darkSwitchTrack = ThemeRegion.SWITCHES.color(spec, Variant.DARK)
