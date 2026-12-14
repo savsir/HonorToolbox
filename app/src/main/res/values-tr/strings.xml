@@ -659,10 +659,7 @@
     <string name="hunter_found_desc">Ayar avcısıyla bulundu</string>
     <string name="privacy_info">Sistem uygulamalarındaki reklamları, önerileri ve kullanım verisi gönderen servisleri kapatın. Yalnızca bu telefonda bulunanlar gösterilir; kapattıklarınızı istediğiniz zaman buradan tekrar açabilirsiniz.</string>
     <string name="privacy_find_yourself">Ayar avcısıyla kendin bul</string>
-    <string name="privacy_turn_off_recommended">Önerilenlerin hepsini kapat</string>
     <string name="privacy_oaid_header">Reklam kimliği (OAID)</string>
-    <string name="privacy_batch_body">Hepsi bu ekrandan tekrar açılabilir.</string>
-    <string name="privacy_batch_done">%1$d / %2$d kapatıldı</string>
     <plurals name="privacy_none_found">
         <item quantity="one">Bilinen %1$d ayarın hiçbiri bu telefonda bulunamadı.</item>
         <item quantity="other">Bilinen %1$d ayarın hiçbiri bu telefonda bulunamadı.</item>
@@ -670,10 +667,6 @@
     <plurals name="privacy_hidden">
         <item quantity="one">Bu telefonda olmayan %1$d ayar gizlendi.</item>
         <item quantity="other">Bu telefonda olmayan %1$d ayar gizlendi.</item>
-    </plurals>
-    <plurals name="privacy_batch_title">
-        <item quantity="one">%1$d öğe kapatılsın mı?</item>
-        <item quantity="other">%1$d öğe kapatılsın mı?</item>
     </plurals>
     <string name="compat_subtitle">Uyumluluk: bu telefonda neler çalışır</string>
     <string name="compat_question">Bu telefonda neler çalışır?</string>

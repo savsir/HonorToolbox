@@ -660,10 +660,7 @@
     <string name="hunter_found_desc">Found with the setting hunter</string>
     <string name="privacy_info">Turn off ads, recommendations and usage-data services in system apps. Only what exists on this phone is shown; you can turn anything back on here at any time.</string>
     <string name="privacy_find_yourself">Find them yourself with the setting hunter</string>
-    <string name="privacy_turn_off_recommended">Turn off all recommended</string>
     <string name="privacy_oaid_header">Advertising ID (OAID)</string>
-    <string name="privacy_batch_body">Each can be turned back on from this screen.</string>
-    <string name="privacy_batch_done">Turned off %1$d / %2$d</string>
     <plurals name="privacy_none_found">
         <item quantity="one">The %1$d known setting was not found on this phone.</item>
         <item quantity="other">None of the %1$d known settings were found on this phone.</item>
@@ -671,10 +668,6 @@
     <plurals name="privacy_hidden">
         <item quantity="one">%1$d setting not on this phone is hidden.</item>
         <item quantity="other">%1$d settings not on this phone are hidden.</item>
-    </plurals>
-    <plurals name="privacy_batch_title">
-        <item quantity="one">Turn off %1$d item?</item>
-        <item quantity="other">Turn off %1$d items?</item>
     </plurals>
     <string name="compat_subtitle">Compatibility: what works on this phone</string>
     <string name="compat_question">What works on this phone?</string>

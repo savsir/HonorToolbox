@@ -1,8 +1,6 @@
 package com.savsir.honortoolbox.features.keys
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -13,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -24,10 +21,8 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyCategory
 import com.savsir.honortoolbox.data.TweakStatus
 import com.savsir.honortoolbox.features.debloat.OaidCard
-import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
-import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
@@ -41,8 +36,8 @@ private val PRIVACY_CATEGORIES = listOf(KeyCategory.ADS, KeyCategory.TELEMETRY)
 
 /**
  * Ads, recommendations and telemetry in one place: the database entries of those categories that
- * exist on this phone, each with a switch, one button that applies every recommended "off", and a
- * shortcut to Honor's personalised-ads (OAID) switch.
+ * exist on this phone, each with a switch, and a shortcut to Honor's personalised-ads (OAID)
+ * switch.
  */
 @Composable
 fun PrivacyScreen(nav: Navigator) {
@@ -53,7 +48,6 @@ fun PrivacyScreen(nav: Navigator) {
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
     var items by remember { mutableStateOf<List<TweakStatus>?>(null) }
     var missing by remember { mutableIntStateOf(0) }
-    var confirmAll by remember { mutableStateOf(false) }
 
     suspend fun reload() {
         val all = app.keyDatabase.load().filter { it.category in PRIVACY_CATEGORIES }
@@ -69,8 +63,6 @@ fun PrivacyScreen(nav: Navigator) {
         val fresh = TweakActions.refresh(context, s)
         items = items?.map { if (it.tweak.id == s.tweak.id) fresh else it }
     }
-
-    fun recommendedOff(list: List<TweakStatus>) = list.filter { it.tweak.recommended == "off" && it.isOn == true }
 
     ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_privacy), subtitle = app.device.summary, onBack = nav::back) {
         item {
@@ -89,13 +81,6 @@ fun PrivacyScreen(nav: Navigator) {
                 }
             }
             else -> {
-                item {
-                    Button(
-                        onClick = { confirmAll = true },
-                        enabled = recommendedOff(list).isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.privacy_turn_off_recommended)) }
-                }
                 PRIVACY_CATEGORIES.forEach { category ->
                     val group = list.filter { it.tweak.category == category }
                     if (group.isEmpty()) return@forEach
@@ -109,22 +94,5 @@ fun PrivacyScreen(nav: Navigator) {
         }
         item { SectionHeader(stringResource(R.string.privacy_oaid_header)) }
         item { OaidCard() }
-    }
-
-    if (confirmAll) {
-        val targets = recommendedOff(items.orEmpty())
-        ConfirmDialog(
-            title = pluralStringResource(R.plurals.privacy_batch_title, targets.size, targets.size),
-            text = targets.joinToString("\n") { "• ${it.tweak.title}" } + "\n\n" + stringResource(R.string.privacy_batch_body),
-            confirm = stringResource(R.string.pkg_action_disable),
-            onConfirm = {
-                scope.launch {
-                    val results = targets.map { TweakActions.set(it.tweak, false) }
-                    messenger.show(str(R.string.privacy_batch_done, results.count { it.ok }, results.size))
-                    reload()
-                }
-            },
-            onDismiss = { confirmAll = false },
-        )
     }
 }
