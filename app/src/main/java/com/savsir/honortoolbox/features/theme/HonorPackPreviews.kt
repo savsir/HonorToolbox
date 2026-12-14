@@ -9,16 +9,15 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.format.DateFormat
-import com.savsir.honortoolbox.R
-import com.savsir.honortoolbox.str
 import java.util.Date
 import java.util.Locale
 
 /**
  * The gallery Theme Manager shows on a theme's page, drawn with plain Canvas: the names and
  * sizes are the ones real themes (Dark_Olive, Sand) ship under `preview/`.
- * - [cover]: a Settings page in the theme's light colours (`cover.jpg`, also `icon_small.jpg`).
- * - [lockScreen]: the wallpaper with the chosen [ClockStyle] (`preview_unlock_0.jpg`).
+ * - [lockScreen]: the wallpaper with the chosen [ClockStyle] (`preview_unlock_0.jpg`); its top
+ *   [COVER_H] rows are also the list cover (`cover.jpg`, `icon_small.jpg`), so the theme looks
+ *   the same in the list as on its page.
  * - [homeScreen]: the wallpaper with the bundled icons (`preview_icons_0.jpg`).
  * - [controlCenter]: tiles and sliders in their region colours (`preview_widget_0.jpg`).
  */
@@ -41,7 +40,8 @@ internal object HonorPackPreviews {
     ): List<Pair<String, ByteArray>> {
         val wall = wallpaper?.let { decodeWallpaper(it) }
         try {
-            val cover = cover(theme, W, COVER_H)
+            val lock = lockScreen(context, theme, wall, clock)
+            val cover = Bitmap.createBitmap(lock, 0, 0, W, COVER_H)
             val small = Bitmap.createScaledBitmap(cover, 510, 906, true).let { scaled ->
                 // Theme Manager's list thumbnail is landscape: the top of the page
                 Bitmap.createBitmap(scaled, 0, 0, 510, 345).also { if (it !== scaled) scaled.recycle() }
@@ -49,7 +49,7 @@ internal object HonorPackPreviews {
             return listOf(
                 "preview/cover.jpg" to cover.toJpgAndRecycle(),
                 "preview/icon_small.jpg" to small.toJpgAndRecycle(),
-                "preview/preview_unlock_0.jpg" to lockScreen(context, theme, wall, clock).toJpgAndRecycle(),
+                "preview/preview_unlock_0.jpg" to lock.toJpgAndRecycle(),
                 "preview/preview_icons_0.jpg" to homeScreen(theme, wall, icons).toJpgAndRecycle(),
                 "preview/preview_widget_0.jpg" to controlCenter(theme, wall).toJpgAndRecycle(),
             )
@@ -191,56 +191,4 @@ internal object HonorPackPreviews {
         }
         return out
     }
-
-    /** A Settings page in the light colours: title, search bar and cards of rows with icons and switches. */
-    fun cover(theme: ThemeSpec, w: Int, h: Int): Bitmap {
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        val v = Variant.LIGHT
-        val page = theme.color(ThemeRole.PAGE, v).toInt()
-        val card = theme.color(ThemeRole.CARD, v).toInt()
-        val plate = ThemeRegion.SETTINGS_ICONS.color(theme, v)
-        val glyph = HonorColorPack.qsContentColor(plate).toInt()
-        val switch = ThemeRegion.SWITCHES.color(theme, v).toInt()
-        val ink = if (luma(page) > 0.5f) 0xFF1A1A1A.toInt() else WHITE
-        val faint = (ink and 0x00FFFFFF) or 0x26000000
-        c.drawColor(page)
-        val pad = w * 0.05f
-        c.drawText(str(R.string.preview_settings), pad, h * 0.11f, text(w * 0.085f, ink, bold = true).apply {
-            textAlign = Paint.Align.LEFT
-            clearShadowLayer()
-        })
-        c.drawRoundRect(RectF(pad, h * 0.14f, w - pad, h * 0.14f + w * 0.11f), w * 0.055f, w * 0.055f, fill(faint))
-
-        val rowH = w * 0.15f
-        var top = h * 0.14f + w * 0.11f + pad
-        val cards = listOf(3, 4, 3)
-        var row = 0
-        for (count in cards) {
-            val cardRect = RectF(pad, top, w - pad, top + rowH * count)
-            c.drawRoundRect(cardRect, w * 0.04f, w * 0.04f, fill(card))
-            for (i in 0 until count) {
-                val cy = top + rowH * i + rowH / 2
-                val s = rowH * 0.44f
-                val il = pad * 2
-                c.drawRoundRect(RectF(il, cy - s / 2, il + s, cy + s / 2), s * 0.3f, s * 0.3f, fill(plate.toInt()))
-                c.drawCircle(il + s / 2, cy, s * 0.2f, fill(glyph))
-                val tl = il + s + pad
-                c.drawRoundRect(RectF(tl, cy - rowH * 0.07f, tl + w * (0.28f + (row % 3) * 0.06f), cy + rowH * 0.07f), rowH * 0.07f, rowH * 0.07f, fill(faint))
-                if (row % 2 == 0) {
-                    val sw = rowH * 0.62f
-                    val sh = rowH * 0.34f
-                    val sr = RectF(w - pad * 2 - sw, cy - sh / 2, w - pad * 2, cy + sh / 2)
-                    c.drawRoundRect(sr, sh / 2, sh / 2, fill(switch))
-                    c.drawCircle(sr.right - sh / 2, cy, sh * 0.38f, fill(WHITE))
-                }
-                row++
-            }
-            top += rowH * count + pad
-        }
-        return out
-    }
-
-    private fun luma(argb: Int): Float =
-        (0.299f * (argb shr 16 and 0xFF) + 0.587f * (argb shr 8 and 0xFF) + 0.114f * (argb and 0xFF)) / 255f
 }
