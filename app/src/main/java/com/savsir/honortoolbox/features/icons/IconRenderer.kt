@@ -180,6 +180,8 @@ object IconRenderer {
         "com.hihonor.filemanager", "com.hihonor.hidisk", "com.huawei.filemanager", "com.huawei.hidisk" -> R.drawable.ic_pixel_files
         "com.hihonor.calendar", "com.huawei.calendar", "com.android.calendar" -> R.drawable.ic_pixel_calendar
         "com.hihonor.deskclock", "com.huawei.deskclock", "com.android.deskclock", "com.hihonor.clock", "com.huawei.clock" -> R.drawable.ic_pixel_clock
+        // The Honor calculator icon is a gradient the glyph extraction cannot separate cleanly.
+        "com.hihonor.calculator", "com.huawei.calculator", "com.android.calculator2" -> R.drawable.ic_pixel_calculator
         else -> null
     }
 
