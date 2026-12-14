@@ -6,6 +6,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import com.google.android.material.color.utilities.Hct
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.icons.IconPack
@@ -211,6 +215,18 @@ object HonorColorPack {
         "com.hihonor.hnofficelauncher" to listOf("anim_bottom_myfile", "anim_bottom_recently"),
     )
 
+    /**
+     * The uikit switch knob drawables [switchThumbs] replaces: the knob itself and the selector
+     * the switch style names as its thumb (the engine may only theme the drawable a view asks for,
+     * not one nested in a selector), and the knob's 20dp size at xxhdpi.
+     */
+    private val THUMB_DRAWABLES = listOf("hwswitch_thumb", "hwswitch_selector_inner_magic")
+    private const val THUMB_PX = 60
+
+    /** `hnswitch_thumb_outline` in the light and the night resources. */
+    private const val THUMB_OUTLINE_LIGHT = 0x0C000000L
+    private const val THUMB_OUTLINE_DARK = 0x19000000L
+
     /** Control Center slider and volume panel fills, apart from the tiles. */
     private val QS_SLIDER_NAMES = QS_SLIDER_FILLS + "volume_image_color"
     private val BOTTOM_TAB_WORDS = listOf("bottomnavigation", "bottombar", "bottom_nav")
@@ -329,6 +345,49 @@ object HonorColorPack {
         }
     }
 
+    /**
+     * The uikit `HwSwitch` knob (`hwswitch_thumb`, a 20dp vector: a faint outline ring around a
+     * white disc filled with `magic_color_fg_inverse`) painted per mode in the glyph colour a
+     * Settings list icon would have on the switch's track colour (by default the Settings icon
+     * plate itself), like Material You's onPrimary thumb, for every module whose template has
+     * `hnswitch_` colours. The disc's colour name is shared with other inverse foregrounds, so the
+     * drawable is replaced instead; the "|" mark on it is drawn in code and keeps following the track.
+     */
+    private fun switchThumbs(modules: Map<String, Map<String, List<Pair<String, String>>>>, theme: ThemeSpec): Map<String, List<Pair<String, ByteArray>>> {
+        val light = paintThumb(qsContentColor(ThemeRegion.SWITCHES.color(theme, Variant.LIGHT)), THUMB_OUTLINE_LIGHT)
+        val dark = paintThumb(qsContentColor(ThemeRegion.SWITCHES.color(theme, Variant.DARK)), THUMB_OUTLINE_DARK)
+        // Only the xxhdpi folders: a PNG in plain res/drawable/ (where the stock XML lives) is
+        // taken as mdpi and drawn three times too big; without it the engine falls back to the
+        // theme's density folder and decodes the PNG at 480dpi
+        val files = THUMB_DRAWABLES.flatMap { name ->
+            listOf(
+                "res/drawable-xxhdpi/$name.png" to light,
+                "res/drawable-night-xxhdpi/$name.png" to dark,
+                "night/res/drawable-xxhdpi/$name.png" to dark,
+            )
+        }
+        return modules.filterValues { byPath -> byPath.values.any { set -> set.any { it.first.startsWith("hnswitch_") } } }
+            .mapValues { files }
+    }
+
+    /** [THUMB_PX] square PNG of the knob: the outline disc, then the fill inset by a twentieth. */
+    private fun paintThumb(fill: Long, outline: Long): ByteArray {
+        val bitmap = Bitmap.createBitmap(THUMB_PX, THUMB_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val c = THUMB_PX / 2f
+        paint.color = outline.toInt()
+        canvas.drawCircle(c, c, c, paint)
+        // The vector's ring is cut out, not drawn under the disc: clear it so the outline stays faint
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        canvas.drawCircle(c, c, c * 0.9f, paint)
+        paint.xfermode = null
+        paint.color = fill.toInt()
+        canvas.drawCircle(c, c, c * 0.9f, paint)
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            .also { bitmap.recycle() }
+    }
+
     private fun template(context: Context): Template = template ?: synchronized(this) {
         template ?: loadTemplate(context).also { template = it }
     }
@@ -368,6 +427,7 @@ object HonorColorPack {
         val icons = listOfNotNull(
             settingsIcons(context, theme).takeIf { ThemeRegion.SETTINGS_ICONS in groups },
             blankTabAnims().takeIf { ThemeRegion.BOTTOM_TABS in groups },
+            switchThumbs(modules, theme).takeIf { ThemeRegion.SWITCHES in groups },
         ).flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, lists) -> lists.flatten() }
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
         ZipOutputStream(file.outputStream().buffered()).use { zip ->

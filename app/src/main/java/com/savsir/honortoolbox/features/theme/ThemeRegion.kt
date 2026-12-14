@@ -40,8 +40,8 @@ enum class ControlCenterTone(val id: String, @StringRes private val labelRes: In
  * [singleVariant] regions live in the Control Center, which mixes day and night resources on dark
  * frosted glass even in light mode, so both modes share one colour: the light or the night tone,
  * as [ThemeSpec.controlCenterTone] says.
- * [whiteContentContrast] is set for regions drawn with fixed white thumbs or glyphs (switches,
- * checkboxes, FABs): their colour is darkened, hue kept, until white reads on it.
+ * [whiteContentContrast] is set for regions drawn with fixed white glyphs (FABs): their colour
+ * is darkened, hue kept, until white reads on it.
  */
 enum class ThemeRegion(
     val id: String,
@@ -54,7 +54,7 @@ enum class ThemeRegion(
 ) {
     QS_TILES("qsTiles", RegionCategory.CONTROL_CENTER, R.string.region_qs_tiles, R.string.region_qs_tiles_desc, ThemeRole.SETTINGS_ICON, singleVariant = true),
     QS_SLIDERS("qsSliders", RegionCategory.CONTROL_CENTER, R.string.region_qs_sliders, R.string.region_qs_sliders_desc, ThemeRole.SETTINGS_ICON, singleVariant = true),
-    SWITCHES("switches", RegionCategory.CONTROLS, R.string.region_switches, R.string.region_switches_desc, ThemeRole.ACCENT, whiteContentContrast = 3.2),
+    SWITCHES("switches", RegionCategory.CONTROLS, R.string.region_switches, R.string.region_switches_desc, ThemeRole.SETTINGS_ICON),
     PROGRESS("progress", RegionCategory.CONTROLS, R.string.region_progress, R.string.region_progress_desc, ThemeRole.ACCENT),
     BOTTOM_TABS("bottomTabs", RegionCategory.NAVIGATION, R.string.region_bottom_tabs, R.string.region_bottom_tabs_desc, ThemeRole.ACCENT),
     TOP_TABS("topTabs", RegionCategory.NAVIGATION, R.string.region_top_tabs, R.string.region_top_tabs_desc, ThemeRole.ACCENT),
@@ -71,14 +71,18 @@ enum class ThemeRegion(
      * The colour chosen for this region in [variant], before any contrast fix: the user's or
      * suggested colour, else [fallbackRole]. Unset Quick Settings tiles follow the Settings icon
      * plate of the [ControlCenterTone]'s mode in both modes, so they match the Settings list icons,
-     * and unset sliders follow the tiles.
+     * and unset sliders follow the tiles. Unset switches follow the Settings icon plate of each
+     * mode, so their knob (painted in the icons' glyph colour) reads like a Material You switch.
      */
     fun baseColor(theme: ThemeSpec, variant: Variant): Long {
         val v = if (singleVariant) theme.controlCenterTone.variant else variant
-        theme.regions[this]?.let { return it.get(v) }
+        // Switches only keep a hand-picked colour: themes saved with an older harmony suggestion
+        // for them fall back to the Settings icon plate too
+        theme.regions[this]?.takeIf { it.manual || this != SWITCHES }?.let { return it.get(v) }
         return when (this) {
             QS_TILES -> SETTINGS_ICONS.baseColor(theme, v)
             QS_SLIDERS -> QS_TILES.baseColor(theme, v)
+            SWITCHES -> SETTINGS_ICONS.baseColor(theme, v)
             else -> theme.color(fallbackRole, v)
         }
     }

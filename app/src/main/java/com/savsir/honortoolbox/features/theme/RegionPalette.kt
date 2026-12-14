@@ -32,7 +32,6 @@ object RegionPalette {
     private val SLOTS: Map<ThemeRegion, Int> = mapOf(
         ThemeRegion.QS_TILES to 0,
         ThemeRegion.SETTINGS_ICONS to 0,
-        ThemeRegion.SWITCHES to 0,
         ThemeRegion.BUTTONS to 0,
         ThemeRegion.OTHER to 0,
         ThemeRegion.QS_SLIDERS to 1,

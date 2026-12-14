@@ -58,6 +58,7 @@ private class Palette(private val theme: ThemeSpec, private val variant: Variant
     private fun c(role: ThemeRole) = Color(theme.color(role, variant).toInt())
     private fun r(region: ThemeRegion) = Color(region.color(theme, variant).toInt())
     val switchTrack = r(ThemeRegion.SWITCHES)
+    val switchThumb = Color(HonorColorPack.qsContentColor(ThemeRegion.SWITCHES.color(theme, variant)).toInt())
     val progress = r(ThemeRegion.PROGRESS)
     val tab = r(ThemeRegion.BOTTOM_TABS)
     val card = c(ThemeRole.CARD)
@@ -173,7 +174,7 @@ private fun MockCard(p: Palette, rows: List<Pair<ImageVector, String>>, toggle: 
                 Text(label, color = p.onCard, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 if (toggle && i == 0) {
                     Box(Modifier.width(30.dp).height(16.dp).background(p.switchTrack, CircleShape), contentAlignment = Alignment.CenterEnd) {
-                        Box(Modifier.padding(2.dp).size(12.dp).background(Color.White, CircleShape))
+                        Box(Modifier.padding(2.dp).size(12.dp).background(p.switchThumb, CircleShape))
                     }
                 } else {
                     Text("›", color = p.onCard.copy(alpha = 0.5f), fontSize = 14.sp)
