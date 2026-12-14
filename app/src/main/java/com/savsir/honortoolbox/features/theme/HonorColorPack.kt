@@ -6,9 +6,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
 import com.google.android.material.color.utilities.Hct
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.icons.IconPack
@@ -26,8 +23,8 @@ import java.util.zip.ZipOutputStream
  *
  * The colour names come from `assets/hnt_colors.json`, made by `tools/extract_hnt_colors.py` from
  * a theme known to recolour the system blue (Sand). Layout of the result:
- * - `description.xml` (`<HnTheme>`) and `preview/` with `cover.jpg` and `icon_small.jpg`; the
- *   `preview/` directory entry itself is required.
+ * - `description.xml` (`<HnTheme>`) and `preview/` with the gallery [HonorPackPreviews] draws;
+ *   the `preview/` directory entry itself is required.
  * - One nested zip per package (plus `framework-res`, `framework-res-hnext`, `stock`) holding
  *   `theme.xml`, `night/theme.xml` and, for MagicUI kit colours inside that app,
  *   `framework-res-hnext/theme.xml` and its `night/` twin: `<resources><color name=…>`, by
@@ -373,8 +370,8 @@ object HonorColorPack {
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
             zip.putEntry("description.xml", description(theme, groups, withIcons = iconBundle != null, brief = brief(groups, iconBundle != null)).toByteArray())
             zip.putDirectory("preview/")
-            zip.putEntry("preview/cover.jpg", preview(theme, groups, 1280, 2405).toJpgAndRecycle())
-            zip.putEntry("preview/icon_small.jpg", preview(theme, groups, 951, 633).toJpgAndRecycle())
+            HonorPackPreviews.all(context, theme, wallpaper, clock, iconBundle?.previewIcons.orEmpty())
+                .forEach { (path, jpg) -> zip.putEntry(path, jpg) }
             if (wallpaper != null) {
                 zip.putDirectory("wallpaper/")
                 WALLPAPER_FILES.forEach { zip.putEntry(it, wallpaper) }
@@ -542,36 +539,4 @@ object HonorColorPack {
     }
 
     private fun xmlEscape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-    /** The light variant on the left half, the dark one on the right: a bar per group and a switch. */
-    private fun preview(theme: ThemeSpec, groups: Set<ThemeRegion>, w: Int, h: Int): Bitmap {
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val shown = ThemeRegion.entries.filter { it in groups }
-            .ifEmpty { listOf(ThemeRegion.SWITCHES) }
-        for ((i, variant) in Variant.entries.withIndex()) {
-            val left = w / 2f * i
-            val right = left + w / 2f
-            paint.color = theme.color(ThemeRole.PAGE, variant).toInt()
-            c.drawRect(left, 0f, right, h.toFloat(), paint)
-            val pad = w * 0.06f
-            val rowH = (h - 2 * pad) / (shown.size.coerceAtLeast(1) * 1.6f)
-            shown.forEachIndexed { j, group ->
-                val top = pad + j * rowH * 1.6f
-                paint.color = theme.color(ThemeRole.CARD, variant).toInt()
-                c.drawRoundRect(RectF(left + pad, top, right - pad, top + rowH), rowH / 3, rowH / 3, paint)
-                paint.color = group.color(theme, variant).toInt()
-                val r = rowH * 0.28f
-                val cy = top + rowH / 2
-                // A switch in the "on" position, in the group's colour
-                c.drawRoundRect(RectF(right - pad * 2 - r * 3.4f, cy - r, right - pad * 2, cy + r), r, r, paint)
-                paint.color = 0xFFFFFFFF.toInt()
-                c.drawCircle(right - pad * 2 - r, cy, r * 0.75f, paint)
-                paint.color = group.color(theme, variant).toInt()
-                c.drawRoundRect(RectF(left + pad * 2, cy - r * 0.35f, left + (right - left) * 0.45f, cy + r * 0.35f), r * 0.35f, r * 0.35f, paint)
-            }
-        }
-        return out
-    }
 }

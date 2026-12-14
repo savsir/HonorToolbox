@@ -217,7 +217,7 @@ class HonorColorsAction internal constructor(
                         context = context,
                         style = iconStyle,
                         shared = effectiveShared,
-                        collectPreview = false,
+                        collectPreview = true,
                     ) { d, t -> iconProgress = d to t }
                     iconProgress = null
                     // A whole theme replaces the home wallpaper with its own, so it carries one:
