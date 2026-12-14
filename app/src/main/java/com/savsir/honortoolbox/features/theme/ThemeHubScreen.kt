@@ -60,41 +60,43 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
         }
     }
 
-    ToolScaffold(
-        needsShizuku = true,
-        header = tabs,
-        title = stringResource(R.string.home_themes),
-        subtitle = stringResource(tab.subtitle),
-        onBack = nav::back,
-        floatingActionButton = {
+    LivePreviewTheme(activeColor.state) {
+        ToolScaffold(
+            needsShizuku = true,
+            header = tabs,
+            title = stringResource(R.string.home_themes),
+            subtitle = stringResource(tab.subtitle),
+            onBack = nav::back,
+            floatingActionButton = {
+                when (tab) {
+                    ThemeTab.MONET -> ExtendedFloatingActionButton(
+                        onClick = { colorState.applySystem(shizukuReady, messenger) },
+                        icon = { Icon(Icons.Rounded.PhoneAndroid, null) },
+                        text = { Text(stringResource(R.string.theme_apply_phone)) },
+                    )
+                    ThemeTab.HONOR -> ExtendedFloatingActionButton(
+                        onClick = { colorState.buildHonor(shizukuReady, iconsState.style, messenger) },
+                        icon = { Icon(Icons.Rounded.Palette, null) },
+                        text = { Text(stringResource(R.string.theme_build_honor)) },
+                    )
+                }
+            },
+        ) {
             when (tab) {
-                ThemeTab.MONET -> ExtendedFloatingActionButton(
-                    onClick = { colorState.applySystem(shizukuReady, messenger) },
-                    icon = { Icon(Icons.Rounded.PhoneAndroid, null) },
-                    text = { Text(stringResource(R.string.theme_apply_phone)) },
+                ThemeTab.MONET -> monetTabContent(
+                    state = colorState,
+                    shizukuReady = shizukuReady,
                 )
-                ThemeTab.HONOR -> ExtendedFloatingActionButton(
-                    onClick = { colorState.buildHonor(shizukuReady, iconsState.style, messenger) },
-                    icon = { Icon(Icons.Rounded.Palette, null) },
-                    text = { Text(stringResource(R.string.theme_build_honor)) },
+                ThemeTab.HONOR -> honorTabContent(
+                    state = colorState,
+                    icons = iconsState,
+                    shizukuReady = shizukuReady,
                 )
             }
-        },
-    ) {
-        when (tab) {
-            ThemeTab.MONET -> monetTabContent(
-                state = colorState,
-                shizukuReady = shizukuReady,
-            )
-            ThemeTab.HONOR -> honorTabContent(
-                state = colorState,
-                icons = iconsState,
-                shizukuReady = shizukuReady,
-            )
         }
-    }
 
-    ColorTabDialogs(colorState)
-    IconsTabDialogs(iconsState, activeColor.state)
-    honor.Dialogs()
+        ColorTabDialogs(colorState)
+        IconsTabDialogs(iconsState, activeColor.state)
+        honor.Dialogs()
+    }
 }
