@@ -335,7 +335,6 @@ fun LazyListScope.honorTabContent(
     iconsTabContent(
         state = icons,
         sharedColor = c,
-        shizukuReady = shizukuReady,
     )
     if (!shizukuReady) {
         item(key = "honor-shizuku") { InfoText(stringResource(R.string.hnt_needs_shizuku)) }

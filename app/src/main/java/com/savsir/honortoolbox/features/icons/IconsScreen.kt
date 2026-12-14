@@ -26,9 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -44,7 +41,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,20 +57,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.ColorSelector
-import com.savsir.honortoolbox.features.theme.HntKind
 import com.savsir.honortoolbox.features.theme.MonetTheme
-import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
-import com.savsir.honortoolbox.features.theme.ThemeManagerReadyDialog
-import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentShape
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Number of installed apps shown in the live preview. */
@@ -83,18 +73,13 @@ private const val PREVIEW_COUNT = 12
 @Stable
 class IconsTabState internal constructor(
     val context: Context,
-    private val scope: CoroutineScope,
     initialSeed: Int,
-    val hasThemeManager: Boolean,
 ) {
     /** Every launcher app, read in the background; null until then. */
     var allApps by mutableStateOf<List<IconPack.App>?>(null)
     var style by mutableStateOf(IconStyle.load(context))
     var lastMonetSeed by mutableStateOf(style.monetSeed ?: initialSeed)
     var editingForeground by mutableStateOf(false)
-    var progress by mutableStateOf<Pair<Int, Int>?>(null)
-    var done by mutableStateOf(false)
-    var failure by mutableStateOf<String?>(null)
     var showAllPreview by mutableStateOf(false)
     /** The live preview icons; null until the first set is drawn. */
     var preview by mutableStateOf<List<ImageBitmap>?>(null)
@@ -103,30 +88,13 @@ class IconsTabState internal constructor(
         style = s
         s.save(context)
     }
-
-    fun buildIconTheme(shared: ActiveColor) {
-        progress = 0 to 0
-        scope.launch {
-            try {
-                val file = IconPack.build(context, style, shared = shared) { d, t -> progress = d to t }
-                val r = ThemeManagerFiles.install(file)
-                if (r.isSuccess) done = true else failure = r.output.ifBlank { str(R.string.file_copy_failed) }
-            } catch (e: Exception) {
-                failure = e.message ?: e.javaClass.simpleName
-            } finally {
-                progress = null
-            }
-        }
-    }
 }
 
 @Composable
 fun rememberIconsTabState(activeColor: ActiveColor): IconsTabState {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val hasThemeManager = remember { ThemeManagerFiles.isInstalled(context) }
-    val state = remember(context, scope) {
-        IconsTabState(context, scope, activeColor.effectiveSeed(), hasThemeManager)
+    val state = remember(context) {
+        IconsTabState(context, activeColor.effectiveSeed())
     }
 
     // Listing apps loads every label: keep it off the main thread so the screen opens at once.
@@ -168,7 +136,6 @@ fun rememberIconsTabState(activeColor: ActiveColor): IconsTabState {
 fun LazyListScope.iconsTabContent(
     state: IconsTabState,
     sharedColor: ActiveColor,
-    shizukuReady: Boolean,
 ) {
     val style = state.style
     item(key = "icons-info") {
@@ -372,43 +339,10 @@ fun LazyListScope.iconsTabContent(
             )
         }
     }
-
-    item(key = "icons-build") {
-        Button(
-            enabled = shizukuReady && state.hasThemeManager && state.progress == null,
-            onClick = { state.buildIconTheme(sharedColor) },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) { Text(stringResource(R.string.icons_build)) }
-    }
 }
 
 @Composable
 fun IconsTabDialogs(state: IconsTabState, sharedColor: ActiveColor) {
-    state.progress?.let { (d, t) ->
-        AlertDialog(
-            onDismissRequest = {},
-            confirmButton = {},
-            title = { Text(stringResource(R.string.icons_drawing)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinearWavyProgressIndicator(
-                        progress = { if (t == 0) 0f else d / t.toFloat() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(if (t == 0) stringResource(R.string.icons_reading_apps) else "$d / $t", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-        )
-    }
-    if (state.done) ThemeManagerReadyDialog(HntKind.ICONS) { state.done = false }
-    state.failure?.let {
-        AlertDialog(
-            onDismissRequest = { state.failure = null },
-            title = { Text(stringResource(R.string.icons_build_failed)) },
-            text = { Text(it) },
-            confirmButton = { TextButton(onClick = { state.failure = null }) { Text(stringResource(R.string.common_ok)) } },
-        )
-    }
     if (state.showAllPreview) {
         AllIconsPreviewDialog(
             apps = state.allApps.orEmpty(),

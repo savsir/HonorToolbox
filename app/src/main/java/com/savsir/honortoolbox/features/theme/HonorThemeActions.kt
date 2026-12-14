@@ -60,8 +60,7 @@ import kotlinx.coroutines.withContext
 
 /** The two kinds of .hnt file this app puts into Honor's Theme Manager. */
 enum class HntKind(val title: String) {
-    COLORS(HonorColorPack.TITLE),
-    ICONS(IconPack.TITLE);
+    COLORS(HonorColorPack.TITLE);
 }
 
 /**
@@ -79,15 +78,8 @@ fun ThemeManagerReadyDialog(
     val messenger = LocalMessenger.current
     val body = buildString {
         when {
-            kind == HntKind.COLORS && withIcons -> {
-                append(str(R.string.hnt_steps_colors_icons, kind.title))
-            }
-            kind == HntKind.COLORS -> {
-                append(str(R.string.hnt_steps_colors, kind.title))
-            }
-            else -> {
-                append(str(R.string.hnt_steps_icons, kind.title))
-            }
+            withIcons -> append(str(R.string.hnt_steps_colors_icons, kind.title))
+            else -> append(str(R.string.hnt_steps_colors, kind.title))
         }
         if (note != null) append("\n\n$note")
     }
@@ -96,9 +88,8 @@ fun ThemeManagerReadyDialog(
         title = {
             Text(
                 when {
-                    kind == HntKind.COLORS && withIcons -> stringResource(R.string.hnt_ready_colors_icons)
-                    kind == HntKind.COLORS -> stringResource(R.string.hnt_ready_colors)
-                    else -> stringResource(R.string.hnt_ready_icons)
+                    withIcons -> stringResource(R.string.hnt_ready_colors_icons)
+                    else -> stringResource(R.string.hnt_ready_colors)
                 }
             )
         },

@@ -402,10 +402,8 @@
     <string name="pack_need_group">En az bir bölüm seçin</string>
     <string name="hnt_steps_colors_icons">1. Tema Yöneticisi\'ni açın.\n2. Ben → Temalar bölümünden \"%1$s\" temasını seçin.\n3. Uygula\'ya dokunun — renkler, duvar kağıdı ve ikonlar tek seferde uygulanır.</string>
     <string name="hnt_steps_colors">1. Tema Yöneticisi\'ni açın.\n2. Ben → Temalar bölümünden \"%1$s\" temasını seçin.\n3. Uygula\'ya dokunun — mevcut ikonlarınız ve kilit ekranı saat stiliniz korunur.</string>
-    <string name="hnt_steps_icons">1. Tema Yöneticisi\'ni açın.\n2. Karma → İkonlar (veya Ben → Temalar) bölümünden \"%1$s\" temasını uygulayın.</string>
     <string name="hnt_ready_colors_icons">Renk ve ikon teması hazır</string>
     <string name="hnt_ready_colors">Honor renk teması hazır</string>
-    <string name="hnt_ready_icons">İkon teması hazır</string>
     <string name="hnt_open_failed">Tema yöneticisi açılamadı</string>
     <string name="hnt_open_theme_manager">Tema yöneticisini aç</string>
     <string name="hnt_image_open_failed">Seçilen resim açılamadı</string>
@@ -446,7 +444,6 @@
     <string name="shape_ghostish">Hayalet</string>
     <string name="icons_palette_custom">Özel</string>
     <string name="icons_palette_vivid">%1$s · Canlı</string>
-    <string name="file_copy_failed">Dosya kopyalanamadı</string>
     <string name="icons_no_theme_manager">Tema yöneticisi bulunamadı</string>
     <string name="icons_info">Uygulama ikonlarını seçtiğiniz şekil ve renkte yeniden çizer; yalnızca ikonları değiştiren bir tema ekler.</string>
     <string name="icons_see_all">Tümünü gör (%1$d) ›</string>
@@ -456,12 +453,10 @@
     <string name="icons_other_color">Farklı renk</string>
     <string name="icons_uses_selected">Renkler sekmesindeki seçili renk kullanılıyor.</string>
     <string name="icons_uses_system">Telefonun şu anki sistem rengi kullanılıyor.</string>
-    <string name="icons_build">İkon temasını oluştur</string>
     <string name="icons_fine_tuning">İnce ayarlar</string>
     <string name="icons_app_monochrome">Uygulamanın kendi tek renkli ikonu</string>
     <string name="icons_app_monochrome_body">Varsa uygulamanın tasarladığı temalı ikonu kullan (Android 13+). Kapalıyken hepsi otomatik çıkarılır.</string>
     <string name="icons_glyph_size">Otomatik simge boyutu: %1$s</string>
-    <string name="icons_build_failed">İkon teması oluşturulamadı</string>
     <string name="icons_all_previews">Tüm önizlemeler (%1$d)</string>
     <string name="icons_search">Uygulama veya paket ara…</string>
     <string name="wallpaper_subtitle">Hareketli duvar kağıdını kilit ekranında da kullanın</string>

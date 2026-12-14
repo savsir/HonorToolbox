@@ -403,10 +403,8 @@
     <string name="pack_need_group">Pick at least one section</string>
     <string name="hnt_steps_colors_icons">1. Open Theme Manager.\n2. In Me → Themes, choose the \"%1$s\" theme.\n3. Tap Apply — colours, wallpaper and icons are applied at once.</string>
     <string name="hnt_steps_colors">1. Open Theme Manager.\n2. In Me → Themes, choose the \"%1$s\" theme.\n3. Tap Apply — your current icons and lock screen clock style stay.</string>
-    <string name="hnt_steps_icons">1. Open Theme Manager.\n2. Apply the \"%1$s\" theme in Mix → Icons (or Me → Themes).</string>
     <string name="hnt_ready_colors_icons">Colour and icon theme ready</string>
     <string name="hnt_ready_colors">Honor colour theme ready</string>
-    <string name="hnt_ready_icons">Icon theme ready</string>
     <string name="hnt_open_failed">Could not open Theme Manager</string>
     <string name="hnt_open_theme_manager">Open Theme Manager</string>
     <string name="hnt_image_open_failed">Could not open the chosen image</string>
@@ -447,7 +445,6 @@
     <string name="shape_ghostish">Ghostish</string>
     <string name="icons_palette_custom">Custom</string>
     <string name="icons_palette_vivid">%1$s · Vivid</string>
-    <string name="file_copy_failed">Could not copy the file</string>
     <string name="icons_no_theme_manager">Theme Manager not found</string>
     <string name="icons_info">Redraws app icons in the shape and colour you pick; adds a theme that changes only the icons.</string>
     <string name="icons_see_all">See all (%1$d) ›</string>
@@ -457,12 +454,10 @@
     <string name="icons_other_color">Other colour</string>
     <string name="icons_uses_selected">Using the colour picked in the Colours tab.</string>
     <string name="icons_uses_system">Using the phone\'s current system colour.</string>
-    <string name="icons_build">Build the icon theme</string>
     <string name="icons_fine_tuning">Fine-tuning</string>
     <string name="icons_app_monochrome">The app\'s own monochrome icon</string>
     <string name="icons_app_monochrome_body">Use the themed icon the app designed, if any (Android 13+). When off, every glyph is extracted automatically.</string>
     <string name="icons_glyph_size">Automatic glyph size: %1$s</string>
-    <string name="icons_build_failed">Could not build the icon theme</string>
     <string name="icons_all_previews">All previews (%1$d)</string>
     <string name="icons_search">Search apps or packages…</string>
     <string name="wallpaper_subtitle">Use a live wallpaper on the lock screen too</string>
