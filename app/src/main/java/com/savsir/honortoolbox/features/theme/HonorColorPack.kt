@@ -120,14 +120,27 @@ object HonorColorPack {
     /**
      * Inactive row icon of the volume panel without transparent (glass) mode
      * (`HnVolumePanelDialog.mInactiveTint`): the selector `volume_dialog_icon_color` over stock
-     * black `icon_volume_dialog_color`. The panel's fill, `volume_image_color`, already follows
-     * the template's Quick Settings colour.
+     * black `icon_volume_dialog_color`, tinted via [qsContentColor] of [volumePanelFill].
      *
      * Not themable: with transparent mode on, the icon colour is written in code
-     * (`TransparentModeConst.getVolumeIconColor`, #F2F2F2 fading to #8C8C8C as the level rises),
-     * so no colour name reaches it.
+     * (`TransparentModeConst.getVolumeIconColor`, #F2F2F2 fading to #8C8C8C as the fill covers it)
+     * and laid over the icon with `setImageTintList`, so neither a colour name nor an image
+     * reaches it. That grey is meant for the stock near-white fill, hence [volumePanelFill].
      */
     private val VOLUME_PANEL_ICONS = listOf("volume_dialog_icon_color", "icon_volume_dialog_color")
+
+    /** Volume panel colour named `volume_image_color`, kept in step with [volumePanelFill]. */
+    private const val VOLUME_PANEL_FILL = "volume_image_color"
+
+    /**
+     * The volume panel's slider fill: a shape in `hncentralslider_progress_color`, the colour the
+     * Control Center sliders share, scaled by the `hncentralslider_volume_track*` layer lists the
+     * volume dialogs and the brightness dialog use. Replaced by a [volumePanelFill] PNG so only
+     * those take the pastel. The layer centres it vertically at its own size, so the PNG is larger
+     * than any slider and the slider's rounded clip trims it.
+     */
+    private const val VOLUME_FILL_DRAWABLE = "fg_volume_hncentralslider"
+    private const val VOLUME_FILL_PX = 1080
 
     private val SYSTEM_UI_HNEXT_FILES = setOf("framework-res-hnext/theme.xml", "night/framework-res-hnext/theme.xml")
 
@@ -143,8 +156,18 @@ object HonorColorPack {
      */
     fun qsGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_TILES.color(theme, Variant.LIGHT))
 
-    /** Icon colour on the Control Center slider fill and the volume panel. */
+    /** Icon colour on the Control Center slider fill. */
     fun sliderGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_SLIDERS.color(theme, Variant.LIGHT))
+
+    /**
+     * Fill of the volume panel's slider: a pastel (HCT tone 90) of the slider colour, whatever the
+     * [ControlCenterTone]. In transparent mode the panel's icons take a fixed white-to-grey colour
+     * made for the stock #FAFAFA fill, which looked faded and out of place on a deep fill.
+     */
+    fun volumePanelFill(theme: ThemeSpec): Long {
+        val hct = Hct.fromInt((ThemeRegion.QS_SLIDERS.color(theme, Variant.LIGHT) or 0xFF000000L).toInt())
+        return Hct.from(hct.hue, hct.chroma.coerceAtMost(36.0), 90.0).toInt().toLong() and 0xFFFFFFFFL
+    }
 
     /**
      * Foreground colour (icon glyph and text) on a plate painted [tileBg]: a Quick Settings "on"
@@ -241,7 +264,7 @@ object HonorColorPack {
     private const val THUMB_OUTLINE_DARK = 0x19000000L
 
     /** Control Center slider and volume panel fills, apart from the tiles. */
-    private val QS_SLIDER_NAMES = QS_SLIDER_FILLS + "volume_image_color"
+    private val QS_SLIDER_NAMES = QS_SLIDER_FILLS + VOLUME_PANEL_FILL
     private val BOTTOM_TAB_WORDS = listOf("bottomnavigation", "bottombar", "bottom_nav")
     private val TOP_TAB_WORDS = listOf("subtab", "tab_")
     private val FAB_WORDS = listOf("fab", "floatingbutton")
@@ -383,6 +406,17 @@ object HonorColorPack {
             .mapValues { files }
     }
 
+    /** [VOLUME_FILL_DRAWABLE] as a solid [volumePanelFill] PNG, in the same folders as [switchThumbs]. */
+    private fun volumeFill(theme: ThemeSpec): Map<String, List<Pair<String, ByteArray>>> {
+        val bitmap = Bitmap.createBitmap(VOLUME_FILL_PX, VOLUME_FILL_PX, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(((QS_SLIDER_FILL_ALPHA.toLong(16) shl 24) or (volumePanelFill(theme) and 0xFFFFFF)).toInt())
+        val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        bitmap.recycle()
+        val files = listOf("res/drawable-xxhdpi", "res/drawable-night-xxhdpi", "night/res/drawable-xxhdpi")
+            .map { "$it/$VOLUME_FILL_DRAWABLE.png" to png }
+        return mapOf(SYSTEM_UI to files)
+    }
+
     /** [THUMB_PX] square PNG of the knob: the outline disc, then the fill inset by a twentieth. */
     private fun paintThumb(fill: Long, outline: Long): ByteArray {
         val bitmap = Bitmap.createBitmap(THUMB_PX, THUMB_PX, Bitmap.Config.ARGB_8888)
@@ -441,6 +475,7 @@ object HonorColorPack {
             settingsIcons(context, theme).takeIf { ThemeRegion.SETTINGS_ICONS in groups },
             blankTabAnims().takeIf { ThemeRegion.BOTTOM_TABS in groups },
             switchThumbs(modules, theme).takeIf { ThemeRegion.SWITCHES in groups },
+            volumeFill(theme).takeIf { ThemeRegion.QS_SLIDERS in groups },
         ).flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, lists) -> lists.flatten() }
         val file = File(context.getExternalFilesDir(null), FILE_NAME)
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
@@ -513,7 +548,10 @@ object HonorColorPack {
                 val onFill = sliderGlyphColor(theme)
                 QS_SLIDER_FILLS.forEach { forced[it] = QS_SLIDER_FILL_ALPHA to fill }
                 QS_SLIDER_ICONS.forEach { forced[it] = "" to onFill }
-                VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onFill }
+                val volumeFill = volumePanelFill(theme)
+                forced[VOLUME_PANEL_FILL] = "" to volumeFill
+                val onVolumeFill = qsContentColor(volumeFill)
+                VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onVolumeFill }
             }
             if (qsTiles && path in SYSTEM_UI_HNEXT_FILES) {
                 val onTile = qsGlyphColor(theme)
