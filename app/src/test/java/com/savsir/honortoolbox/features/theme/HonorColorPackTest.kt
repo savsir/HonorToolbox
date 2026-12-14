@@ -43,13 +43,13 @@ class HonorColorPackTest {
     }
 
     @Test
-    fun `every clock style asset is a single-line json for style 8`() {
+    fun `every clock style asset is a single-line json`() {
         for (style in ClockStyle.entries) {
             val file = listOf(File("src/main/assets/${style.asset}"), File("app/src/main/assets/${style.asset}"))
                 .firstOrNull { it.isFile }
             assertNotNull("Expected ${style.asset} under src/main/assets", file)
             val text = file!!.readText()
-            assertTrue(text.contains("\"selectStyleName\":\"keyguard_clock_style_8\""))
+            assertTrue(text.contains("\"selectStyleName\":\"keyguard_clock_style_"))
             assertTrue(text.contains("clockWidgetIds"))
             assertFalse("Expected no trailing newline in ${style.asset}", text.endsWith("\n"))
         }
@@ -62,7 +62,13 @@ class HonorColorPackTest {
             File("app/src/main/assets/${ClockStyle.LARGE.asset}"),
         ).first { it.isFile }
         val expectedBytes = assetFile.readBytes()
-        assertTrue(expectedBytes.toString(Charsets.UTF_8).contains("\"font\":\"HonorDigits_Long.ttf\""))
+        val large = expectedBytes.toString(Charsets.UTF_8)
+        assertTrue(large.contains("\"font\":\"HonorDigits_Long.ttf\""))
+        assertTrue(large.contains("\"selectStyleName\":\"keyguard_clock_style_8\""))
+        // styleType 2 marks Honor's long clock: only the large style may use it
+        val compact = listOf(File("src/main/assets/${ClockStyle.COMPACT.asset}"), File("app/src/main/assets/${ClockStyle.COMPACT.asset}"))
+            .first { it.isFile }.readText()
+        assertTrue(compact.contains("styleType\\\":1"))
 
         val tempZip = Files.createTempFile("honor-pack-clock", ".hnt").toFile()
         try {
