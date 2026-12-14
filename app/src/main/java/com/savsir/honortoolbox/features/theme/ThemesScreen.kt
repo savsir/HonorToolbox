@@ -298,6 +298,13 @@ fun LazyListScope.honorTabContent(
         }
     }
 
+    item(key = "honor-clock-header") { SectionHeader(stringResource(R.string.clock_style_header)) }
+    item(key = "honor-clock") {
+        SegmentCard {
+            ConnectedChoiceRow(ClockStyle.entries, honor.clock, honor::pickClock) { stringResource(it.label) }
+        }
+    }
+
     item(key = "honor-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
     item(key = "honor-color") { ColorChoiceCard(state, exact, wallpaper = honor.options.picked) }
 

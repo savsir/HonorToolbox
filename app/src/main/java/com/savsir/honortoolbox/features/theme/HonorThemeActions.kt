@@ -149,6 +149,10 @@ class HonorColorsAction internal constructor(
     var groups by mutableStateOf(loadGroups())
         private set
 
+    /** The lock screen clock the theme carries; kept between visits. */
+    var clock by mutableStateOf(ClockStyle.of(HonorPackOptions.prefs(context).getString(KEY_CLOCK, null)))
+        private set
+
     var building by mutableStateOf(false)
         private set
 
@@ -163,6 +167,11 @@ class HonorColorsAction internal constructor(
         groups = if (on) groups + region else groups - region
         val excluded = ThemeRegion.entries.filter { it !in groups }.map { it.id }.toSet()
         HonorPackOptions.prefs(context).edit { putStringSet(KEY_EXCLUDED, excluded) }
+    }
+
+    fun pickClock(style: ClockStyle) {
+        clock = style
+        HonorPackOptions.prefs(context).edit { putString(KEY_CLOCK, style.id) }
     }
 
     private fun loadGroups(): Set<ThemeRegion> {
@@ -190,6 +199,7 @@ class HonorColorsAction internal constructor(
         }
         val wallpaper = options.picked
         val regions = groups
+        val clockStyle = clock
         building = true
         scope.launch {
             var iconBundle: IconPack.IconsBundle? = null
@@ -218,7 +228,7 @@ class HonorColorsAction internal constructor(
                         } else CurrentWallpaper.readJpeg(context)
                     }
                     wallpaperMissing = jpeg == null
-                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle))
+                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle))
                 }
                     .onSuccess { r -> if (r.isSuccess) done = true else messenger.result(r) }
                     .onFailure { messenger.show(str(R.string.hnt_build_failed, it.message.orEmpty())) }
@@ -273,6 +283,7 @@ class HonorColorsAction internal constructor(
 
     private companion object {
         const val KEY_EXCLUDED = "excluded_regions"
+        const val KEY_CLOCK = "clock_style"
     }
 }
 

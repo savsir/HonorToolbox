@@ -43,19 +43,26 @@ class HonorColorPackTest {
     }
 
     @Test
-    fun `keyguard clock style asset exists and round-trips into lockscreen clock zip entry`() {
-        val candidates = listOf(
-            File("src/main/assets/${HonorColorPack.CLOCK_STYLE_ASSET}"),
-            File("app/src/main/assets/${HonorColorPack.CLOCK_STYLE_ASSET}"),
-        )
-        val assetFile = candidates.firstOrNull { it.isFile }
-        assertNotNull("Expected ${HonorColorPack.CLOCK_STYLE_ASSET} under src/main/assets", assetFile)
+    fun `every clock style asset is a single-line json for style 8`() {
+        for (style in ClockStyle.entries) {
+            val file = listOf(File("src/main/assets/${style.asset}"), File("app/src/main/assets/${style.asset}"))
+                .firstOrNull { it.isFile }
+            assertNotNull("Expected ${style.asset} under src/main/assets", file)
+            val text = file!!.readText()
+            assertTrue(text.contains("\"selectStyleName\":\"keyguard_clock_style_8\""))
+            assertTrue(text.contains("clockWidgetIds"))
+            assertFalse("Expected no trailing newline in ${style.asset}", text.endsWith("\n"))
+        }
+    }
 
-        val expectedBytes = assetFile!!.readBytes()
-        val text = expectedBytes.toString(Charsets.UTF_8)
-        assertTrue(text.contains("\"selectStyleName\":\"keyguard_clock_style_8\""))
-        assertTrue(text.contains("\"font\":\"HonorDigits_Long.ttf\""))
-        assertFalse("Expected no trailing newline in ${HonorColorPack.CLOCK_STYLE_ASSET}", text.endsWith("\n"))
+    @Test
+    fun `keyguard clock style asset round-trips into lockscreen clock zip entry`() {
+        val assetFile = listOf(
+            File("src/main/assets/${ClockStyle.LARGE.asset}"),
+            File("app/src/main/assets/${ClockStyle.LARGE.asset}"),
+        ).first { it.isFile }
+        val expectedBytes = assetFile.readBytes()
+        assertTrue(expectedBytes.toString(Charsets.UTF_8).contains("\"font\":\"HonorDigits_Long.ttf\""))
 
         val tempZip = Files.createTempFile("honor-pack-clock", ".hnt").toFile()
         try {

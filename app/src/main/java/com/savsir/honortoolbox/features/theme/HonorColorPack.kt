@@ -41,7 +41,7 @@ import java.util.zip.ZipOutputStream
  * - `wallpaper/` with the user's current wallpaper as [WALLPAPER_FILES]. Applied as a whole theme,
  *   MagicOS reads the home wallpaper from the theme (the dark-mode one on every switch to dark),
  *   so without it the wallpaper falls back to the stock one and can't be kept.
- * - `lockscreen/clock/keyguard_clock_style.json` bundled from `assets/keyguard_clock_style.json`.
+ * - `lockscreen/clock/keyguard_clock_style.json`: the chosen [ClockStyle]'s asset.
  * - `icons` and `com.hihonor.android.launcher` when an icon bundle is supplied, or an empty
  *   `icons/` directory entry plus `<icon-show>false</icon-show>` when none is set so Theme
  *   Manager accepts the package without touching the user's current icons.
@@ -50,7 +50,6 @@ object HonorColorPack {
 
     const val TITLE = "HonorToolbox Colors"
     const val FILE_NAME = "HonorToolbox_Colors.hnt"
-    internal const val CLOCK_STYLE_ASSET = "keyguard_clock_style.json"
     internal const val CLOCK_STYLE_ZIP_PATH = "lockscreen/clock/keyguard_clock_style.json"
 
     /** Where MagicOS looks for the home wallpaper of the applied theme: light mode, then dark mode. */
@@ -354,6 +353,7 @@ object HonorColorPack {
      * Writes the theme to this app's external files folder, where the shell can read it.
      * [wallpaper] (JPEG) becomes the theme's home wallpaper in both modes; null leaves it out.
      * When [iconBundle] is provided, the themed icons and launcher module are packed inside too.
+     * [clock] is the lock screen clock layout.
      */
     suspend fun build(
         context: Context,
@@ -361,6 +361,7 @@ object HonorColorPack {
         groups: Set<ThemeRegion>,
         wallpaper: ByteArray?,
         iconBundle: IconPack.IconsBundle? = null,
+        clock: ClockStyle = ClockStyle.LARGE,
     ): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { str(R.string.pack_need_group) }
         val modules = template(context).modules
@@ -382,7 +383,7 @@ object HonorColorPack {
             zip.putDirectory("lockscreen/clock/")
             zip.putEntry(
                 CLOCK_STYLE_ZIP_PATH,
-                context.assets.open(CLOCK_STYLE_ASSET).use { it.readBytes() },
+                context.assets.open(clock.asset).use { it.readBytes() },
             )
             if (iconBundle != null) {
                 zip.putStoredEntry("icons", iconBundle.iconsZip)
