@@ -4,11 +4,17 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
 import android.text.format.DateFormat
+import java.io.File
 import java.util.Date
 import java.util.Locale
 
@@ -61,18 +67,18 @@ internal object HonorPackPreviews {
     /** [jpeg] scaled and centre-cropped to [W]×[H], or null when it can't be read. */
     private fun decodeWallpaper(jpeg: ByteArray): Bitmap? {
         val src = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return null
+        val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(src, frameOf(src), Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG))
+        src.recycle()
+        return out
+    }
+
+    /** The centre part of [src] with the [W]:[H] shape of the frame. */
+    private fun frameOf(src: Bitmap): Rect {
         val scale = maxOf(W / src.width.toFloat(), H / src.height.toFloat())
         val cw = (W / scale).toInt().coerceAtMost(src.width)
         val ch = (H / scale).toInt().coerceAtMost(src.height)
-        val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
-        Canvas(out).drawBitmap(
-            src,
-            Rect((src.width - cw) / 2, (src.height - ch) / 2, (src.width + cw) / 2, (src.height + ch) / 2),
-            Rect(0, 0, W, H),
-            Paint(Paint.FILTER_BITMAP_FLAG),
-        )
-        src.recycle()
-        return out
+        return Rect((src.width - cw) / 2, (src.height - ch) / 2, (src.width + cw) / 2, (src.height + ch) / 2)
     }
 
     /** A [W]×[H] canvas with the wallpaper, or the theme's dark page colour without one. */
@@ -84,19 +90,40 @@ internal object HonorPackPreviews {
         return out to c
     }
 
-    private fun text(size: Float, color: Int = WHITE, bold: Boolean = false, condensed: Boolean = false) =
+    private fun text(size: Float, face: Typeface, color: Int = WHITE) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size
             this.color = color
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(if (condensed) "sans-serif-condensed" else "sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            typeface = face
             setShadowLayer(size / 12f, 0f, size / 30f, 0x40000000)
         }
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
     fun lockScreen(context: Context, theme: ThemeSpec, wall: Bitmap?, clock: ClockStyle): Bitmap {
-        val (out, c) = backdrop(theme, wall)
+        val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        drawLockScreen(c, context, theme, wall, clock)
+        // The home indicator
+        val cx = W / 2f
+        c.drawRoundRect(RectF(cx - 140f, H - 46f, cx + 140f, H - 34f), 6f, 6f, fill(WHITE))
+        return out
+    }
+
+    /**
+     * The lock screen on a [W]×[H] canvas: [wall] centre-cropped to the frame (the theme's dark
+     * page colour without one) and [clock] over it as SystemUI draws the theme's clock — white,
+     * in Honor's own clock fonts when the phone has them. Also used for the live previews.
+     */
+    fun drawLockScreen(c: Canvas, context: Context, theme: ThemeSpec, wall: Bitmap?, clock: ClockStyle?) {
+        val hasWall = wall != null && !wall.isRecycled
+        val page = theme.color(ThemeRole.PAGE, Variant.DARK).toInt()
+        if (hasWall) c.drawBitmap(wall!!, frameOf(wall), Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG))
+        else c.drawColor(page)
+        if (clock == null) return
+        // The clock styles ask for blur (isSupportBlur): SystemUI draws the time as frosted glass
+        val glass = Glass(if (hasWall) frosted(wall!!) else null, page)
         val now = Date()
         val locale = Locale.getDefault()
         val time = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", now).toString()
@@ -104,21 +131,96 @@ internal object HonorPackPreviews {
         val cx = W / 2f
         when (clock) {
             ClockStyle.LARGE -> {
-                c.drawText(date, cx, 400f, text(48f, bold = true))
-                c.drawText(time, cx, 860f, text(440f, bold = true, condensed = true))
+                // The date line, then the time filling most of the width in tall narrow digits
+                c.drawText(date, cx, 400f, text(48f, ClockFonts.sans(500)))
+                val t = text(440f, ClockFonts.longDigits)
+                t.textSize = (440f * (W * 0.86f) / t.measureText(time)).coerceAtMost(620f)
+                t.setShadowLayer(t.textSize / 12f, 0f, t.textSize / 30f, 0x40000000)
+                val bounds = Rect().also { t.getTextBounds(time, 0, time.length, it) }
+                drawGlassText(c, time, cx, 450f - bounds.top, t, glass)
             }
             ClockStyle.COMPACT -> {
-                val t = text(78f, bold = true).apply { textAlign = Paint.Align.LEFT }
-                val d = text(78f).apply { textAlign = Paint.Align.LEFT }
+                val t = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
+                val d = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
                 val gap = 48f
                 val total = t.measureText(time) + gap + d.measureText(date)
                 val x = cx - total / 2
-                c.drawText(time, x, 330f, t)
+                drawGlassText(c, time, x, 330f, t, glass)
                 c.drawText(date, x + t.measureText(time) + gap, 330f, d)
             }
         }
-        // The home indicator
-        c.drawRoundRect(RectF(cx - 140f, H - 46f, cx + 140f, H - 34f), 6f, 6f, fill(WHITE))
+    }
+
+    /** What the glass shows through: the blurred wallpaper [W]×[H] frame, or [plain] without one. */
+    private class Glass(val blurred: Bitmap?, val plain: Int)
+
+    /**
+     * [text] as frosted glass: the blurred wallpaper through the glyphs, lightened, with a sheen
+     * from above and a bright rim, over the soft shadow [paint] carries.
+     */
+    private fun drawGlassText(c: Canvas, text: String, x: Float, y: Float, paint: Paint, glass: Glass) {
+        val size = paint.textSize
+        // The shadow lifting the glass off the wallpaper; the glass covers its middle
+        c.drawText(text, x, y, Paint(paint).apply { color = 0x33000000 })
+
+        val area = RectF(0f, y - size * 1.1f, W.toFloat(), y + size * 0.35f)
+        val layer = c.saveLayer(area, null)
+        c.drawText(text, x, y, Paint(paint).apply { clearShadowLayer(); color = 0xFF000000.toInt() })
+        val srcIn = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        val atop = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+        val blurred = glass.blurred
+        if (blurred != null && !blurred.isRecycled) {
+            c.drawBitmap(blurred, null, Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = srcIn })
+        } else {
+            c.drawRect(area, Paint().apply { color = glass.plain; xfermode = srcIn })
+        }
+        // Frosting, and light falling on the top of the glyphs
+        c.drawRect(area, Paint().apply { color = 0x52FFFFFF; xfermode = atop })
+        c.drawRect(
+            area,
+            Paint().apply {
+                shader = LinearGradient(0f, y - size * 0.8f, 0f, y, 0x47FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+                xfermode = atop
+            },
+        )
+        c.restoreToCount(layer)
+
+        // The rim catching the light
+        c.drawText(
+            text, x, y,
+            Paint(paint).apply {
+                clearShadowLayer()
+                style = Paint.Style.STROKE
+                strokeWidth = (size / 110f).coerceAtLeast(1.5f)
+                color = 0x99FFFFFF.toInt()
+            },
+        )
+    }
+
+    private var frostedSource: Bitmap? = null
+    private var frostedCache: Bitmap? = null
+
+    /**
+     * A soft blurred copy of [wall]'s frame, small (it is drawn scaled up), kept for the last
+     * wallpaper so live previews don't blur it on every frame.
+     */
+    @Synchronized
+    private fun frosted(wall: Bitmap): Bitmap {
+        frostedCache?.let { if (frostedSource === wall && !it.isRecycled) return it }
+        // Halve step by step (each step averages, so nothing sparkles), then grow a little back:
+        // the bilinear scaling of a tiny copy is a smooth blur
+        var step = Bitmap.createBitmap(W / 2, H / 2, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawBitmap(wall, frameOf(wall), Rect(0, 0, it.width, it.height), Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        while (step.width > W / 32) {
+            val next = Bitmap.createScaledBitmap(step, step.width / 2, step.height / 2, true)
+            step.recycle()
+            step = next
+        }
+        val out = Bitmap.createScaledBitmap(step, W / 8, H / 8, true)
+        step.recycle()
+        frostedSource = wall
+        frostedCache = out
         return out
     }
 
@@ -191,4 +293,25 @@ internal object HonorPackPreviews {
         }
         return out
     }
+}
+
+/**
+ * The fonts of the clock layouts in `assets/keyguard_clock_style*.json`, read from the phone's
+ * own `/system/fonts`; plain sans-serif where they are missing (non-Honor phones).
+ */
+private object ClockFonts {
+    private fun load(name: String): Typeface? =
+        runCatching { File("/system/fonts/$name").takeIf { it.canRead() }?.let(Typeface::createFromFile) }.getOrNull()
+
+    /** HonorDigits_Long: the tall narrow digits of the large clock. */
+    val longDigits: Typeface by lazy {
+        load("HonorDigits_Long.ttf") ?: Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    }
+
+    private val sansBase: Typeface by lazy { load("HONORSansVFNormal.ttf") ?: Typeface.SANS_SERIF }
+
+    /** HONOR Sans at [weight] (100–900). */
+    fun sans(weight: Int): Typeface =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Typeface.create(sansBase, weight, false)
+        else Typeface.create(sansBase, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
 }

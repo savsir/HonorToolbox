@@ -4,9 +4,14 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
@@ -25,6 +30,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -259,86 +266,120 @@ private fun StatusCard(state: ColorTabState, shizukuReady: Boolean) {
 }
 
 /**
- * Honor tab: everything that goes into the Theme Manager colour theme — the wallpaper, the
- * colour (shared with the Monet tab, taken from that wallpaper), how it is spread over the areas,
- * each area's own colour and the icons, which are always bundled. It is built with the floating
- * button.
+ * Honor tab: everything that goes into the Theme Manager colour theme — the wallpaper, the lock
+ * screen clock, the icons (always bundled), the colour (shared with the Monet tab, taken from that
+ * wallpaper), how it lands on each area and the harmony spreading it — as a grid of live previews,
+ * each opening into its own page with [onOpen]. It is built with the floating button.
  */
 fun LazyListScope.honorTabContent(
     state: ColorTabState,
     icons: IconsTabState,
     shizukuReady: Boolean,
+    wallpaper: ImageBitmap?,
+    onOpen: (HonorSection) -> Unit,
+    cardBounds: @Composable (HonorSection) -> Modifier,
 ) {
-    val honor = state.honor
-    val controller = state.activeColor
-    val c = controller.state
-    val colorTheme = c.toThemeSpec()
-    val exact = exactColors(shizukuReady)
-
-    if (!honor.available) {
+    if (!state.honor.available) {
         item(key = "honor-missing") {
             WarningCard(stringResource(R.string.icons_no_theme_manager), stringResource(R.string.theme_honor_missing))
         }
     }
     item(key = "honor-info") {
-        InfoCard(
-            title = stringResource(R.string.honor_info_title),
-            body = stringResource(R.string.theme_honor_body),
-        )
+        InfoText(stringResource(R.string.theme_honor_body), modifier = Modifier.padding(top = 8.dp))
     }
-
-    item(key = "honor-wallpaper-header") { SectionHeader(stringResource(R.string.common_wallpaper)) }
-    item(key = "honor-wallpaper") {
-        SegmentCard {
-            HonorWallpaperOption(honor.options, showTitle = false, onChange = state::useWallpaper)
-            Text(
-                stringResource(R.string.hnt_wallpaper_colors),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    item(key = "honor-grid") {
+        HonorGrid(state, icons, wallpaper, onOpen, cardBounds)
     }
-
-    item(key = "honor-clock-header") { SectionHeader(stringResource(R.string.clock_style_header)) }
-    item(key = "honor-clock") {
-        SegmentCard {
-            ConnectedChoiceRow(ClockStyle.entries, honor.clock, honor::pickClock) { stringResource(it.label) }
-        }
-    }
-
-    item(key = "honor-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
-    item(key = "honor-color") { ColorChoiceCard(state, exact, wallpaper = honor.options.picked) }
-
-    item(key = "honor-style-header") { SectionHeader(stringResource(R.string.theme_styles)) }
-    item(key = "honor-style") {
-        SegmentCard {
-            HarmonyChooser(c, c.harmony, controller::setHarmony)
-        }
-    }
-
-    item(key = "honor-regions-header") { SectionHeader(stringResource(R.string.regions_header)) }
-    item(key = "honor-regions") {
-        SegmentCard {
-            RegionColorsContent(
-                theme = colorTheme,
-                canReset = c.regions.isNotEmpty() || c.harmony != null,
-                onSetColor = { region, argb, dark -> controller.setRegionColor(region, argb, dark, exact = dark) },
-                onClear = controller::clearRegion,
-                onClearAll = controller::clearRegions,
-                included = honor.groups,
-                onIncluded = honor::setIncluded,
-                onControlCenterTone = controller::setControlCenterTone,
-            )
-        }
-    }
-
-    item(key = "honor-icons-header") { SectionHeader(stringResource(R.string.theme_tab_icons)) }
-    iconsTabContent(
-        state = icons,
-        sharedColor = c,
-    )
     if (!shizukuReady) {
         item(key = "honor-shizuku") { InfoText(stringResource(R.string.hnt_needs_shizuku)) }
+    }
+}
+
+/** The page one card of the Honor grid opens into: the settings of that part of the theme. */
+fun LazyListScope.honorSectionContent(
+    section: HonorSection,
+    state: ColorTabState,
+    icons: IconsTabState,
+    shizukuReady: Boolean,
+    wallpaper: ImageBitmap?,
+) {
+    val honor = state.honor
+    val controller = state.activeColor
+    val c = controller.state
+    val exact = exactColors(shizukuReady)
+
+    // The lock screen, phone-shaped, at the top of the wallpaper and clock pages
+    val phone = Modifier
+        .padding(top = 8.dp, bottom = 10.dp)
+        .fillMaxWidth()
+        .wrapContentWidth()
+        .height(400.dp)
+        .aspectRatio(HonorPackPreviews.W / HonorPackPreviews.H.toFloat())
+        .clip(HonorCardShape)
+
+    when (section) {
+        HonorSection.WALLPAPER -> {
+            item(key = "honor-wallpaper-preview") {
+                Box(Modifier.fillMaxWidth()) {
+                    WallpaperImage(wallpaper, phone)
+                }
+            }
+            item(key = "honor-wallpaper") {
+                SegmentCard {
+                    HonorWallpaperOption(honor.options, showTitle = false, onChange = state::useWallpaper)
+                    Text(
+                        stringResource(R.string.hnt_wallpaper_colors),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        HonorSection.CLOCK -> {
+            item(key = "honor-clock-preview") {
+                Box(Modifier.fillMaxWidth()) {
+                    LockScreenPreview(c.toThemeSpec(), wallpaper, honor.clock, phone)
+                }
+            }
+            item(key = "honor-clock") {
+                SegmentCard {
+                    ConnectedChoiceRow(ClockStyle.entries, honor.clock, honor::pickClock) { stringResource(it.label) }
+                }
+            }
+        }
+
+        HonorSection.ICONS -> iconsTabContent(
+            state = icons,
+            sharedColor = c,
+        )
+
+        HonorSection.COLOR -> {
+            item(key = "honor-color") {
+                Box(Modifier.padding(top = 8.dp)) { ColorChoiceCard(state, exact, wallpaper = honor.options.picked) }
+            }
+            item(key = "honor-style-header") { SectionHeader(stringResource(R.string.theme_styles)) }
+            item(key = "honor-style") {
+                SegmentCard {
+                    HarmonyChooser(c, c.harmony, controller::setHarmony)
+                }
+            }
+        }
+
+        HonorSection.REGIONS -> item(key = "honor-regions") {
+            SegmentCard(modifier = Modifier.padding(top = 8.dp)) {
+                RegionColorsContent(
+                    theme = c.toThemeSpec(),
+                    canReset = c.regions.isNotEmpty() || c.harmony != null,
+                    onSetColor = { region, argb, dark -> controller.setRegionColor(region, argb, dark, exact = dark) },
+                    onClear = controller::clearRegion,
+                    onClearAll = controller::clearRegions,
+                    included = honor.groups,
+                    onIncluded = honor::setIncluded,
+                    onControlCenterTone = controller::setControlCenterTone,
+                )
+            }
+        }
     }
 }
 

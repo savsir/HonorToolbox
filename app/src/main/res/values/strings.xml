@@ -350,12 +350,14 @@
     <string name="region_other">Other accents</string>
     <string name="region_other_desc">The remaining blue details apps take from the system accent</string>
     <string name="regions_header">Preview and customise</string>
+    <string name="honor_card_clock">Lock clock</string>
+    <string name="honor_card_color">Colour</string>
+    <string name="honor_card_regions">Areas</string>
     <string name="regions_info">Areas you don\'t change follow the main colour or the suggestion; one app may draw two areas with the same colour.</string>
     <string name="theme_tab_monet">Monet</string>
     <string name="theme_tab_honor">Honor</string>
     <string name="theme_hub_sub_monet">The Material You colour palette</string>
     <string name="theme_status_header">Current state</string>
-    <string name="honor_info_title">Honor apps</string>
     <string name="hnt_wallpaper_colors">The colours below come from this wallpaper.</string>
     <string name="clock_style_header">Lock screen clock</string>
     <string name="clock_style_large">Large</string>

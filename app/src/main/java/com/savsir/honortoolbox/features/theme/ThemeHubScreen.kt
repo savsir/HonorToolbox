@@ -1,6 +1,15 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -15,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,38 +80,86 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
         }
     }
 
+    // The Honor grid card opened into its own page; null shows the tabs
+    var openSection by rememberSaveable { mutableStateOf<HonorSection?>(null) }
+    BackHandler(enabled = openSection != null) { openSection = null }
+
+    // The wallpaper the Honor theme takes, behind its previews
+    val wallpaper = rememberWallpaperThumb(colorState.honor.options.picked)
+
+    val buildHonorFab: @Composable () -> Unit = {
+        ExtendedFloatingActionButton(
+            onClick = { colorState.buildHonor(shizukuReady, iconsState.style, messenger) },
+            icon = { Icon(Icons.Rounded.Palette, null) },
+            text = { Text(stringResource(R.string.theme_build_honor)) },
+        )
+    }
+
     LivePreviewTheme(activeColor.state) {
-        ToolScaffold(
-            needsShizuku = true,
-            header = tabs,
-            title = stringResource(R.string.home_themes),
-            subtitle = stringResource(tab.subtitle),
-            onBack = nav::back,
-            floatingActionButton = {
-                when (tab) {
-                    ThemeTab.MONET -> ExtendedFloatingActionButton(
-                        onClick = { colorState.applySystem(shizukuReady, messenger) },
-                        icon = { Icon(Icons.Rounded.PhoneAndroid, null) },
-                        text = { Text(stringResource(R.string.theme_apply_phone)) },
-                    )
-                    ThemeTab.HONOR -> ExtendedFloatingActionButton(
-                        onClick = { colorState.buildHonor(shizukuReady, iconsState.style, messenger) },
-                        icon = { Icon(Icons.Rounded.Palette, null) },
-                        text = { Text(stringResource(R.string.theme_build_honor)) },
+        SharedTransitionLayout {
+            AnimatedContent(
+                targetState = openSection,
+                transitionSpec = { fadeIn(tween(250, delayMillis = 50)) togetherWith fadeOut(tween(200)) },
+                label = "honorSection",
+            ) { section ->
+                // A grid card and its page share bounds, so the card grows into the page and back
+                val cardBounds: @Composable (HonorSection) -> Modifier = { s ->
+                    Modifier.sharedBounds(
+                        sharedContentState = rememberSharedContentState("honor-${s.name}"),
+                        animatedVisibilityScope = this@AnimatedContent,
+                        clipInOverlayDuringTransition = OverlayClip(HonorCardShape),
                     )
                 }
-            },
-        ) {
-            when (tab) {
-                ThemeTab.MONET -> monetTabContent(
-                    state = colorState,
-                    shizukuReady = shizukuReady,
-                )
-                ThemeTab.HONOR -> honorTabContent(
-                    state = colorState,
-                    icons = iconsState,
-                    shizukuReady = shizukuReady,
-                )
+                if (section == null) {
+                    ToolScaffold(
+                        needsShizuku = true,
+                        header = tabs,
+                        title = stringResource(R.string.home_themes),
+                        subtitle = stringResource(tab.subtitle),
+                        onBack = nav::back,
+                        floatingActionButton = {
+                            when (tab) {
+                                ThemeTab.MONET -> ExtendedFloatingActionButton(
+                                    onClick = { colorState.applySystem(shizukuReady, messenger) },
+                                    icon = { Icon(Icons.Rounded.PhoneAndroid, null) },
+                                    text = { Text(stringResource(R.string.theme_apply_phone)) },
+                                )
+                                ThemeTab.HONOR -> buildHonorFab()
+                            }
+                        },
+                    ) {
+                        when (tab) {
+                            ThemeTab.MONET -> monetTabContent(
+                                state = colorState,
+                                shizukuReady = shizukuReady,
+                            )
+                            ThemeTab.HONOR -> honorTabContent(
+                                state = colorState,
+                                icons = iconsState,
+                                shizukuReady = shizukuReady,
+                                wallpaper = wallpaper,
+                                onOpen = { openSection = it },
+                                cardBounds = cardBounds,
+                            )
+                        }
+                    }
+                } else {
+                    Box(cardBounds(section).fillMaxSize()) {
+                        ToolScaffold(
+                            title = stringResource(section.label),
+                            onBack = { openSection = null },
+                            floatingActionButton = buildHonorFab,
+                        ) {
+                            honorSectionContent(
+                                section = section,
+                                state = colorState,
+                                icons = iconsState,
+                                shizukuReady = shizukuReady,
+                                wallpaper = wallpaper,
+                            )
+                        }
+                    }
+                }
             }
         }
 
