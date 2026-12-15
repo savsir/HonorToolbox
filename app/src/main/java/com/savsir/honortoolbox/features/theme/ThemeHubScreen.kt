@@ -33,7 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FormatPaint
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.FabPosition
@@ -293,7 +293,7 @@ private fun ThemeFloatingTabBar(
                                 color = cs.onTertiaryContainer,
                             )
                             tab == ThemeTab.MONET -> Icon(
-                                Icons.Rounded.Check,
+                                Icons.Rounded.FormatPaint,
                                 contentDescription = actionLabel,
                             )
                             else -> Icon(
