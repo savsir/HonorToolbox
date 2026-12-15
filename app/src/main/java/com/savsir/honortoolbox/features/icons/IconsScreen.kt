@@ -118,6 +118,7 @@ fun rememberIconsTabState(activeColor: ActiveColor): IconsTabState {
                             fg,
                             size = 144,
                             packageName = app.packageName,
+                            className = app.className,
                             context = context,
                         ).asImageBitmap()
                     }.getOrNull()
@@ -443,6 +444,7 @@ private fun AllIconsPreviewDialog(
                                                 fg,
                                                 size = 144,
                                                 packageName = app.packageName,
+                                                className = app.className,
                                                 context = context,
                                             ).asImageBitmap()
                                         }.getOrNull()

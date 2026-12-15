@@ -6,7 +6,9 @@ import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.drawable.Drawable
 import android.os.Process
+import android.util.DisplayMetrics
 import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.putDirectory
 import com.savsir.honortoolbox.features.theme.putEntry
@@ -100,10 +102,16 @@ object IconPack {
             val written = HashSet<String>()
             list.forEachIndexed { i, app ->
                 onProgress(i, total)
-                val drawable = IconRenderer.loadIcon(context, app.info) ?: return@forEachIndexed
-                val bmp = runCatching {
-                    IconRenderer.render(drawable, style, bg, fg, packageName = app.packageName, context = context)
-                }.getOrNull() ?: return@forEachIndexed
+                val bmp = renderWithFallback(
+                    context = context,
+                    primary = IconRenderer.loadIcon(context, app.info),
+                    fallbackLoader = { runCatching { app.info.getIcon(DisplayMetrics.DENSITY_XXXHIGH) }.getOrNull() },
+                    style = style,
+                    bg = bg,
+                    fg = fg,
+                    packageName = app.packageName,
+                    className = app.className,
+                ) ?: return@forEachIndexed
                 val png = bmp.toPng()
                 // The package name covers its main entry; the class name each launcher entry.
                 for (name in listOf("${app.packageName}.png", "${app.className}.png")) {
@@ -115,10 +123,16 @@ object IconPack {
                 onProgress(list.size + i, total)
                 val name = "${app.packageName}.png"
                 if (name in written) return@forEachIndexed
-                val drawable = IconRenderer.loadIcon(context, app) ?: return@forEachIndexed
-                val bmp = runCatching {
-                    IconRenderer.render(drawable, style, bg, fg, packageName = app.packageName, context = context)
-                }.getOrNull() ?: return@forEachIndexed
+                val bmp = renderWithFallback(
+                    context = context,
+                    primary = IconRenderer.loadIcon(context, app),
+                    fallbackLoader = { runCatching { context.packageManager.getApplicationIcon(app) }.getOrNull() },
+                    style = style,
+                    bg = bg,
+                    fg = fg,
+                    packageName = app.packageName,
+                    className = app.className,
+                ) ?: return@forEachIndexed
                 zip.putEntry(name, bmp.toPng())
                 written += name
                 bmp.recycle()
@@ -132,6 +146,28 @@ object IconPack {
             bg = bg,
             fg = fg,
         )
+    }
+
+    private fun renderWithFallback(
+        context: Context,
+        primary: Drawable?,
+        fallbackLoader: () -> Drawable?,
+        style: IconStyle,
+        bg: Int,
+        fg: Int,
+        packageName: String,
+        className: String? = null,
+    ): Bitmap? {
+        primary?.let { d ->
+            runCatching {
+                IconRenderer.render(d, style, bg, fg, packageName = packageName, className = className, context = context)
+            }.getOrNull()?.let { return it }
+        }
+        return fallbackLoader()?.let { d ->
+            runCatching {
+                IconRenderer.render(d, style, bg, fg, packageName = packageName, className = className, context = context)
+            }.getOrNull()
+        }
     }
 
     internal const val LAUNCHER = "com.hihonor.android.launcher"
