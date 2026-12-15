@@ -238,7 +238,6 @@
     <string name="theme_system_monet">Google ve Material You uygulamalarına anında uygulanır.</string>
     <string name="theme_apply_phone">Telefona uygula</string>
     <string name="theme_honor_apps">Honor uygulamaları</string>
-    <string name="theme_honor_body">Ayarlar, Kontrol Merkezi ve Honor uygulamaları için Tema Yöneticisi renk teması. Kapattığınız bölgeler telefonun kendi rengini korur.</string>
     <string name="theme_honor_missing">Bu telefonda Honor Tema yöneticisi bulunamadı.</string>
     <string name="theme_build_honor">Honor teması oluştur</string>
     <string name="theme_status_changed">Telefon geneli renk bu uygulamayla değiştirildi.</string>

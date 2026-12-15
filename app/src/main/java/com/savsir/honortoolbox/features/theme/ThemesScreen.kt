@@ -283,9 +283,6 @@ fun LazyListScope.honorTabContent(
             WarningCard(stringResource(R.string.icons_no_theme_manager), stringResource(R.string.theme_honor_missing))
         }
     }
-    item(key = "honor-info") {
-        InfoText(stringResource(R.string.theme_honor_body), modifier = Modifier.padding(top = 8.dp))
-    }
     item(key = "honor-grid") {
         HonorGrid(state, icons, wallpaper, onOpen, cardBounds)
     }

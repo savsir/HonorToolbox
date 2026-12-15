@@ -239,7 +239,6 @@
     <string name="theme_system_monet">Applies at once to Google and Material You apps.</string>
     <string name="theme_apply_phone">Apply to phone</string>
     <string name="theme_honor_apps">Honor apps</string>
-    <string name="theme_honor_body">A Theme Manager colour theme for Settings, Control Center and Honor\'s apps. Areas you switch off keep the phone\'s own colour.</string>
     <string name="theme_honor_missing">Honor\'s Theme Manager was not found on this phone.</string>
     <string name="theme_build_honor">Build Honor theme</string>
     <string name="theme_status_changed">The system-wide colour was changed with this app.</string>
