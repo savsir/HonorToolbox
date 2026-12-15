@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -16,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +51,8 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +82,7 @@ import com.savsir.honortoolbox.features.icons.rememberIconsTabState
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.ToolScaffold
+import com.savsir.honortoolbox.ui.components.pageColor
 
 /** How fast a Honor grid card grows into its page and back: a quick spring with no bounce. */
 private val HonorCardBoundsTransform = BoundsTransform { _, _ ->
@@ -126,15 +132,21 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
     // The Honor grid card opened into its own page; null shows the tabs
     var openSection by rememberSaveable { mutableStateOf<HonorSection?>(null) }
     BackHandler(enabled = openSection != null) { openSection = null }
+    // Kept out here so coming back from a card finds the list where it was, not reset to the top
+    val tabsListState = rememberLazyListState()
+    val tabsTopBarState = rememberTopAppBarState()
 
     // The wallpaper the Honor theme takes, behind its previews
     val wallpaper = rememberWallpaperThumb(colorState.honor.options.picked)
 
     LivePreviewTheme(activeColor.state) {
-        SharedTransitionLayout {
+        // The page colour behind both screens, so nothing else shows through mid-transition
+        SharedTransitionLayout(Modifier.background(pageColor)) {
             AnimatedContent(
                 targetState = openSection,
-                transitionSpec = { fadeIn(tween(150, delayMillis = 30)) togetherWith fadeOut(tween(120)) },
+                // Whole pages are shared bounds that fade in the overlay; the screen underneath stays
+                // fully opaque instead of cross-fading, which let the background flash through
+                transitionSpec = { EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished },
                 label = "honorSection",
             ) { section ->
                 // A grid card and its page share bounds, so the card grows into the page and back
@@ -155,6 +167,8 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                         subtitle = stringResource(tab.subtitle),
                         onBack = nav::back,
                         floatingActionButtonPosition = FabPosition.Center,
+                        listState = tabsListState,
+                        topBarState = tabsTopBarState,
                         floatingActionButton = {
                             ThemeFloatingTabBar(
                                 selected = tab,
