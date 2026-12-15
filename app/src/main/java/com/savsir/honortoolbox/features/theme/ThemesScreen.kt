@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
@@ -45,6 +43,7 @@ import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.Messenger
+import com.savsir.honortoolbox.ui.components.PreviewScaffold
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.WarningCard
@@ -308,46 +307,9 @@ fun LazyListScope.honorSectionContent(
     val c = controller.state
     val exact = exactColors(shizukuReady)
 
-    // The lock screen, phone-shaped, at the top of the wallpaper and clock pages
-    val phone = Modifier
-        .padding(top = 8.dp, bottom = 10.dp)
-        .fillMaxWidth()
-        .wrapContentWidth()
-        .height(400.dp)
-        .aspectRatio(HonorPackPreviews.W / HonorPackPreviews.H.toFloat())
-        .clip(HonorCardShape)
-
     when (section) {
-        HonorSection.WALLPAPER -> {
-            item(key = "honor-wallpaper-preview") {
-                Box(Modifier.fillMaxWidth()) {
-                    WallpaperImage(wallpaper, phone)
-                }
-            }
-            item(key = "honor-wallpaper") {
-                SegmentCard {
-                    HonorWallpaperOption(honor.options, showTitle = false, onChange = state::useWallpaper)
-                    Text(
-                        stringResource(R.string.hnt_wallpaper_colors),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
-        HonorSection.CLOCK -> {
-            item(key = "honor-clock-preview") {
-                Box(Modifier.fillMaxWidth()) {
-                    LockScreenPreview(c.toThemeSpec(), wallpaper, honor.clock, phone)
-                }
-            }
-            item(key = "honor-clock") {
-                SegmentCard {
-                    ConnectedChoiceRow(ClockStyle.entries, honor.clock, honor::pickClock) { stringResource(it.label) }
-                }
-            }
-        }
+        // Pages of their own: HonorPreviewPage
+        HonorSection.WALLPAPER, HonorSection.CLOCK -> Unit
 
         HonorSection.ICONS -> iconsTabContent(
             state = icons,
@@ -381,6 +343,54 @@ fun LazyListScope.honorSectionContent(
             }
         }
     }
+}
+
+/** Grid cards that open into a [HonorPreviewPage] (one big preview) instead of a list. */
+val HonorSection.hasPreviewPage: Boolean
+    get() = this == HonorSection.WALLPAPER || this == HonorSection.CLOCK
+
+/**
+ * The wallpaper and lock clock pages: the lock screen, phone-shaped and as big as the screen
+ * allows, with its controls at the bottom of the screen.
+ */
+@Composable
+fun HonorPreviewPage(
+    section: HonorSection,
+    state: ColorTabState,
+    wallpaper: ImageBitmap?,
+    onBack: () -> Unit,
+) {
+    val honor = state.honor
+    val phone = Modifier
+        .fillMaxHeight()
+        .aspectRatio(HonorPackPreviews.W / HonorPackPreviews.H.toFloat(), matchHeightConstraintsFirst = true)
+        .clip(HonorCardShape)
+    PreviewScaffold(
+        title = stringResource(section.label),
+        onBack = onBack,
+        preview = {
+            when (section) {
+                HonorSection.CLOCK -> LockScreenPreview(state.activeColor.state.toThemeSpec(), wallpaper, honor.clock, phone)
+                else -> WallpaperImage(wallpaper, phone)
+            }
+        },
+        controls = {
+            SegmentCard {
+                when (section) {
+                    HonorSection.CLOCK ->
+                        ConnectedChoiceRow(ClockStyle.entries, honor.clock, honor::pickClock) { stringResource(it.label) }
+                    else -> {
+                        HonorWallpaperOption(honor.options, showTitle = false, onChange = state::useWallpaper)
+                        Text(
+                            stringResource(R.string.hnt_wallpaper_colors),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+    )
 }
 
 /** Builds the Honor theme from the shared colour, or says why it can't yet. */

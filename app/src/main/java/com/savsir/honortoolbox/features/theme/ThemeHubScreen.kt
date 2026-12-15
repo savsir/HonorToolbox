@@ -3,9 +3,13 @@ package com.savsir.honortoolbox.features.theme
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +77,11 @@ import com.savsir.honortoolbox.features.icons.rememberIconsTabState
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.ToolScaffold
+
+/** How fast a Honor grid card grows into its page and back: a quick spring with no bounce. */
+private val HonorCardBoundsTransform = BoundsTransform { _, _ ->
+    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 1500f, visibilityThreshold = Rect.VisibilityThreshold)
+}
 
 /** The tabs behind "Tema ve renkler", in tab order; [id] is the route argument. */
 enum class ThemeTab(
@@ -124,7 +134,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
         SharedTransitionLayout {
             AnimatedContent(
                 targetState = openSection,
-                transitionSpec = { fadeIn(tween(250, delayMillis = 50)) togetherWith fadeOut(tween(200)) },
+                transitionSpec = { fadeIn(tween(150, delayMillis = 30)) togetherWith fadeOut(tween(120)) },
                 label = "honorSection",
             ) { section ->
                 // A grid card and its page share bounds, so the card grows into the page and back
@@ -132,6 +142,9 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                     Modifier.sharedBounds(
                         sharedContentState = rememberSharedContentState("honor-${s.name}"),
                         animatedVisibilityScope = this@AnimatedContent,
+                        enter = fadeIn(tween(150)),
+                        exit = fadeOut(tween(150)),
+                        boundsTransform = HonorCardBoundsTransform,
                         clipInOverlayDuringTransition = OverlayClip(HonorCardShape),
                     )
                 }
@@ -170,6 +183,10 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                                 cardBounds = cardBounds,
                             )
                         }
+                    }
+                } else if (section.hasPreviewPage) {
+                    Box(cardBounds(section).fillMaxSize()) {
+                        HonorPreviewPage(section, colorState, wallpaper, onBack = { openSection = null })
                     }
                 } else {
                     Box(cardBounds(section).fillMaxSize()) {

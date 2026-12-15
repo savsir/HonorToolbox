@@ -12,10 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,7 +54,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -145,37 +149,13 @@ fun ToolScaffold(
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val openLog = LocalOpenCommandLog.current
     val openSetup = LocalOpenSetup.current
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                        }
-                    }
-                },
-                actions = {
-                    actions()
-                    IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.command_log_title))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = pageColor,
-                    scrolledContainerColor = pageColor,
-                ),
-                scrollBehavior = scrollBehavior,
-            )
-        },
+        topBar = { ToolTopBar(title, subtitle, onBack, actions, scrollBehavior) },
     ) { padding ->
         val fabBottomPad = if (floatingActionButtonPosition == FabPosition.Center) 108.dp else 96.dp
         LazyColumn(
@@ -191,6 +171,83 @@ fun ToolScaffold(
             if (header != null) item(key = "header") { header() }
             if (needsShizuku) item(key = "shizuku-card") { ShizukuCard(onOpenSetup = openSetup, compact = true) }
             content()
+        }
+    }
+}
+
+@Composable
+private fun ToolTopBar(
+    title: String,
+    subtitle: String?,
+    onBack: (() -> Unit)?,
+    actions: @Composable () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior?,
+    /** A one-line bar, for pages that need the height for their content. */
+    compact: Boolean = false,
+) {
+    val openLog = LocalOpenCommandLog.current
+    val navigationIcon: @Composable () -> Unit = {
+        if (onBack != null) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+            }
+        }
+    }
+    val barActions: @Composable RowScope.() -> Unit = {
+        actions()
+        IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
+            Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.command_log_title))
+        }
+    }
+    val colors = TopAppBarDefaults.topAppBarColors(
+        containerColor = pageColor,
+        scrolledContainerColor = pageColor,
+    )
+    if (compact) {
+        TopAppBar(
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = navigationIcon,
+            actions = barActions,
+            colors = colors,
+            scrollBehavior = scrollBehavior,
+        )
+    } else {
+        LargeFlexibleTopAppBar(
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+            navigationIcon = navigationIcon,
+            actions = barActions,
+            colors = colors,
+            scrollBehavior = scrollBehavior,
+        )
+    }
+}
+
+/**
+ * A page made of one big preview and the controls that change it: the preview takes all the
+ * height the top bar and the [controls] (pinned to the bottom of the screen) leave. [preview] gets
+ * the space as its modifier's constraints.
+ */
+@Composable
+fun PreviewScaffold(
+    title: String,
+    onBack: (() -> Unit)?,
+    preview: @Composable BoxScope.() -> Unit,
+    controls: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(
+        containerColor = pageColor,
+        topBar = { ToolTopBar(title, null, onBack, {}, null, compact = true) },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center, content = preview)
+            controls()
         }
     }
 }
