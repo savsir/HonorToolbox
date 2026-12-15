@@ -10,15 +10,29 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,9 +61,11 @@ import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
+import com.savsir.honortoolbox.ui.components.ExpressiveSheet
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ShapedIcon
 import com.savsir.honortoolbox.ui.components.ShowMessages
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
@@ -130,54 +146,89 @@ fun BackupScreen(nav: Navigator) {
         journalProblem?.let { p -> item { JournalProblemCard(p) } }
         item {
             val reset = drifted?.size ?: 0
+            val cs = MaterialTheme.colorScheme
+            val hasDrift = reset > 0
+            val allGood = changes.isNotEmpty() && drifted != null && reset == 0
+            val statusIcon = when {
+                hasDrift -> Icons.Rounded.SyncProblem
+                allGood -> Icons.Rounded.CheckCircle
+                else -> Icons.Rounded.SettingsBackupRestore
+            }
+            val iconPolygon = if (hasDrift) MaterialShapes.SoftBurst else MaterialShapes.Cookie9Sided
+            val iconBg = when {
+                hasDrift -> cs.tertiaryContainer
+                allGood -> cs.primaryContainer
+                else -> cs.secondaryContainer
+            }
+            val iconFg = when {
+                hasDrift -> cs.onTertiaryContainer
+                allGood -> cs.onPrimaryContainer
+                else -> cs.onSecondaryContainer
+            }
             SegmentCard(shape = segmentShape(0, 3)) {
-                Text(
-                    if (changes.isEmpty()) stringResource(R.string.backup_no_changes) else pluralStringResource(R.plurals.backup_change_count, changes.size, changes.size),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    when {
-                        changes.isEmpty() -> stringResource(R.string.backup_empty_body)
-                        drifted == null -> stringResource(R.string.backup_start_shizuku_to_check)
-                        reset == 0 -> stringResource(R.string.backup_all_applied)
-                        else -> pluralStringResource(R.plurals.backup_reset_count, reset, reset)
-                    },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ShapedIcon(
+                        icon = statusIcon,
+                        polygon = iconPolygon,
+                        container = iconBg,
+                        content = iconFg,
+                        size = 44.dp,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (changes.isEmpty()) stringResource(R.string.backup_no_changes) else pluralStringResource(R.plurals.backup_change_count, changes.size, changes.size),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            when {
+                                changes.isEmpty() -> stringResource(R.string.backup_empty_body)
+                                drifted == null -> stringResource(R.string.backup_start_shizuku_to_check)
+                                reset == 0 -> stringResource(R.string.backup_all_applied)
+                                else -> pluralStringResource(R.plurals.backup_reset_count, reset, reset)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         enabled = status.isReady && !busy && reset > 0,
                         onClick = vm::reapplyReset,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
                     ) { Text(if (reset > 0) stringResource(R.string.reapply_count, reset) else stringResource(R.string.reapply)) }
                     OutlinedButton(
                         enabled = status.isReady && !busy && changes.isNotEmpty(),
                         onClick = { confirmUndoAll = true },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.backup_undo_all)) }
                 }
             }
         }
         item {
-            SegmentCard(shape = segmentShape(1, 3)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.auto_reapply_title), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.auto_reapply_body),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            SegmentedListItem(
+                onClick = { setAutoReapply(!autoReapply) },
+                shapes = ListItemDefaults.segmentedShapes(1, 3),
+                colors = segmentColors(),
+                leadingContent = { ShapedIcon(Icons.Rounded.Autorenew, polygon = MaterialShapes.Cookie6Sided) },
+                trailingContent = { ToolSwitch(checked = autoReapply, onCheckedChange = ::setAutoReapply) },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.auto_reapply_body))
+                        if (autoReapply) {
+                            Text(
+                                stringResource(R.string.auto_reapply_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline,
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    ToolSwitch(checked = autoReapply, onCheckedChange = ::setAutoReapply)
-                }
-                if (autoReapply) {
-                    Text(
-                        stringResource(R.string.auto_reapply_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
+                },
+            ) {
+                Text(stringResource(R.string.auto_reapply_title))
             }
         }
         item {
@@ -188,12 +239,17 @@ fun BackupScreen(nav: Navigator) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilledTonalButton(onClick = {
-                        val date = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
-                        export.launch(str(R.string.backup_file_name, date))
-                    }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_export)) }
+                    FilledTonalButton(
+                        onClick = {
+                            val date = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
+                            export.launch(str(R.string.backup_file_name, date))
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.common_export)) }
                     OutlinedButton(
                         onClick = { importDoc.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.common_import)) }
                 }
@@ -234,28 +290,57 @@ fun BackupScreen(nav: Navigator) {
     }
 
     selected?.let { c ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(title(c)) },
-            text = { Text(detail(c)) },
-            confirmButton = {
-                Column {
-                    TextButton(enabled = status.isReady && !busy, onClick = {
+        val cs = MaterialTheme.colorScheme
+        val sheetColors = ListItemDefaults.segmentedColors(containerColor = cs.surfaceContainerHigh)
+        ExpressiveSheet(
+            onDismiss = { selected = null },
+            title = title(c),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = cs.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    detail(c),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SegmentedListItem(
+                    enabled = status.isReady && !busy,
+                    onClick = {
                         selected = null
                         vm.reapply(c)
-                    }) { Text(stringResource(R.string.reapply)) }
-                    TextButton(enabled = status.isReady && !busy, onClick = {
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(0, 3),
+                    colors = sheetColors,
+                    leadingContent = { Icon(Icons.Rounded.Replay, contentDescription = null) },
+                ) { Text(stringResource(R.string.reapply)) }
+                SegmentedListItem(
+                    enabled = status.isReady && !busy,
+                    onClick = {
                         selected = null
                         vm.undo(c)
-                    }) { Text(stringResource(R.string.backup_restore_original)) }
-                    TextButton(onClick = {
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, 3),
+                    colors = sheetColors,
+                    leadingContent = { Icon(Icons.Rounded.Restore, contentDescription = null) },
+                ) { Text(stringResource(R.string.backup_restore_original)) }
+                SegmentedListItem(
+                    onClick = {
                         selected = null
                         vm.forget(c)
-                    }) { Text(stringResource(R.string.backup_forget)) }
-                }
-            },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text(stringResource(R.string.common_close)) } },
-        )
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(2, 3),
+                    colors = sheetColors,
+                    leadingContent = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null) },
+                ) { Text(stringResource(R.string.backup_forget)) }
+            }
+        }
     }
 
     if (confirmUndoAll) {

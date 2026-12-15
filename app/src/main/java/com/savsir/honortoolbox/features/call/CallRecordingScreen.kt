@@ -3,8 +3,12 @@ package com.savsir.honortoolbox.features.call
 import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,8 +25,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
-import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.app
+import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.SettingRef
 import com.savsir.honortoolbox.core.SettingsTable
@@ -31,12 +35,15 @@ import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ActionRow
+import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
+import com.savsir.honortoolbox.ui.components.NoticeCard
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
-import com.savsir.honortoolbox.ui.components.WarningCard
+import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.launch
 
@@ -71,24 +78,36 @@ fun CallRecordingScreen(nav: Navigator) {
 
     ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_call_recording), subtitle = stringResource(R.string.call_subtitle), onBack = nav::back) {
         item {
-            WarningCard(
-                stringResource(R.string.call_legal_title),
-                stringResource(R.string.call_legal_body),
+            NoticeCard(
+                title = stringResource(R.string.call_legal_title),
+                text = stringResource(R.string.call_legal_body),
+                icon = Icons.Rounded.WarningAmber,
+                collapsible = accepted,
+                initiallyExpanded = !accepted,
             )
         }
         item {
-            SegmentCard(shape = segmentShape(0, 2)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            val toggleAccepted = {
+                val next = !accepted
+                accepted = next
+                prefs.edit { putBoolean(PREF_ACCEPTED, next) }
+            }
+            SegmentedListItem(
+                onClick = toggleAccepted,
+                shapes = ListItemDefaults.segmentedShapes(0, 3),
+                colors = segmentColors(),
+                leadingContent = {
                     Checkbox(checked = accepted, onCheckedChange = {
                         accepted = it
                         prefs.edit { putBoolean(PREF_ACCEPTED, it) }
                     })
-                    Text(stringResource(R.string.call_legal_accept))
-                }
+                },
+            ) {
+                Text(stringResource(R.string.call_legal_accept))
             }
         }
         item {
-            SegmentCard(shape = segmentShape(1, 2)) {
+            SegmentCard(shape = segmentShape(1, 3)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.call_toggle), style = MaterialTheme.typography.titleMedium)
@@ -96,11 +115,6 @@ fun CallRecordingScreen(nav: Navigator) {
                             if (value == "1") stringResource(R.string.call_state_on) else stringResource(R.string.common_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            "${ref ?: "system/$KEY"} = ${value ?: stringResource(R.string.setting_absent)}",
-                            fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline,
                         )
                     }
                     ToolSwitch(
@@ -120,7 +134,7 @@ fun CallRecordingScreen(nav: Navigator) {
                     )
                 }
                 if (status.isReady && !located) {
-                    InfoText(stringResource(R.string.call_missing_key))
+                    CardNote(stringResource(R.string.call_missing_key))
                 }
                 ActionRow(
                     stringResource(R.string.call_restart_dialer) to {
@@ -134,6 +148,16 @@ fun CallRecordingScreen(nav: Navigator) {
                         runCatching { context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     },
                     enabled = status.isReady,
+                )
+            }
+        }
+        item {
+            TechDetails(shape = segmentShape(2, 3)) {
+                Text(
+                    "${ref ?: "system/$KEY"} = ${value ?: stringResource(R.string.setting_absent)}",
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

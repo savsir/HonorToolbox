@@ -1,6 +1,14 @@
 package com.savsir.honortoolbox.features.debloat
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,20 +23,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LocalMessenger
+import com.savsir.honortoolbox.ui.components.NoticeCard
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ShapedIcon
+import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
-import com.savsir.honortoolbox.ui.components.WarningCard
+import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.launch
 
 /** Over-the-air update services: new Honor builds, then older Honor/Huawei builds. */
@@ -49,12 +60,16 @@ fun UpdateBlockerScreen(nav: Navigator) {
 
     fun reload() { states = OUC_PACKAGES.associate { it.first to Packages.state(context, it.first) } }
     LaunchedEffect(status) { reload() }
+    val cs = MaterialTheme.colorScheme
 
     ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_update_blocker), subtitle = stringResource(R.string.ub_subtitle), onBack = nav::back) {
         item {
-            WarningCard(
-                stringResource(R.string.ub_warning_title),
-                stringResource(R.string.ub_warning_body),
+            NoticeCard(
+                title = stringResource(R.string.ub_warning_title),
+                text = stringResource(R.string.ub_warning_body),
+                icon = Icons.Rounded.WarningAmber,
+                collapsible = true,
+                initiallyExpanded = true,
             )
         }
         val present = OUC_PACKAGES.filter { states[it.first] != Packages.State.MISSING }
@@ -65,12 +80,19 @@ fun UpdateBlockerScreen(nav: Navigator) {
             item(key = pkg) {
                 val state = states[pkg]
                 val blocked = state == Packages.State.DISABLED || state == Packages.State.UNINSTALLED
-                SegmentCard(shape = com.savsir.honortoolbox.ui.components.segmentShape(i, present.size)) {
+                SegmentCard(shape = segmentShape(i, present.size)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        ShapedIcon(
+                            icon = if (blocked) Icons.Rounded.Block else Icons.Rounded.SystemUpdate,
+                            polygon = if (blocked) MaterialShapes.SoftBurst else MaterialShapes.Cookie6Sided,
+                            container = if (blocked) cs.tertiaryContainer else cs.secondaryContainer,
+                            content = if (blocked) cs.onTertiaryContainer else cs.onSecondaryContainer,
+                            size = 42.dp,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
                             Text(stringResource(if (blocked) R.string.ub_blocked else R.string.ub_enabled), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(pkg, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                         }
                         ToolSwitch(checked = blocked, enabled = status.isReady) { block ->
                             if (block) confirm = pkg
@@ -86,6 +108,14 @@ fun UpdateBlockerScreen(nav: Navigator) {
         }
         item {
             TechDetails {
+                if (present.isNotEmpty()) {
+                    Text(
+                        present.joinToString("\n") { it.first },
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
                 Text(
                     stringResource(R.string.ub_tech),
                     fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,

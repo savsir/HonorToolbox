@@ -722,4 +722,17 @@
     <string name="tile_volte_missing">Bu telefonda yok</string>
     <string name="command_log_share">Günlüğü paylaş</string>
     <string name="command_log_kept">Son %1$d komut, uygulama kapansa da saklanır. Paylaşılan rapora telefon modeli ve sistem sürümü eklenir.</string>
+    <string name="common_copied">Kopyalandı</string>
+    <string name="common_clear_search">Aramayı temizle</string>
+    <string name="wallpaper_target_both_short">İkisi</string>
+    <string name="wallpaper_target_lock_short">Kilit</string>
+    <string name="wallpaper_target_home_short">Ana</string>
+    <string name="refresh_auto_short">Oto</string>
+    <string name="setup_progress">%2$d adımdan %1$d tanesi hazır</string>
+    <string name="about_label_model">Model</string>
+    <string name="about_label_os">Sistem</string>
+    <string name="about_label_build">Yapı</string>
+    <string name="about_label_china_rom">Çin sürümü</string>
+    <string name="about_label_overlay">Tema uygulama</string>
+    <string name="about_copy_info">Cihaz bilgisini kopyala</string>
 </resources>

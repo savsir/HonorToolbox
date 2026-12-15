@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.SettingRef
-import com.savsir.honortoolbox.core.SettingsTable
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.SystemSettings
 import com.savsir.honortoolbox.data.Confidence
@@ -51,15 +53,14 @@ import com.savsir.honortoolbox.data.DeviceMatch
 import com.savsir.honortoolbox.data.KeyCategory
 import com.savsir.honortoolbox.data.Tweak
 import com.savsir.honortoolbox.str
-import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
+import com.savsir.honortoolbox.ui.components.Messenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
-import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.segmentColors
-import com.savsir.honortoolbox.ui.components.segmentShape
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** One key that differs between the two snapshots. */
@@ -68,37 +69,74 @@ data class SettingChange(val ref: SettingRef, val before: String?, val after: St
 /** Keys that change on their own all the time and would drown the real change. */
 private val NOISY = Regex("""(?i)(time|timestamp|_count$|last_|uptime|battery|volume_|alarm|wifi_.*rssi|_ms$|screen_brightness_float)""")
 
-/**
- * Finds the key behind a setting: snapshot all three tables, let the user flip the setting in the
- * system UI, snapshot again and show the difference. A content observer shows changing keys live
- * meanwhile, since the system notifies per key URI.
- */
+@Stable
+class SettingHunterState(
+    private val context: android.content.Context,
+    private val scope: CoroutineScope,
+    private val messenger: Messenger,
+) {
+    var baseline by mutableStateOf<Map<SettingRef, String>?>(null)
+    var changes by mutableStateOf<List<SettingChange>?>(null)
+    var busy by mutableStateOf(false)
+    var hideNoise by mutableStateOf(true)
+    val live = mutableStateListOf<String>()
+    var adding by mutableStateOf<SettingChange?>(null)
+
+    fun start() {
+        busy = true
+        changes = null
+        live.clear()
+        scope.launch {
+            baseline = SystemSettings.snapshot()
+            busy = false
+            messenger.show(str(R.string.hunter_snapshot_taken))
+        }
+    }
+
+    fun finish() {
+        busy = true
+        scope.launch {
+            val before = baseline.orEmpty()
+            val after = SystemSettings.snapshot()
+            changes = (before.keys + after.keys)
+                .filter { before[it] != after[it] }
+                .map { SettingChange(it, before[it], after[it]) }
+                .sortedBy { it.ref.toString() }
+            baseline = null
+            busy = false
+        }
+    }
+
+    fun cancel() {
+        baseline = null
+    }
+
+    fun saveUserTweak(tweak: Tweak) {
+        adding = null
+        runCatching { context.app.keyDatabase.addUserTweak(tweak) }
+            .onSuccess { messenger.show(str(R.string.hunter_added, tweak.title)) }
+            .onFailure { messenger.show(str(R.string.save_failed, it.message.orEmpty())) }
+    }
+}
+
 @Composable
-fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) {
+fun rememberSettingHunterState(active: Boolean): SettingHunterState {
     val context = LocalContext.current
-    val app = context.app
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
-    val status by ShizukuManager.status.collectAsStateWithLifecycle()
-
-    var baseline by remember { mutableStateOf<Map<SettingRef, String>?>(null) }
-    var changes by remember { mutableStateOf<List<SettingChange>?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var hideNoise by remember { mutableStateOf(true) }
-    val live = remember { mutableStateListOf<String>() }
-    var adding by remember { mutableStateOf<SettingChange?>(null) }
+    val state = remember { SettingHunterState(context, scope, messenger) }
 
     // Live key notifications while hunting
-    DisposableEffect(baseline != null) {
-        if (baseline == null) return@DisposableEffect onDispose { }
+    DisposableEffect(active && state.baseline != null) {
+        if (!active || state.baseline == null) return@DisposableEffect onDispose { }
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean, uri: Uri?) {
                 val segs = uri?.pathSegments ?: return
                 if (segs.size >= 2) {
                     val entry = "${segs[0]}/${segs[1]}"
-                    live.remove(entry)
-                    live.add(0, entry)
-                    if (live.size > 30) live.removeAt(live.lastIndex)
+                    state.live.remove(entry)
+                    state.live.add(0, entry)
+                    if (state.live.size > 30) state.live.removeAt(state.live.lastIndex)
                 }
             }
         }
@@ -109,90 +147,88 @@ fun SettingHunterScreen(nav: Navigator, tabs: (@Composable () -> Unit)? = null) 
         onDispose { cr.unregisterContentObserver(observer) }
     }
 
-    ToolScaffold(needsShizuku = true, header = tabs, title = stringResource(R.string.advanced_title), subtitle = stringResource(R.string.hunter_subtitle), onBack = nav::back) {
-        item {
-            SegmentCard {
-                Text(stringResource(R.string.hunter_how), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.hunter_steps)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        enabled = status.isReady && !busy && baseline == null,
-                        onClick = {
-                            busy = true; changes = null; live.clear()
-                            scope.launch {
-                                baseline = SystemSettings.snapshot()
-                                busy = false
-                                messenger.show(str(R.string.hunter_snapshot_taken))
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.hunter_start)) }
-                    Button(
-                        enabled = status.isReady && !busy && baseline != null,
-                        onClick = {
-                            busy = true
-                            scope.launch {
-                                val before = baseline.orEmpty()
-                                val after = SystemSettings.snapshot()
-                                changes = (before.keys + after.keys)
-                                    .filter { before[it] != after[it] }
-                                    .map { SettingChange(it, before[it], after[it]) }
-                                    .sortedBy { it.ref.toString() }
-                                baseline = null
-                                busy = false
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.hunter_finish)) }
-                }
-                if (baseline != null) OutlinedButton(onClick = { baseline = null }) { Text(stringResource(R.string.common_cancel)) }
+    return state
+}
+
+/**
+ * Finds the key behind a setting: snapshot all three tables, let the user flip the setting in the
+ * system UI, snapshot again and show the difference. A content observer shows changing keys live
+ * meanwhile, since the system notifies per key URI.
+ */
+fun LazyListScope.settingHunterItems(state: SettingHunterState, ready: Boolean) {
+    item(key = "hunter-intro") {
+        SegmentCard {
+            Text(stringResource(R.string.hunter_how), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.hunter_steps))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    enabled = ready && !state.busy && state.baseline == null,
+                    onClick = state::start,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.hunter_start)) }
+                Button(
+                    enabled = ready && !state.busy && state.baseline != null,
+                    onClick = state::finish,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.hunter_finish)) }
             }
-        }
-        if (busy) item { LoadingBlock() }
-        if (baseline != null) {
-            item { SectionHeader(stringResource(R.string.hunter_live)) }
-            item {
-                SegmentCard {
-                    if (live.isEmpty()) Text(stringResource(R.string.hunter_waiting))
-                    live.forEach { Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
-                }
-            }
-        }
-        changes?.let { all ->
-            val shown = if (hideNoise) all.filterNot { NOISY.containsMatchIn(it.ref.key) } else all
-            item { SectionHeader(stringResource(R.string.hunter_changed, shown.size)) }
-            item {
-                FilterChip(selected = hideNoise, onClick = { hideNoise = !hideNoise }, label = { Text(stringResource(R.string.hunter_hide_noise)) })
-            }
-            if (shown.isEmpty()) item { InfoText(stringResource(R.string.hunter_nothing)) }
-            itemsIndexed(shown) { i, c ->
-                SegmentedListItem(
-                    onClick = { adding = c },
-                    shapes = ListItemDefaults.segmentedShapes(i, shown.size),
-                    colors = segmentColors(),
-                    supportingContent = {
-                        Text("${c.before ?: stringResource(R.string.setting_absent)} → ${c.after ?: stringResource(R.string.setting_deleted)}", fontFamily = FontFamily.Monospace)
-                    },
-                    trailingContent = {
-                        IconButton(onClick = { adding = c }) { Icon(Icons.Rounded.Add, stringResource(R.string.hunter_add)) }
-                    },
-                ) { Text(c.ref.toString(), fontFamily = FontFamily.Monospace) }
+            if (state.baseline != null) {
+                OutlinedButton(
+                    onClick = state::cancel,
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(R.string.common_cancel)) }
             }
         }
     }
+    if (state.busy) item(key = "hunter-busy") { LoadingBlock() }
+    if (state.baseline != null) {
+        item(key = "hunter-live-h") { SectionHeader(stringResource(R.string.hunter_live)) }
+        item(key = "hunter-live") {
+            SegmentCard {
+                if (state.live.isEmpty()) Text(stringResource(R.string.hunter_waiting))
+                state.live.forEach { Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+    state.changes?.let { all ->
+        val shown = if (state.hideNoise) all.filterNot { NOISY.containsMatchIn(it.ref.key) } else all
+        item(key = "hunter-changed-h") { SectionHeader(stringResource(R.string.hunter_changed, shown.size)) }
+        item(key = "hunter-noise") {
+            FilterChip(
+                selected = state.hideNoise,
+                onClick = { state.hideNoise = !state.hideNoise },
+                label = { Text(stringResource(R.string.hunter_hide_noise)) },
+            )
+        }
+        if (shown.isEmpty()) item(key = "hunter-empty") { InfoText(stringResource(R.string.hunter_nothing)) }
+        itemsIndexed(shown, key = { _, c -> "hunter-${c.ref}" }) { i, c ->
+            SegmentedListItem(
+                onClick = { state.adding = c },
+                shapes = ListItemDefaults.segmentedShapes(i, shown.size),
+                colors = segmentColors(),
+                supportingContent = {
+                    Text(
+                        "${c.before ?: stringResource(R.string.setting_absent)} → ${c.after ?: stringResource(R.string.setting_deleted)}",
+                        fontFamily = FontFamily.Monospace,
+                    )
+                },
+                trailingContent = {
+                    IconButton(onClick = { state.adding = c }) { Icon(Icons.Rounded.Add, stringResource(R.string.hunter_add)) }
+                },
+            ) { Text(c.ref.toString(), fontFamily = FontFamily.Monospace) }
+        }
+    }
+}
 
-    adding?.let { c ->
+@Composable
+fun SettingHunterDialogs(state: SettingHunterState) {
+    state.adding?.let { c ->
         AddKeyDialog(
             change = c,
-            onDismiss = { adding = null },
-            onSave = { tweak ->
-                adding = null
-                runCatching { app.keyDatabase.addUserTweak(tweak) }
-                    .onSuccess { messenger.show(str(R.string.hunter_added, tweak.title)) }
-                    .onFailure { messenger.show(str(R.string.save_failed, it.message.orEmpty())) }
-            },
+            onDismiss = { state.adding = null },
+            onSave = state::saveUserTweak,
         )
     }
 }

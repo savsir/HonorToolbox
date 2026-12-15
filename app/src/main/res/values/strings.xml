@@ -723,4 +723,17 @@
     <string name="tile_volte_missing">Not on this phone</string>
     <string name="command_log_share">Share the log</string>
     <string name="command_log_kept">The last %1$d commands are kept even after the app closes. Shared reports include the phone model and system version.</string>
+    <string name="common_copied">Copied</string>
+    <string name="common_clear_search">Clear search</string>
+    <string name="wallpaper_target_both_short">Both</string>
+    <string name="wallpaper_target_lock_short">Lock</string>
+    <string name="wallpaper_target_home_short">Home</string>
+    <string name="refresh_auto_short">Auto</string>
+    <string name="setup_progress">%1$d of %2$d steps ready</string>
+    <string name="about_label_model">Model</string>
+    <string name="about_label_os">System</string>
+    <string name="about_label_build">Build</string>
+    <string name="about_label_china_rom">China ROM</string>
+    <string name="about_label_overlay">Theme overlay</string>
+    <string name="about_copy_info">Copy device info</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -30,10 +31,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.BuildConfig
 import com.savsir.honortoolbox.R
@@ -45,8 +48,8 @@ import com.savsir.honortoolbox.features.theme.WallpaperWatch
 import com.savsir.honortoolbox.ui.AboutDialog
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
+import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
-import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ShapedIcon
@@ -85,7 +88,12 @@ fun SettingsScreen(nav: Navigator) {
     }
     val changesCount = if (WallpaperWatch.isSupported) 3 else 2
 
-    ToolScaffold(title = stringResource(R.string.settings_title), onBack = nav::back) {
+    val cs = MaterialTheme.colorScheme
+    ToolScaffold(
+        title = stringResource(R.string.settings_title),
+        onBack = nav::back,
+        showCommandLog = true,
+    ) {
         item(key = "language-header") { SectionHeader(stringResource(R.string.settings_language)) }
         item(key = "language") {
             SegmentCard {
@@ -95,7 +103,7 @@ fun SettingsScreen(nav: Navigator) {
                     onSelect = { if (it != language) AppSettings.setLanguage(context as Activity, it) },
                 ) { it.nativeName ?: stringResource(it.labelRes!!) }
                 if (AppSettings.systemLanguageSettings) {
-                    InfoText(stringResource(R.string.settings_language_hint))
+                    CardNote(stringResource(R.string.settings_language_hint))
                     TextButton(onClick = {
                         context.startActivity(
                             Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
@@ -121,6 +129,9 @@ fun SettingsScreen(nav: Navigator) {
             SwitchRow(
                 index = 1, count = lookCount,
                 icon = Icons.Rounded.ColorLens,
+                polygon = MaterialShapes.Flower,
+                iconContainer = cs.primaryContainer,
+                iconContent = cs.onPrimaryContainer,
                 title = stringResource(R.string.settings_dynamic_color),
                 subtitle = stringResource(R.string.settings_dynamic_color_sub),
                 checked = dynamicColor,
@@ -133,6 +144,9 @@ fun SettingsScreen(nav: Navigator) {
             SwitchRow(
                 index = 0, count = changesCount,
                 icon = Icons.Rounded.Autorenew,
+                polygon = MaterialShapes.Cookie6Sided,
+                iconContainer = cs.tertiaryContainer,
+                iconContent = cs.onTertiaryContainer,
                 title = stringResource(R.string.auto_reapply_title),
                 subtitle = stringResource(R.string.settings_auto_reapply_sub),
                 checked = autoReapply,
@@ -143,6 +157,9 @@ fun SettingsScreen(nav: Navigator) {
             SwitchRow(
                 index = 1, count = changesCount,
                 icon = Icons.Rounded.Wallpaper,
+                polygon = MaterialShapes.Clover4Leaf,
+                iconContainer = cs.tertiaryContainer,
+                iconContent = cs.onTertiaryContainer,
                 title = stringResource(R.string.wallpaper_watch_setting),
                 subtitle = stringResource(R.string.wallpaper_watch_setting_sub),
                 checked = wallpaperWatch,
@@ -150,22 +167,35 @@ fun SettingsScreen(nav: Navigator) {
             )
         }
         item(key = "backup") {
-            LinkRow(changesCount - 1, changesCount, Icons.Rounded.SettingsBackupRestore, stringResource(R.string.backup_title), null) { nav.go(Screen.BACKUP) }
+            LinkRow(
+                changesCount - 1, changesCount, Icons.Rounded.SettingsBackupRestore,
+                MaterialShapes.Cookie9Sided, cs.secondaryContainer, cs.onSecondaryContainer,
+                stringResource(R.string.backup_title), null,
+            ) { nav.go(Screen.BACKUP) }
         }
 
         item(key = "app-header") { SectionHeader(stringResource(R.string.settings_app)) }
         item(key = "update") {
             LinkRow(
                 0, 3, Icons.Rounded.SystemUpdate,
+                MaterialShapes.Cookie6Sided, cs.primaryContainer, cs.onPrimaryContainer,
                 stringResource(R.string.app_update_title),
                 stringResource(R.string.app_update_version, BuildConfig.VERSION_NAME),
             ) { nav.go(Screen.APP_UPDATE) }
         }
         item(key = "setup") {
-            LinkRow(1, 3, Icons.Rounded.Build, stringResource(R.string.setup_assistant), null) { nav.go(Screen.SHIZUKU_SETUP) }
+            LinkRow(
+                1, 3, Icons.Rounded.Build,
+                MaterialShapes.Cookie9Sided, cs.secondaryContainer, cs.onSecondaryContainer,
+                stringResource(R.string.setup_assistant), null,
+            ) { nav.go(Screen.SHIZUKU_SETUP) }
         }
         item(key = "about") {
-            LinkRow(2, 3, Icons.Rounded.Info, stringResource(R.string.home_about), null) { showAbout = true }
+            LinkRow(
+                2, 3, Icons.Rounded.Info,
+                MaterialShapes.Sunny, cs.secondaryContainer, cs.onSecondaryContainer,
+                stringResource(R.string.home_about), null,
+            ) { showAbout = true }
         }
     }
     if (showAbout) AboutDialog(onDismiss = { showAbout = false })
@@ -176,6 +206,9 @@ private fun SwitchRow(
     index: Int,
     count: Int,
     icon: ImageVector,
+    polygon: RoundedPolygon,
+    iconContainer: Color,
+    iconContent: Color,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -185,7 +218,7 @@ private fun SwitchRow(
         onClick = { onChange(!checked) },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = segmentColors(),
-        leadingContent = { ShapedIcon(icon) },
+        leadingContent = { ShapedIcon(icon, polygon = polygon, container = iconContainer, content = iconContent) },
         trailingContent = { ToolSwitch(checked = checked, onCheckedChange = onChange) },
         supportingContent = { Text(subtitle) },
     ) {
@@ -194,12 +227,22 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun LinkRow(index: Int, count: Int, icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
+private fun LinkRow(
+    index: Int,
+    count: Int,
+    icon: ImageVector,
+    polygon: RoundedPolygon,
+    iconContainer: Color,
+    iconContent: Color,
+    title: String,
+    subtitle: String?,
+    onClick: () -> Unit,
+) {
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = segmentColors(),
-        leadingContent = { ShapedIcon(icon) },
+        leadingContent = { ShapedIcon(icon, polygon = polygon, container = iconContainer, content = iconContent) },
         trailingContent = {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(24.dp))
         },

@@ -1,10 +1,14 @@
 package com.savsir.honortoolbox.features.performance
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -13,10 +17,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
@@ -27,7 +33,7 @@ import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-private val RATES = listOf(60, 90, 120)
+private val RATE_OPTIONS: List<Int?> = listOf(null, 60, 90, 120)
 
 /** State and actions of the refresh rate section, kept by the screen that shows it. */
 @Stable
@@ -51,9 +57,11 @@ class RefreshRateController(private val context: Context, private val scope: Cor
     }
 
     fun reset() {
+        busy = true
         scope.launch {
             report = RefreshRate.reset(context)
             reload()
+            busy = false
         }
     }
 }
@@ -73,27 +81,48 @@ fun LazyListScope.refreshRateItems(c: RefreshRateController, ready: Boolean) {
         return
     }
     item {
+        val cs = MaterialTheme.colorScheme
         SegmentCard(shape = segmentShape(0, 2)) {
-            Text(stringResource(R.string.refresh_now, s.activeHz), style = MaterialTheme.typography.headlineMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.tile_hz, s.activeHz),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = cs.primary,
+                )
+                val locked = s.peak?.toFloatOrNull()?.takeIf { it == s.min?.toFloatOrNull() }?.toInt()
+                Surface(
+                    shape = CircleShape,
+                    color = if (locked != null) cs.primaryContainer else cs.secondaryContainer,
+                    contentColor = if (locked != null) cs.onPrimaryContainer else cs.onSecondaryContainer,
+                ) {
+                    Text(
+                        if (locked != null) stringResource(R.string.tile_hz, locked) else stringResource(R.string.tile_refresh_adaptive),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
             Text(
                 stringResource(
                     R.string.refresh_body,
                     s.supported.joinToString(" / ") { "$it Hz" }.ifEmpty { stringResource(R.string.common_unknown) },
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = cs.onSurfaceVariant,
             )
             val locked = s.peak?.toFloatOrNull()?.takeIf { it == s.min?.toFloatOrNull() }?.toInt()
+            val selectedOption: Int? = if (locked in RATE_OPTIONS) locked else null
             ConnectedChoiceRow(
-                options = RATES,
-                selected = locked,
+                options = RATE_OPTIONS,
+                selected = selectedOption,
                 enabled = !c.busy,
-                onSelect = c::lock,
-            ) { "$it Hz" }
-            OutlinedButton(
-                enabled = !c.busy,
-                onClick = c::reset,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.refresh_auto)) }
+                onSelect = { opt -> if (opt == null) c.reset() else c.lock(opt) },
+            ) { opt ->
+                if (opt == null) stringResource(R.string.refresh_auto_short) else "$opt Hz"
+            }
         }
     }
     item {

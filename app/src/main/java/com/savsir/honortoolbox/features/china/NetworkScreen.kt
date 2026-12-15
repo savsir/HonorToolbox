@@ -1,12 +1,17 @@
 package com.savsir.honortoolbox.features.china
 
-import androidx.compose.ui.res.stringResource
-import com.savsir.honortoolbox.R
-import com.savsir.honortoolbox.core.KnownKeys
-import com.savsir.honortoolbox.str
-import com.savsir.honortoolbox.ui.components.TechDetails
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,21 +23,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.core.KnownKeys
 import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.SystemSettings
+import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ActionRow
-import com.savsir.honortoolbox.ui.components.InfoText
+import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.LocalMessenger
+import com.savsir.honortoolbox.ui.components.NoticeCard
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
-import com.savsir.honortoolbox.ui.components.WarningCard
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.launch
 
@@ -56,6 +67,7 @@ private val RADIO_INFO = listOf(
 
 @Composable
 fun NetworkScreen(nav: Navigator) {
+    val context = LocalContext.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     val status by ShizukuManager.status.collectAsStateWithLifecycle()
@@ -79,9 +91,12 @@ fun NetworkScreen(nav: Navigator) {
 
     ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_network), subtitle = stringResource(R.string.net_subtitle), onBack = nav::back) {
         item {
-            WarningCard(
-                stringResource(R.string.net_carrier_title),
-                stringResource(R.string.net_carrier_body),
+            NoticeCard(
+                title = stringResource(R.string.net_carrier_title),
+                text = stringResource(R.string.net_carrier_body),
+                icon = Icons.Rounded.Info,
+                collapsible = true,
+                initiallyExpanded = false,
             )
         }
 
@@ -104,7 +119,7 @@ fun NetworkScreen(nav: Navigator) {
         }
         item {
             TechDetails(shape = segmentShape(1, 2), title = stringResource(R.string.net_carrier_config)) {
-                InfoText(stringResource(R.string.net_carrier_config_body))
+                CardNote(stringResource(R.string.net_carrier_config_body))
                 Text(CARRIER_KEYS.joinToString("\n"), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 ActionRow(
                     stringResource(R.string.net_force_on) to {
@@ -119,9 +134,7 @@ fun NetworkScreen(nav: Navigator) {
         item { SectionHeader("5G") }
         item {
             SegmentCard {
-                InfoText(
-                    stringResource(R.string.net_5g_body)
-                )
+                CardNote(stringResource(R.string.net_5g_body))
                 Text("global/preferred_network_mode = ${mode ?: "—"}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 ActionRow(
                     stringResource(R.string.net_open_phone_info) to {
@@ -151,9 +164,7 @@ fun NetworkScreen(nav: Navigator) {
                         reload()
                     }
                 }
-                InfoText(
-                    stringResource(R.string.net_supl_body)
-                )
+                CardNote(stringResource(R.string.net_supl_body))
                 ActionRow(
                     stringResource(R.string.net_location_on) to { runCommands("cmd location set-location-enabled true") },
                     stringResource(R.string.net_show_supl) to { runCommands("dumpsys location | grep -iE 'supl|lpp|xtra|ntp_server' | head -40") },
@@ -166,6 +177,24 @@ fun NetworkScreen(nav: Navigator) {
             item { SectionHeader(stringResource(R.string.net_output_header)) }
             item {
                 SegmentCard {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.net_output_header),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("output", text))
+                            messenger.show(str(R.string.common_copied))
+                        }) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.common_copy))
+                        }
+                        IconButton(onClick = { output = null }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_clear))
+                        }
+                    }
                     Text(text.take(4000), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 }
             }

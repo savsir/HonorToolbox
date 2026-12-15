@@ -2,8 +2,10 @@ package com.savsir.honortoolbox.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -13,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Honor blue as the seed when the phone has no dynamic colour (MagicOS below Android 12)
 private val LightColors = lightColorScheme(
@@ -77,13 +81,34 @@ private val DarkColors = darkColorScheme(
 
 private val BaseType = Typography()
 
-// Expressive type: heavier display and headline weights, the rest as Material defaults
+// Expressive type: stronger editorial display/headline contrast and tabular numerals for metrics
 private val ExpressiveType = BaseType.copy(
-    displaySmall = BaseType.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-    headlineLarge = BaseType.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
-    headlineMedium = BaseType.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-    headlineSmall = BaseType.headlineSmall.copy(fontWeight = FontWeight.Medium),
-    titleLarge = BaseType.titleLarge.copy(fontWeight = FontWeight.Medium),
+    displaySmall = BaseType.displaySmall.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
+    ),
+    headlineLarge = BaseType.headlineLarge.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+    ),
+    headlineMedium = BaseType.headlineMedium.copy(
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.25).sp,
+        fontFeatureSettings = "tnum",
+    ),
+    headlineSmall = BaseType.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+    titleLarge = BaseType.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = BaseType.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = BaseType.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = BaseType.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+)
+
+private val ExpressiveShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable
@@ -103,6 +128,7 @@ fun HonorToolboxTheme(
     MaterialExpressiveTheme(
         colorScheme = colors,
         motionScheme = MotionScheme.expressive(),
+        shapes = ExpressiveShapes,
         typography = ExpressiveType,
         content = content,
     )

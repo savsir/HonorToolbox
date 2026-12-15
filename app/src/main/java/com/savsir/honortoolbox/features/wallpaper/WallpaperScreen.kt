@@ -15,13 +15,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Wallpaper
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -52,7 +54,10 @@ import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
+import com.savsir.honortoolbox.ui.components.CardNote
+import com.savsir.honortoolbox.ui.components.ExpressiveFloatingActionButton
+import com.savsir.honortoolbox.ui.components.ExpressiveFloatingTabBar
+import com.savsir.honortoolbox.ui.components.FloatingTabItem
 import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
@@ -138,68 +143,91 @@ fun WallpaperScreen(nav: Navigator) {
         }
     }
 
-    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_wallpaper), subtitle = stringResource(R.string.wallpaper_subtitle), onBack = nav::back) {
-        item {
-            SegmentCard {
-                Text(stringResource(R.string.wallpaper_where))
-                ConnectedChoiceRow(Target.entries, target, { target = it }) { it.label }
-                current?.let { c ->
-                    val still = stringResource(R.string.wallpaper_still_image)
-                    val lock = if (!c.lockKnown) stringResource(R.string.common_unknown) else c.lock?.let(::wallpaperName) ?: still
-                    InfoText(stringResource(R.string.wallpaper_current, c.home?.let(::wallpaperName) ?: still, lock))
+    fun applySelected() {
+        val wp = selectedWallpaper ?: return
+        busy = true
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                ShizukuWallpaperBinder.apply(context, wp.component, target)
+            }
+            busy = false
+            messenger.show(
+                when (r) {
+                    ShizukuWallpaperBinder.Result.Success -> str(R.string.wallpaper_applied, wp.label)
+                    ShizukuWallpaperBinder.Result.ShizukuUnavailable -> str(R.string.shizuku_not_running)
+                    ShizukuWallpaperBinder.Result.PermissionDenied -> str(R.string.wallpaper_no_permission)
+                    is ShizukuWallpaperBinder.Result.Failed -> str(R.string.wallpaper_failed, r.reason)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+            )
+            current = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.current(context) }
+        }
+    }
+
+    ToolScaffold(
+        needsShizuku = true,
+        title = stringResource(R.string.home_wallpaper),
+        subtitle = stringResource(R.string.wallpaper_subtitle),
+        onBack = nav::back,
+        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = {
+            ExpressiveFloatingTabBar(
+                items = listOf(
+                    FloatingTabItem(Target.BOTH, stringResource(R.string.wallpaper_target_both_short), Icons.Rounded.Smartphone),
+                    FloatingTabItem(Target.LOCK, stringResource(R.string.wallpaper_target_lock_short), Icons.Rounded.Lock),
+                    FloatingTabItem(Target.HOME, stringResource(R.string.wallpaper_target_home_short), Icons.Rounded.Home),
+                ),
+                selected = target,
+                onSelect = { target = it },
+                actionButton = {
+                    ExpressiveFloatingActionButton(
+                        onClick = ::applySelected,
+                        label = stringResource(R.string.common_apply),
+                        icon = Icons.Rounded.Check,
+                        busy = busy,
                         enabled = selectedWallpaper != null && status.isReady && !busy,
-                        onClick = {
-                            val wp = selectedWallpaper ?: return@Button
-                            busy = true
-                            scope.launch {
-                                val r = withContext(Dispatchers.IO) {
-                                    ShizukuWallpaperBinder.apply(context, wp.component, target)
-                                }
-                                busy = false
-                                messenger.show(
-                                    when (r) {
-                                        ShizukuWallpaperBinder.Result.Success -> str(R.string.wallpaper_applied, wp.label)
-                                        ShizukuWallpaperBinder.Result.ShizukuUnavailable -> str(R.string.shizuku_not_running)
-                                        ShizukuWallpaperBinder.Result.PermissionDenied -> str(R.string.wallpaper_no_permission)
-                                        is ShizukuWallpaperBinder.Result.Failed -> str(R.string.wallpaper_failed, r.reason)
+                    )
+                },
+            )
+        },
+    ) {
+        current?.let { c ->
+            item(key = "wallpaper-current") {
+                val still = stringResource(R.string.wallpaper_still_image)
+                val lock = if (!c.lockKnown) stringResource(R.string.common_unknown) else c.lock?.let(::wallpaperName) ?: still
+                SegmentCard {
+                    CardNote(stringResource(R.string.wallpaper_current, c.home?.let(::wallpaperName) ?: still, lock))
+                    if (c.lock != null || !c.lockKnown) {
+                        FilledTonalButton(
+                            enabled = !busy,
+                            shapes = ButtonDefaults.shapes(),
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.clearLock(context) }
+                                    val fresh = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.current(context) }
+                                    current = fresh
+                                    wallpapers?.let { list ->
+                                        selected = resolveSelectedWallpaper(
+                                            currentSelection = if (userPicked) selected else null,
+                                            available = list.map { it.component },
+                                            home = fresh.home,
+                                            lock = fresh.lock,
+                                        )
                                     }
-                                )
-                                current = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.current(context) }
-                            }
-                        },
-                    ) { Text(stringResource(R.string.common_apply)) }
-                    OutlinedButton(
-                        enabled = !busy,
-                        onClick = {
-                            busy = true
-                            scope.launch {
-                                val ok = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.clearLock(context) }
-                                val c = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.current(context) }
-                                current = c
-                                wallpapers?.let { list ->
-                                    selected = resolveSelectedWallpaper(
-                                        currentSelection = if (userPicked) selected else null,
-                                        available = list.map { it.component },
-                                        home = c.home,
-                                        lock = c.lock,
-                                    )
+                                    busy = false
+                                    messenger.show(str(if (ok) R.string.wallpaper_lock_reset else R.string.wallpaper_reset_failed))
                                 }
-                                busy = false
-                                messenger.show(str(if (ok) R.string.wallpaper_lock_reset else R.string.wallpaper_reset_failed))
-                            }
-                        },
-                    ) { Text(stringResource(R.string.wallpaper_reset_lock)) }
+                            },
+                        ) { Text(stringResource(R.string.wallpaper_reset_lock)) }
+                    }
                 }
             }
         }
-        item { SectionHeader(stringResource(R.string.wallpaper_list_header)) }
+        item(key = "wallpaper-header") { SectionHeader(stringResource(R.string.wallpaper_list_header)) }
         val list = wallpapers
         when {
-            list == null -> item { LoadingBlock() }
-            list.isEmpty() -> item { InfoText(stringResource(R.string.wallpaper_none)) }
+            list == null -> item(key = "wallpaper-loading") { LoadingBlock() }
+            list.isEmpty() -> item(key = "wallpaper-empty") { InfoText(stringResource(R.string.wallpaper_none)) }
             else -> itemsIndexed(list, key = { _, w -> w.component.flattenToString() }) { i, wp ->
                 val isSelected = selected == wp.component
                 val screens = appliedScreens(wp.component, current?.home, current?.lock)

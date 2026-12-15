@@ -2,8 +2,14 @@ package com.savsir.honortoolbox.features.backup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -29,6 +36,7 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ShapedIcon
 import kotlinx.coroutines.launch
 
 private const val PREF_HIDDEN = "drift_hidden_signature"
@@ -78,23 +86,43 @@ fun DriftCard(drift: DriftState, onDetails: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val count = drift.changes.size
+    val cs = MaterialTheme.colorScheme
 
-    SegmentCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
-        Text(pluralStringResource(R.plurals.drift_title, count, count), style = MaterialTheme.typography.titleMedium)
+    SegmentCard(color = cs.tertiaryContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ShapedIcon(
+                icon = Icons.Rounded.SyncProblem,
+                polygon = MaterialShapes.SoftBurst,
+                container = cs.tertiary,
+                content = cs.onTertiary,
+                size = 40.dp,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                pluralStringResource(R.plurals.drift_title, count, count),
+                style = MaterialTheme.typography.titleMedium,
+                color = cs.onTertiaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Text(
             stringResource(R.string.drift_body),
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            color = cs.onTertiaryContainer,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    val ok = drift.changes.count { ChangeJournal.reapply(it) }
-                    messenger.show(str(R.string.reapplied_count, ok, count))
-                    busy = false
-                    drift.refresh()
-                }
-            }) { Text(stringResource(R.string.reapply)) }
+            Button(
+                enabled = !busy,
+                shapes = ButtonDefaults.shapes(),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        val ok = drift.changes.count { ChangeJournal.reapply(it) }
+                        messenger.show(str(R.string.reapplied_count, ok, count))
+                        busy = false
+                        drift.refresh()
+                    }
+                },
+            ) { Text(stringResource(R.string.reapply)) }
             TextButton(onClick = onDetails) { Text(stringResource(R.string.common_details)) }
             TextButton(onClick = drift.hide) { Text(stringResource(R.string.common_hide)) }
         }

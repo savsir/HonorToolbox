@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.data.Tweak
@@ -18,30 +19,46 @@ import com.savsir.honortoolbox.ui.components.ConfidenceBadge
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentColors
 
-/** One tweak with its badges, key or package, current value and an on/off switch. */
+/** Technical location string for a tweak, e.g. `secure/key = 0 (1/0)` or package name + state. */
+@Composable
+fun tweakWhereText(status: TweakStatus): String {
+    val absent = stringResource(R.string.setting_absent)
+    return when (val t = status.tweak) {
+        is Tweak.Setting -> stringResource(R.string.tweak_setting_where, t.ref.toString(), status.current ?: absent, t.onValue, t.offValue)
+        is Tweak.Package -> "${t.packageName} · ${status.current?.lowercase() ?: absent}"
+    }
+}
+
+/** One tweak with its badges, optional technical key/package line, and an on/off switch. */
 @Composable
 fun TweakRow(
     status: TweakStatus,
     index: Int,
     count: Int,
     enabled: Boolean,
+    showTechnicalDetails: Boolean = true,
+    onInspect: (() -> Unit)? = null,
     onToggle: (Boolean) -> Unit,
 ) {
     val t = status.tweak
     SegmentedListItem(
-        onClick = { status.isOn?.let { onToggle(!it) } },
+        onClick = { onInspect?.invoke() ?: status.isOn?.let { onToggle(!it) } },
         enabled = enabled && status.present,
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = segmentColors(),
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (t.description.isNotBlank()) Text(t.description)
-                val absent = stringResource(R.string.setting_absent)
-                val where = when (t) {
-                    is Tweak.Setting -> stringResource(R.string.tweak_setting_where, t.ref.toString(), status.current ?: absent, t.onValue, t.offValue)
-                    is Tweak.Package -> "${t.packageName} · ${status.current?.lowercase() ?: absent}"
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (t.description.isNotBlank()) {
+                    Text(t.description, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Text(where, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                if (showTechnicalDetails) {
+                    Text(
+                        tweakWhereText(status),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ConfidenceBadge(t.confidence)
                     if (!status.matchesDevice) {

@@ -3,13 +3,23 @@ package com.savsir.honortoolbox.ui.components
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,6 +31,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,13 +41,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalButton
@@ -48,6 +63,7 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -60,6 +76,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -75,6 +92,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -145,6 +163,8 @@ fun ToolScaffold(
     onBack: (() -> Unit)? = null,
     /** Shows the compact Shizuku status card as the first item, for screens that run shell commands. */
     needsShizuku: Boolean = false,
+    /** Shows the command log terminal icon in the top app bar; defaults to [needsShizuku]. */
+    showCommandLog: Boolean = needsShizuku,
     /** Drawn above everything else in the list, e.g. tabs of a screen made of several tools. */
     header: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
@@ -162,7 +182,7 @@ fun ToolScaffold(
         containerColor = pageColor,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
-        topBar = { ToolTopBar(title, subtitle, onBack, actions, scrollBehavior) },
+        topBar = { ToolTopBar(title, subtitle, onBack, actions, scrollBehavior, showCommandLog = showCommandLog) },
     ) { padding ->
         val fabBottomPad = if (floatingActionButtonPosition == FabPosition.Center) 108.dp else 96.dp
         LazyColumn(
@@ -192,6 +212,7 @@ private fun ToolTopBar(
     scrollBehavior: TopAppBarScrollBehavior?,
     /** A one-line bar, for pages that need the height for their content. */
     compact: Boolean = false,
+    showCommandLog: Boolean = true,
 ) {
     val openLog = LocalOpenCommandLog.current
     val navigationIcon: @Composable () -> Unit = {
@@ -203,8 +224,10 @@ private fun ToolTopBar(
     }
     val barActions: @Composable RowScope.() -> Unit = {
         actions()
-        IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
-            Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.command_log_title))
+        if (showCommandLog) {
+            IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
+                Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.command_log_title))
+            }
         }
     }
     val colors = TopAppBarDefaults.topAppBarColors(
@@ -245,7 +268,7 @@ fun PreviewScaffold(
 ) {
     Scaffold(
         containerColor = pageColor,
-        topBar = { ToolTopBar(title, null, onBack, {}, null, compact = true) },
+        topBar = { ToolTopBar(title, null, onBack, {}, null, compact = true, showCommandLog = false) },
     ) { padding ->
         Column(
             Modifier
@@ -307,6 +330,40 @@ fun ShapedIcon(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+/** Expressive polygon badge showing either a check mark (when [done]) or the step [number]. */
+@Composable
+fun ShapedStepBadge(
+    number: Int,
+    done: Boolean,
+    modifier: Modifier = Modifier,
+    polygon: RoundedPolygon = MaterialShapes.Cookie9Sided,
+    size: Dp = 40.dp,
+) {
+    val cs = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val container = if (done) cs.primary else cs.surfaceContainerHighest
+    val content = if (done) cs.onPrimary else cs.onSurfaceVariant
+    Box(
+        modifier = modifier.size(size).background(container, polygon.toShape()),
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedContent(
+            targetState = done,
+            transitionSpec = {
+                (fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastSpatialSpec(), initialScale = 0.7f)) togetherWith
+                    (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.7f))
+            },
+            label = "stepBadge",
+        ) { isDone ->
+            if (isDone) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = content, modifier = Modifier.size(size * 0.5f))
+            } else {
+                Text("$number", style = MaterialTheme.typography.titleMedium, color = content)
+            }
+        }
     }
 }
 
@@ -395,20 +452,100 @@ fun RiskBadge(risk: Risk) {
     Badge(risk.label, bg, fg)
 }
 
-/** Amber notice card for warnings that must be read before acting. */
+/**
+ * Expressive notice card: uses calm `tertiaryContainer` tones for advisory information and
+ * `errorContainer` only when [severe] is true. Can optionally be [collapsible] so long notices
+ * stay compact after being read.
+ */
 @Composable
-fun WarningCard(title: String, text: String, modifier: Modifier = Modifier) {
-    SegmentCard(modifier = modifier, color = MaterialTheme.colorScheme.errorContainer) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Spacer(Modifier.width(12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+fun NoticeCard(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Rounded.Info,
+    severe: Boolean = false,
+    collapsible: Boolean = false,
+    initiallyExpanded: Boolean = true,
+    shape: Shape = segmentShape(0, 1),
+) {
+    val cs = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val container = if (severe) cs.errorContainer else cs.tertiaryContainer
+    val onContainer = if (severe) cs.onErrorContainer else cs.onTertiaryContainer
+    val iconContainer = if (severe) cs.error else cs.tertiary
+    val iconContent = if (severe) cs.onError else cs.onTertiary
+    var expanded by rememberSaveable(title, collapsible) { mutableStateOf(initiallyExpanded) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "noticeChevron",
+    )
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = container,
+        contentColor = onContainer,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (collapsible) Modifier.clickable { expanded = !expanded } else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ShapedIcon(
+                    icon = icon,
+                    polygon = MaterialShapes.SoftBurst,
+                    container = iconContainer,
+                    content = iconContent,
+                    size = 36.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = onContainer,
+                    modifier = Modifier.weight(1f),
+                )
+                if (collapsible) {
+                    Icon(
+                        Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = onContainer,
+                        modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = !collapsible || expanded,
+                enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+                exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+            ) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = onContainer,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                )
+            }
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
     }
 }
 
-/** Plain explanatory text inside a list. */
+/** Advisory notice card for cautions that should be read before acting. */
+@Composable
+fun WarningCard(title: String, text: String, modifier: Modifier = Modifier) =
+    NoticeCard(
+        title = title,
+        text = text,
+        modifier = modifier,
+        icon = Icons.Rounded.WarningAmber,
+        severe = false,
+    )
+
+/** Plain explanatory text inside a list (adds list horizontal margin). */
 @Composable
 fun InfoText(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -416,6 +553,17 @@ fun InfoText(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+/** Explanatory note inside a [SegmentCard] or [ExpandableSection] without extra horizontal margin. */
+@Composable
+fun CardNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
     )
 }
 
@@ -446,9 +594,53 @@ fun ConfirmDialog(
 fun ActionRow(vararg actions: Pair<String, () -> Any?>, enabled: Boolean = true) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         actions.forEach { (label, onClick) ->
-            FilledTonalButton(onClick = { onClick() }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            FilledTonalButton(
+                onClick = { onClick() },
+                enabled = enabled,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/** Expressive modal bottom sheet with consistent container, top corners and navigation bar padding. */
+@Composable
+fun ExpressiveSheet(
+    onDismiss: () -> Unit,
+    title: String? = null,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (title != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, style = MaterialTheme.typography.headlineSmall)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            content()
         }
     }
 }
@@ -534,17 +726,45 @@ fun ExpandableSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var open by rememberSaveable(title) { mutableStateOf(false) }
-    SegmentCard(modifier = modifier, shape = shape) {
-        TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                (if (open) "▾ " else "▸ ") + title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        AnimatedVisibility(open) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    val motion = MaterialTheme.motionScheme
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (open) 180f else 0f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "expandChevron",
+    )
+    Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = segmentColor) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { open = !open }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
+                )
+            }
+            AnimatedVisibility(
+                visible = open,
+                enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+                exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+            ) {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = content,
+                )
+            }
         }
     }
 }

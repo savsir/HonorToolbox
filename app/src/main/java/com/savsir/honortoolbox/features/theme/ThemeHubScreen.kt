@@ -7,79 +7,44 @@ import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.FormatPaint
 import androidx.compose.material.icons.rounded.DashboardCustomize
+import androidx.compose.material.icons.rounded.FormatPaint
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.rememberTopAppBarState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.icons.IconsTabDialogs
 import com.savsir.honortoolbox.features.icons.rememberIconsTabState
 import com.savsir.honortoolbox.ui.Navigator
+import com.savsir.honortoolbox.ui.components.ExpressiveFloatingActionButton
+import com.savsir.honortoolbox.ui.components.ExpressiveFloatingTabBar
+import com.savsir.honortoolbox.ui.components.FloatingTabItem
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.pageColor
@@ -239,139 +204,21 @@ private fun ThemeFloatingTabBar(
     busy: Boolean,
     onAction: () -> Unit,
 ) {
-    val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
-    val density = LocalDensity.current
-    val iconSlotPx = with(density) { 26.dp.roundToPx() }
-    val selectedProgress by animateFloatAsState(
-        targetValue = selected.ordinal.toFloat(),
-        animationSpec = motion.fastSpatialSpec(),
-        label = "themeTabProgress",
-    )
-    val progress = selectedProgress.coerceIn(0f, 1f)
-    val firstIconPx = (iconSlotPx * (1f - progress)).roundToInt()
-    val iconPxByTab = listOf(firstIconPx, iconSlotPx - firstIconPx)
     val actionLabel = stringResource(
         if (selected == ThemeTab.MONET) R.string.theme_apply_phone else R.string.theme_build_honor
     )
-
-    HorizontalFloatingToolbar(
-        expanded = true,
-        shape = FloatingToolbarDefaults.ContainerShape,
-        expandedShadowElevation = 6.dp,
-        contentPadding = PaddingValues(8.dp),
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = cs.surfaceContainerHigh,
-            toolbarContentColor = cs.onSurface,
-            fabContainerColor = cs.tertiaryContainer,
-            fabContentColor = cs.onTertiaryContainer,
-        ),
-        floatingActionButton = {
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(actionLabel) } },
-                state = rememberTooltipState(),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                FloatingToolbarDefaults.VibrantFloatingActionButton(
-                    onClick = onAction,
-                    shape = CircleShape,
-                    containerColor = cs.tertiaryContainer,
-                    contentColor = cs.onTertiaryContainer,
-                ) {
-                    AnimatedContent(
-                        targetState = selected to busy,
-                        transitionSpec = {
-                            (fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastSpatialSpec(), initialScale = 0.8f)) togetherWith
-                                (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.8f))
-                        },
-                        label = "themeFabIcon",
-                    ) { (tab, isBusy) ->
-                        when {
-                            isBusy -> LoadingIndicator(
-                                modifier = Modifier.size(28.dp),
-                                color = cs.onTertiaryContainer,
-                            )
-                            tab == ThemeTab.MONET -> Icon(
-                                Icons.Rounded.FormatPaint,
-                                contentDescription = actionLabel,
-                            )
-                            else -> Icon(
-                                Icons.Rounded.Build,
-                                contentDescription = actionLabel,
-                            )
-                        }
-                    }
-                }
-            }
+    ExpressiveFloatingTabBar(
+        items = ThemeTab.entries.map { FloatingTabItem(it, stringResource(it.label), it.icon) },
+        selected = selected,
+        onSelect = onSelect,
+        actionButton = {
+            ExpressiveFloatingActionButton(
+                onClick = onAction,
+                label = actionLabel,
+                icon = if (selected == ThemeTab.MONET) Icons.Rounded.FormatPaint else Icons.Rounded.Build,
+                busy = busy,
+                iconKey = selected,
+            )
         },
-    ) {
-        Row(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ThemeTab.entries.forEachIndexed { index, t ->
-                val isSelected = t == selected
-                val iconWidthPx = iconPxByTab.getOrElse(index) { if (isSelected) iconSlotPx else 0 }
-                val iconFraction = (iconWidthPx.toFloat() / iconSlotPx).coerceIn(0f, 1f)
-                val containerColor by animateColorAsState(
-                    targetValue = if (isSelected) cs.secondaryContainer else Color.Transparent,
-                    animationSpec = motion.fastEffectsSpec(),
-                    label = "tabContainer-${t.id}",
-                )
-                val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) cs.onSecondaryContainer else cs.onSurfaceVariant,
-                    animationSpec = motion.fastEffectsSpec(),
-                    label = "tabContent-${t.id}",
-                )
-                ToggleButton(
-                    checked = isSelected,
-                    onCheckedChange = { onSelect(t) },
-                    modifier = Modifier.height(48.dp).semantics { role = Role.Tab },
-                    shapes = ToggleButtonShapes(
-                        shape = CircleShape,
-                        pressedShape = RoundedCornerShape(16.dp),
-                        checkedShape = CircleShape,
-                    ),
-                    colors = ToggleButtonDefaults.colors(
-                        containerColor = containerColor,
-                        contentColor = contentColor,
-                        checkedContainerColor = containerColor,
-                        checkedContentColor = contentColor,
-                    ),
-                    elevation = null,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(with(density) { iconWidthPx.toDp() })
-                            .height(18.dp)
-                            .clipToBounds(),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (iconWidthPx > 0) {
-                            Icon(
-                                t.icon,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .requiredSize(18.dp)
-                                    .graphicsLayer {
-                                        alpha = iconFraction
-                                        val scale = 0.6f + 0.4f * iconFraction
-                                        scaleX = scale
-                                        scaleY = scale
-                                    },
-                            )
-                        }
-                    }
-                    Text(
-                        stringResource(t.label),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-        }
-    }
+    )
 }
