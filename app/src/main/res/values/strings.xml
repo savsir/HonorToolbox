@@ -248,6 +248,7 @@
     <string name="monet_vibrant">Vibrant</string>
     <string name="monet_expressive">Expressive</string>
     <string name="monet_spritz">Muted</string>
+    <string name="monet_monochromatic">Mono</string>
     <string name="monet_step">System colour palette → #%1$s (%2$s)</string>
     <string name="role_accent">Accent</string>
     <string name="role_card">Cards</string>

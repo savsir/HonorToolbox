@@ -123,7 +123,7 @@ fun MonetStyleChooser(
     selected: MonetTheme.Style,
     onSelect: (MonetTheme.Style) -> Unit,
 ) {
-    // Eight Material You schemes: worked out off the main thread so the screen opens at once.
+    // Every Material You scheme: worked out off the main thread so the screen opens at once.
     val swatches by produceState<Map<MonetTheme.Style, List<Long>>?>(null, seed) {
         value = withContext(Dispatchers.Default) {
             MonetTheme.Style.entries.associateWith { style -> WallpaperPalette.swatchColors(seed, style) }

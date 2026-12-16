@@ -47,6 +47,7 @@ import com.google.android.material.color.utilities.SchemeNeutral
 import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.color.utilities.SchemeVibrant
 import com.google.android.material.color.utilities.Score
+import com.google.android.material.color.utilities.SchemeMonochrome
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.wallpaper.CurrentWallpaper
 import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
@@ -193,6 +194,7 @@ object WallpaperPalette {
 }
 
 /** Every role of this theme, light and dark, taken from the Material You scheme of [seed] in [style]. */
+            MonetTheme.Style.MONOCHROMATIC -> SchemeMonochrome(hct, dark, 0.0)
 fun ThemeSpec.withWallpaperSeed(seed: Int, style: MonetTheme.Style = this.style): ThemeSpec = copy(
     light = light + WallpaperPalette.roleColors(seed, dark = false, style = style),
     dark = dark + WallpaperPalette.roleColors(seed, dark = true, style = style),

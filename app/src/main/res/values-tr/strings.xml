@@ -247,6 +247,7 @@
     <string name="monet_vibrant">Canlı</string>
     <string name="monet_expressive">Renkli</string>
     <string name="monet_spritz">Sade</string>
+    <string name="monet_monochromatic">Mono</string>
     <string name="monet_step">Sistem renk paleti → #%1$s (%2$s)</string>
     <string name="role_accent">Ana renk</string>
     <string name="role_card">Kartlar</string>

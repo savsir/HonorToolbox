@@ -45,7 +45,8 @@ object MonetTheme {
         TONAL_SPOT("TONAL_SPOT", R.string.monet_tonal_spot),
         VIBRANT("VIBRANT", R.string.monet_vibrant),
         EXPRESSIVE("EXPRESSIVE", R.string.monet_expressive),
-        SPRITZ("SPRITZ", R.string.monet_spritz);
+        SPRITZ("SPRITZ", R.string.monet_spritz),
+        MONOCHROMATIC("MONOCHROMATIC", R.string.monet_monochromatic);
 
         val label: String get() = str(labelRes)
 
