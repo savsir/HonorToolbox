@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Without root no app sees volume keys while the screen is off, but the shell user may read the
  * raw input devices. So Shizuku runs `getevent` on the volume key devices and this app watches
- * its output; a long press skips when the key is let go. The press itself still changes the
+ * its output; holding a key for the long-press time skips at once. The press itself still changes the
  * volume (only root could swallow it), so the music volume from before the press is put back.
  */
 object VolumeSkip {
@@ -110,10 +110,17 @@ class VolumeSkipService : Service() {
     private lateinit var audio: AudioManager
     private lateinit var power: PowerManager
 
-    /** The key held down now, its kernel timestamp (ms), and the music volume before it. */
+    /**
+     * The key held down now, its kernel timestamp (ms), the music volume before it, and whether
+     * this press already skipped a track.
+     */
     private var heldKey: String? = null
     private var downAt = 0L
     private var volumeBefore = 0
+    private var skipped = false
+
+    /** Fires once the held key has been down for the long-press time. */
+    private val longPress = Runnable { onLongPress() }
 
     /**
      * The music volume while no key is held. `getevent` may report a press after the system has
@@ -293,27 +300,27 @@ class VolumeSkipService : Service() {
     }
 
     /**
-     * A key change at kernel time [at] (ms). The skip happens on release, as only then the press
-     * length is known; the volume the press changed is then put back.
+     * A key change at kernel time [at] (ms). The track changes as soon as the key has been held
+     * for the long-press time, without waiting for the release; the volume the held key changed
+     * is put back once it is let go (the system keeps repeating the key until then).
      */
     private fun onKey(key: String, down: Boolean, at: Long) {
         if (down) {
             if (heldKey == key) return
+            main.removeCallbacks(longPress)
             heldKey = key
             downAt = at
+            skipped = false
             volumeBefore = stableVolume
             trace("$key down: screenOn=${power.isInteractive} musicActive=${audio.isMusicActive} volume=$volumeBefore")
+            main.postDelayed(longPress, VolumeSkip.longPressMs(this).toLong())
             return
         }
         if (heldKey != key) return
+        main.removeCallbacks(longPress)
         heldKey = null
-        val held = at - downAt
-        val screenOn = power.isInteractive
-        val music = audio.isMusicActive
-        val long = held >= VolumeSkip.longPressMs(this)
-        trace("$key up after $held ms: screenOn=$screenOn musicActive=$music")
-        if (long && !screenOn && music) {
-            skip(key)
+        trace("$key up after ${at - downAt} ms: skipped=$skipped")
+        if (skipped) {
             main.postDelayed({
                 restoreVolume()
                 stableVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
@@ -321,6 +328,19 @@ class VolumeSkipService : Service() {
         } else {
             stableVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         }
+    }
+
+    /** The key is still held after the long-press time: skip now if the screen is off and music plays. */
+    private fun onLongPress() {
+        val key = heldKey ?: return
+        val screenOn = power.isInteractive
+        val music = audio.isMusicActive
+        trace("$key held: screenOn=$screenOn musicActive=$music")
+        if (screenOn || !music) return
+        skipped = true
+        skip(key)
+        // Undo the volume change right away too, in case the release is missed
+        restoreVolume()
     }
 
     /**
