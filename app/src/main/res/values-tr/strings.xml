@@ -425,6 +425,9 @@
     <string name="hnt_picked_wallpaper">Seçilen duvar kağıdı</string>
     <string name="hnt_picked_hint">Galeriden seçildi · değiştirmek için dokunun</string>
     <string name="hnt_build">Honor temasını oluştur</string>
+    <string name="hnt_name_title">Temaya isim verin</string>
+    <string name="hnt_name_hint">Tema adı</string>
+    <string name="hnt_name_note">Yeni bir isim Tema Yöneticisi\'ne ayrı bir tema ekler; daha önce kullandığınız bir isim o temayı günceller.</string>
     <string name="shape_squircle">Squircle</string>
     <string name="shape_circle">Daire</string>
     <string name="shape_rounded_square">Yuvarlak kare</string>

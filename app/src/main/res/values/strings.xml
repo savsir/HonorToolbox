@@ -426,6 +426,9 @@
     <string name="hnt_picked_wallpaper">Chosen wallpaper</string>
     <string name="hnt_picked_hint">Picked from the gallery · tap to change</string>
     <string name="hnt_build">Build the Honor theme</string>
+    <string name="hnt_name_title">Name the theme</string>
+    <string name="hnt_name_hint">Theme name</string>
+    <string name="hnt_name_note">A new name adds another theme to Theme Manager; a name you used before updates that theme.</string>
     <string name="shape_squircle">Squircle</string>
     <string name="shape_circle">Circle</string>
     <string name="shape_rounded_square">Rounded square</string>

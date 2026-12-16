@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.CRC32
 import java.util.zip.ZipOutputStream
 
 /**
@@ -49,8 +50,23 @@ import java.util.zip.ZipOutputStream
  */
 object HonorColorPack {
 
-    const val TITLE = "HonorToolbox Colors"
-    const val FILE_NAME = "HonorToolbox_Colors.hnt"
+    /** The name a theme gets when the user keeps the suggested one; its file is [FILE_NAME]. */
+    const val DEFAULT_TITLE = "HonorToolbox Colors"
+    private const val FILE_NAME = "HonorToolbox_Colors.hnt"
+    const val MAX_TITLE_LENGTH = 40
+
+    /**
+     * The file a theme named [title] is written to, so each name is its own theme in Theme Manager
+     * and building under the same name again replaces it. Characters other than letters and digits
+     * become `_` (the name goes through the shell); the CRC of the full name keeps names that only
+     * differ in those characters apart. [DEFAULT_TITLE] keeps the file earlier versions wrote.
+     */
+    fun fileNameFor(title: String): String {
+        if (title == DEFAULT_TITLE) return FILE_NAME
+        val safe = title.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("").take(32).trim('_')
+        val crc = CRC32().apply { update(title.toByteArray()) }.value
+        return "HonorToolbox_${safe}_%08x.hnt".format(crc)
+    }
     internal const val CLOCK_STYLE_ZIP_PATH = "lockscreen/clock/keyguard_clock_style.json"
 
     /** Where MagicOS looks for the home wallpaper of the applied theme: light mode, then dark mode. */
@@ -504,7 +520,8 @@ object HonorColorPack {
      * Writes the theme to this app's external files folder, where the shell can read it.
      * [wallpaper] (JPEG) becomes the theme's home wallpaper in both modes; null leaves it out.
      * When [iconBundle] is provided, the themed icons and launcher module are packed inside too.
-     * [clock] is the lock screen clock layout.
+     * [clock] is the lock screen clock layout. [title] is the name Theme Manager shows; it also
+     * picks the file ([fileNameFor]).
      */
     suspend fun build(
         context: Context,
@@ -513,6 +530,7 @@ object HonorColorPack {
         wallpaper: ByteArray?,
         iconBundle: IconPack.IconsBundle? = null,
         clock: ClockStyle = ClockStyle.LARGE,
+        title: String = DEFAULT_TITLE,
     ): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { str(R.string.pack_need_group) }
         val modules = template(context).modules
@@ -522,9 +540,9 @@ object HonorColorPack {
             switchThumbs(modules, theme).takeIf { ThemeRegion.SWITCHES in groups },
             volumeFill(theme).takeIf { ThemeRegion.QS_SLIDERS in groups },
         ).flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { (_, lists) -> lists.flatten() }
-        val file = File(context.getExternalFilesDir(null), FILE_NAME)
+        val file = File(context.getExternalFilesDir(null), fileNameFor(title))
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
-            zip.putEntry("description.xml", description(theme, groups, withIcons = iconBundle != null, brief = brief(groups, iconBundle != null)).toByteArray())
+            zip.putEntry("description.xml", description(theme, groups, withIcons = iconBundle != null, brief = brief(groups, iconBundle != null), title = title).toByteArray())
             zip.putDirectory("preview/")
             HonorPackPreviews.all(context, theme, wallpaper, clock, iconBundle?.previewIcons.orEmpty())
                 .forEach { (path, jpg) -> zip.putEntry(path, jpg) }
@@ -684,12 +702,12 @@ object HonorColorPack {
         groups.sortedBy { it.ordinal }.joinToString(", ") { it.label } +
             if (withIcons) " · " + str(R.string.theme_tab_icons) else ""
 
-    internal fun description(theme: ThemeSpec, groups: Set<ThemeRegion>, withIcons: Boolean, brief: String = ""): String {
+    internal fun description(theme: ThemeSpec, groups: Set<ThemeRegion>, withIcons: Boolean, brief: String = "", title: String = DEFAULT_TITLE): String {
         val version = System.currentTimeMillis() / 1000
         val iconShow = if (withIcons) "" else "\n<icon-show>false</icon-show>"
         return """<?xml version="1.0" encoding="UTF-8"?><HnTheme>
-<title>$TITLE</title>
-<title-cn>$TITLE</title-cn>
+<title>${xmlEscape(title)}</title>
+<title-cn>${xmlEscape(title)}</title-cn>
 <author>HonorToolbox</author>
 <designer>${xmlEscape(theme.author.ifBlank { "HonorToolbox" })}</designer>
 <screen>FHD</screen>

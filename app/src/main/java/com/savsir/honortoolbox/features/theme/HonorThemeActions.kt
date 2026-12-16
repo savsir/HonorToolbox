@@ -16,12 +16,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +40,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
@@ -58,18 +67,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The two kinds of .hnt file this app puts into Honor's Theme Manager. */
-enum class HntKind(val title: String) {
-    COLORS(HonorColorPack.TITLE);
-}
-
 /**
- * "Your theme is in Theme Manager, here is how to apply it", with numbered steps and a button
- * that opens Theme Manager. [note] is shown after the steps, e.g. when the wallpaper was missing.
+ * "Your theme is in Theme Manager, here is how to apply it", with numbered steps naming the theme
+ * [title] and a button that opens Theme Manager. [note] is shown after the steps, e.g. when the
+ * wallpaper was missing.
  */
 @Composable
 fun ThemeManagerReadyDialog(
-    kind: HntKind,
+    title: String,
     withIcons: Boolean = false,
     note: String? = null,
     onDismiss: () -> Unit,
@@ -78,8 +83,8 @@ fun ThemeManagerReadyDialog(
     val messenger = LocalMessenger.current
     val body = buildString {
         when {
-            withIcons -> append(str(R.string.hnt_steps_colors_icons, kind.title))
-            else -> append(str(R.string.hnt_steps_colors, kind.title))
+            withIcons -> append(str(R.string.hnt_steps_colors_icons, title))
+            else -> append(str(R.string.hnt_steps_colors, title))
         }
         if (note != null) append("\n\n$note")
     }
@@ -144,12 +149,23 @@ class HonorColorsAction internal constructor(
     var clock by mutableStateOf(ClockStyle.of(HonorPackOptions.prefs(context).getString(KEY_CLOCK, null)))
         private set
 
+    /** The name the last theme was built under, suggested for the next one; kept between visits. */
+    var themeName by mutableStateOf(
+        HonorPackOptions.prefs(context).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() } ?: HonorColorPack.DEFAULT_TITLE
+    )
+        private set
+
     var building by mutableStateOf(false)
         private set
+
+    /** A build waiting for the user to name the theme. */
+    private class BuildRequest(val theme: ThemeSpec, val iconStyle: IconStyle, val sharedColor: ActiveColor?)
+    private var naming by mutableStateOf<BuildRequest?>(null)
 
     private var pending by mutableStateOf<ThemeSpec?>(null)
     private var iconProgress by mutableStateOf<Pair<Int, Int>?>(null)
     private var done by mutableStateOf(false)
+    private var builtTitle by mutableStateOf(HonorColorPack.DEFAULT_TITLE)
 
     /** The last theme was built without the wallpaper, which could not be read. */
     private var wallpaperMissing by mutableStateOf(false)
@@ -176,8 +192,9 @@ class HonorColorsAction internal constructor(
     }
 
     /**
-     * Builds [theme] with the current [options] and [groups] at once. [sharedColor] colours the
-     * bundled icons; without it they take the theme's accent.
+     * Asks for the theme's name, then builds [theme] with the current [options] and [groups].
+     * Each name is its own theme in Theme Manager; an earlier name replaces that theme.
+     * [sharedColor] colours the bundled icons; without it they take the theme's accent.
      */
     fun build(
         theme: ThemeSpec,
@@ -188,6 +205,17 @@ class HonorColorsAction internal constructor(
             messenger.show(str(R.string.hnt_no_groups))
             return
         }
+        naming = BuildRequest(theme, iconStyle, sharedColor)
+    }
+
+    private fun buildNamed(request: BuildRequest, name: String) {
+        val title = name.trim().take(HonorColorPack.MAX_TITLE_LENGTH).ifBlank { HonorColorPack.DEFAULT_TITLE }
+        themeName = title
+        HonorPackOptions.prefs(context).edit { putString(KEY_NAME, title) }
+        builtTitle = title
+        val theme = request.theme
+        val iconStyle = request.iconStyle
+        val sharedColor = request.sharedColor
         val wallpaper = options.picked
         val regions = groups
         val clockStyle = clock
@@ -219,7 +247,7 @@ class HonorColorsAction internal constructor(
                         } else CurrentWallpaper.readJpeg(context)
                     }
                     wallpaperMissing = jpeg == null
-                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle))
+                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle, title))
                 }
                     .onSuccess { r ->
                         if (r.isSuccess) {
@@ -249,6 +277,16 @@ class HonorColorsAction internal constructor(
                 },
             )
         }
+        naming?.let { request ->
+            ThemeNameDialog(
+                initial = themeName,
+                onDismiss = { naming = null },
+                onConfirm = { name ->
+                    naming = null
+                    buildNamed(request, name)
+                },
+            )
+        }
         val prog = iconProgress
         if (prog != null) {
             val (d, t) = prog
@@ -273,14 +311,55 @@ class HonorColorsAction internal constructor(
             val note = if (wallpaperMissing) {
                 stringResource(R.string.hnt_wallpaper_missing)
             } else null
-            ThemeManagerReadyDialog(HntKind.COLORS, withIcons = true, note = note) { done = false }
+            ThemeManagerReadyDialog(builtTitle, withIcons = true, note = note) { done = false }
         }
     }
 
     private companion object {
         const val KEY_EXCLUDED = "excluded_regions"
         const val KEY_CLOCK = "clock_style"
+        const val KEY_NAME = "theme_name"
     }
+}
+
+/**
+ * Asks for the Honor theme's name, filled with [initial] and selected so it is easy to keep or
+ * replace. A new name adds another theme to Theme Manager; a used one updates that theme.
+ */
+@Composable
+private fun ThemeNameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var field by remember { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val valid = field.text.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.hnt_name_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = field,
+                    onValueChange = { if (it.text.length <= HonorColorPack.MAX_TITLE_LENGTH) field = it },
+                    label = { Text(stringResource(R.string.hnt_name_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm(field.text) }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focus),
+                )
+                Text(
+                    stringResource(R.string.hnt_name_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(field.text) }, enabled = valid) { Text(stringResource(R.string.hnt_build)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }
 
 @Composable
