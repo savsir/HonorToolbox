@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -99,7 +101,16 @@ fun StatusBarPreview(
                 Row(horizontalArrangement = Arrangement.spacedBy(iconSize / 3), verticalAlignment = Alignment.CenterVertically) {
                     list?.forEach { icon ->
                         if (icon.image != null) {
-                            Image(icon.image, contentDescription = null, colorFilter = ColorFilter.tint(Color.White), modifier = Modifier.size(iconSize))
+                            // The icons share one height and keep their own width, as SystemUI lays them
+                            // out; a square box would shrink the wide ones (the Pixel set is 60 px tall,
+                            // 45 to 80 px wide)
+                            Image(
+                                icon.image,
+                                contentDescription = null,
+                                colorFilter = ColorFilter.tint(Color.White),
+                                contentScale = ContentScale.FillHeight,
+                                modifier = Modifier.height(iconSize).aspectRatio(icon.image.width / icon.image.height.toFloat()),
+                            )
                         } else {
                             Icon(icon.fallback, contentDescription = null, tint = Color.White, modifier = Modifier.size(iconSize))
                         }
