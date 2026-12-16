@@ -347,7 +347,7 @@
     <string name="region_other">Diğer vurgular</string>
     <string name="region_other_desc">Uygulamaların sistem vurgusundan aldığı kalan mavi ayrıntılar</string>
     <string name="regions_header">Önizleme ve özelleştirme</string>
-    <string name="honor_card_clock">Kilit saati</string>
+    <string name="honor_card_clock">Kilit ekranı saati</string>
     <string name="honor_card_color">Renk</string>
     <string name="honor_card_regions">Bölgeler</string>
     <string name="regions_info">Değiştirmediğiniz bölgeler ana rengi ya da öneriyi izler; bir uygulama iki bölgeyi aynı renkle çizebilir.</string>
