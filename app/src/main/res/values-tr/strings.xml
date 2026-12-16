@@ -739,7 +739,7 @@
     <string name="volume_skip_title">Ses tuşuyla şarkı geçme</string>
     <string name="home_volume_skip_sub">Ekran kapalıyken ses tuşlarına uzun basarak şarkı geç</string>
     <string name="volume_skip_subtitle">Ekran kapalı · Shizuku ile</string>
-    <string name="volume_skip_info">Müzik çalarken ve ekran kapalıyken sesi açma tuşuna uzun basınca sonraki, sesi kısma tuşuna uzun basınca önceki şarkıya geçilir; şarkı, tuşu belirlenen süre basılı tuttuğunda hemen değişir. Kısa basış sesi yine değiştirir. Tuşları Shizuku okuduğu için Shizuku çalışıyor olmalı; uzun basışın yaptığı ses değişikliği şarkı geçtikten sonra geri alınır.</string>
+    <string name="volume_skip_info">Müzik çalarken ve ekran kapalıyken sesi açma tuşuna uzun basınca sonraki, sesi kısma tuşuna uzun basınca önceki şarkıya geçilir; şarkı, tuşu belirlenen süre basılı tuttuğunda hemen değişir. Kısa basış sesi yine değiştirir. Ekran kapalıyken ve müzik çalarken ses tuşlarını Shizuku devraldığı için Shizuku çalışıyor olmalı; tuş basılıyken ses değişmez, kısa basış sesi tuşu bıraktığında değiştirir.</string>
     <string name="volume_skip_toggle">Ses tuşlarıyla şarkı geç</string>
     <string name="volume_skip_state_off">Kapalı</string>
     <string name="volume_skip_state_listening">Ses tuşları dinleniyor</string>

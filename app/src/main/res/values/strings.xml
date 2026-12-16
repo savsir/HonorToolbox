@@ -740,7 +740,7 @@
     <string name="volume_skip_title">Volume key track skip</string>
     <string name="home_volume_skip_sub">Long-press volume keys to skip songs with the screen off</string>
     <string name="volume_skip_subtitle">Screen off · through Shizuku</string>
-    <string name="volume_skip_info">While music plays and the screen is off, hold volume up for the next song and volume down for the previous one; the song changes as soon as you have held it long enough. A short press still changes the volume. Shizuku reads the key presses, so it has to be running; the volume change of a long press is undone after the skip.</string>
+    <string name="volume_skip_info">While music plays and the screen is off, hold volume up for the next song and volume down for the previous one; the song changes as soon as you have held it long enough. A short press still changes the volume. Shizuku takes the volume keys over while the screen is off and music plays, so it has to be running; the volume doesn\'t move while a key is held, and a short press changes it when you let go.</string>
     <string name="volume_skip_toggle">Skip tracks with volume keys</string>
     <string name="volume_skip_state_off">Off</string>
     <string name="volume_skip_state_listening">Listening for volume keys</string>
