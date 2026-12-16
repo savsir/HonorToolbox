@@ -64,6 +64,13 @@ object CurrentWallpaper {
     fun readJpeg(context: Context, which: Int = WallpaperManager.FLAG_SYSTEM): ByteArray? =
         (readViaShizuku(context, which) ?: readViaApi(context, which))?.let(::toJpegAndRecycle)
 
+    /**
+     * The wallpaper on [which] as a bitmap, or null when it can't be read (e.g. a live wallpaper,
+     * or the lock screen without Shizuku). Blocking; the caller recycles it.
+     */
+    fun readBitmap(context: Context, which: Int = WallpaperManager.FLAG_SYSTEM): Bitmap? =
+        readViaShizuku(context, which) ?: readViaApi(context, which)
+
     private fun readViaShizuku(context: Context, which: Int): Bitmap? {
         if (!ShizukuWallpaperBinder.isShizukuRunning() || !ShizukuWallpaperBinder.isPermissionGranted()) return null
         return runCatching {

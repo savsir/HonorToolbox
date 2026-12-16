@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.Crossfade
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
@@ -42,23 +45,27 @@ import com.google.android.material.color.utilities.DynamicColor
 import com.google.android.material.color.utilities.DynamicScheme
 import com.google.android.material.color.utilities.Hct
 import com.google.android.material.color.utilities.MaterialDynamicColors
+import com.google.android.material.color.utilities.QuantizerCelebi
 import com.google.android.material.color.utilities.SchemeExpressive
+import com.google.android.material.color.utilities.SchemeMonochrome
 import com.google.android.material.color.utilities.SchemeNeutral
 import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.color.utilities.SchemeVibrant
 import com.google.android.material.color.utilities.Score
-import com.google.android.material.color.utilities.SchemeMonochrome
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.wallpaper.CurrentWallpaper
+import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
- * Material You colours from the current wallpaper: the same steps Android 12+ uses for its own
- * dynamic colour. Seed candidates come from [WallpaperColors] and are ranked with [Score]; each
- * seed becomes a Tonal Spot scheme (the system default style) for the light and the dark theme.
+ * Material You colours from the current wallpaper. Like ColorBlendr, the wallpaper image itself is
+ * scaled down and quantized with Material's Celebi quantizer, then the clusters are ranked with
+ * [Score]: more candidates than the three [WallpaperColors] keeps, and it works for the lock
+ * screen too (read through Shizuku). Live wallpapers fall back to their thumbnail and then to the
+ * colours the system reports.
  */
 object WallpaperPalette {
     /** [WallpaperManager.getWallpaperColors] exists from Android 8.1. */
@@ -66,26 +73,83 @@ object WallpaperPalette {
 
     /** Material's fallback seed (Google blue), used when the wallpaper has no colourful area. */
     private const val FALLBACK_SEED = 0xFF4285F4.toInt()
-    private const val MAX_SEEDS = 4
+    private const val MAX_SEEDS = 8
 
-    /** Up to four seed colours from the home-screen wallpaper, best first. Empty when unreadable. */
-    suspend fun seeds(context: Context): List<Int> = withContext(Dispatchers.IO) {
+    /** Longest side the wallpaper is scaled to before quantizing, and the cluster count. */
+    private const val QUANTIZE_SIDE = 112
+    private const val QUANTIZE_COLORS = 128
+
+    /**
+     * Up to [MAX_SEEDS] seed colours from the wallpaper on [which] (`FLAG_SYSTEM` for the home
+     * screen, `FLAG_LOCK` for the lock screen), best first. Empty when unreadable.
+     */
+    suspend fun seeds(context: Context, which: Int = WallpaperManager.FLAG_SYSTEM): List<Int> = withContext(Dispatchers.IO) {
         if (!isSupported) return@withContext emptyList()
-        val colors = runCatching {
-            WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-        }.getOrNull() ?: return@withContext emptyList()
-        seedsOf(colors)
+        val wm = WallpaperManager.getInstance(context)
+        val colors = runCatching { wm.getWallpaperColors(which) }.getOrNull()
+        val bitmap = CurrentWallpaper.readBitmap(context, which) ?: liveThumbnail(context, wm, which)
+        val fromImage = bitmap?.let { b -> try { seedsOf(b, colors) } finally { b.recycle() } }.orEmpty()
+        fromImage.ifEmpty { colors?.let(::seedsOf).orEmpty() }
     }
 
-    /** Up to four seed colours from the image at [uri], e.g. a wallpaper picked from the gallery. */
+    /** Up to [MAX_SEEDS] seed colours from the image at [uri], e.g. a wallpaper picked from the gallery. */
     suspend fun seeds(context: Context, uri: Uri): List<Int> = withContext(Dispatchers.IO) {
         if (!isSupported) return@withContext emptyList()
         val bitmap = CurrentWallpaper.thumbnail(context, uri) ?: return@withContext emptyList()
         try {
-            runCatching { WallpaperColors.fromBitmap(bitmap) }.getOrNull()?.let(::seedsOf).orEmpty()
+            seedsOf(bitmap, null)
         } finally {
             bitmap.recycle()
         }
+    }
+
+    /** The preview image of a live wallpaper shown on [which], or null for a still one. */
+    private fun liveThumbnail(context: Context, wm: WallpaperManager, which: Int): Bitmap? = runCatching {
+        val info = (
+            if (which == WallpaperManager.FLAG_LOCK && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                wm.getWallpaperInfo(which)
+            } else {
+                wm.wallpaperInfo
+            }
+            ) ?: return null
+        val drawable = info.loadThumbnail(context.packageManager) ?: return null
+        val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: QUANTIZE_SIDE
+        val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: QUANTIZE_SIDE
+        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+            drawable.setBounds(0, 0, w, h)
+            drawable.draw(android.graphics.Canvas(it))
+        }
+    }.getOrNull()
+
+    /**
+     * Seeds from the pixels of [bitmap]: scaled to at most [QUANTIZE_SIDE], quantized into
+     * [QUANTIZE_COLORS] clusters and scored. A grey image scores nothing but the fallback, so its
+     * most common clusters (or the system's [colors]) are offered after it.
+     */
+    private fun seedsOf(bitmap: Bitmap, colors: WallpaperColors?): List<Int> {
+        val scale = QUANTIZE_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
+        val small = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true,
+            )
+        } else bitmap
+        val pixels = IntArray(small.width * small.height)
+        val soft = if (small.config == Bitmap.Config.HARDWARE) small.copy(Bitmap.Config.ARGB_8888, false) else small
+        soft.getPixels(pixels, 0, soft.width, 0, 0, soft.width, soft.height)
+        if (soft !== small) soft.recycle()
+        if (small !== bitmap) small.recycle()
+
+        val population = runCatching { QuantizerCelebi.quantize(pixels, QUANTIZE_COLORS) }.getOrNull()
+            ?.filterKeys { (it ushr 24) == 0xFF }
+            ?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val ranked = Score.score(population, MAX_SEEDS, FALLBACK_SEED, true)
+        if (ranked != listOf(FALLBACK_SEED)) return ranked.take(MAX_SEEDS)
+        val common = population.entries.sortedByDescending { it.value }.map { it.key }.take(3)
+        val main = colors?.let { listOfNotNull(it.primaryColor, it.secondaryColor, it.tertiaryColor).map { c -> c.toArgb() } }.orEmpty()
+        return (ranked + main + common).distinct().take(MAX_SEEDS)
     }
 
     private fun seedsOf(colors: WallpaperColors): List<Int> {
@@ -130,6 +194,7 @@ object WallpaperPalette {
             MonetTheme.Style.VIBRANT -> SchemeVibrant(hct, dark, 0.0)
             MonetTheme.Style.EXPRESSIVE -> SchemeExpressive(hct, dark, 0.0)
             MonetTheme.Style.SPRITZ -> SchemeNeutral(hct, dark, 0.0)
+            MonetTheme.Style.MONOCHROMATIC -> SchemeMonochrome(hct, dark, 0.0)
         }
     }
 
@@ -194,7 +259,6 @@ object WallpaperPalette {
 }
 
 /** Every role of this theme, light and dark, taken from the Material You scheme of [seed] in [style]. */
-            MonetTheme.Style.MONOCHROMATIC -> SchemeMonochrome(hct, dark, 0.0)
 fun ThemeSpec.withWallpaperSeed(seed: Int, style: MonetTheme.Style = this.style): ThemeSpec = copy(
     light = light + WallpaperPalette.roleColors(seed, dark = false, style = style),
     dark = dark + WallpaperPalette.roleColors(seed, dark = true, style = style),
@@ -218,10 +282,15 @@ fun WallpaperColorChooser(
     var seeds by remember { mutableStateOf<List<Int>?>(null) }
     var selected by remember { mutableStateOf(selectedSeed) }
     var reloadTick by remember { mutableIntStateOf(0) }
+    var lockScreen by remember { mutableStateOf(false) }
     LaunchedEffect(selectedSeed) { selected = selectedSeed }
-    LaunchedEffect(reloadTick, source) {
+    LaunchedEffect(reloadTick, source, lockScreen) {
         seeds = null
-        seeds = if (source != null) WallpaperPalette.seeds(context, source) else WallpaperPalette.seeds(context)
+        seeds = when {
+            source != null -> WallpaperPalette.seeds(context, source)
+            lockScreen -> WallpaperPalette.seeds(context, WallpaperManager.FLAG_LOCK)
+            else -> WallpaperPalette.seeds(context)
+        }
     }
     // Each circle's colours come from two Material You schemes: worked out off the main thread.
     val swatches by produceState<List<List<Long>>?>(null, seeds, style) {
@@ -247,6 +316,11 @@ fun WallpaperColorChooser(
                 Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.palette_refresh), modifier = Modifier.size(18.dp))
             }
         }
+        if (source == null && WallpaperPalette.isSupported) {
+            ConnectedChoiceRow(listOf(false, true), lockScreen, { lockScreen = it }) {
+                stringResource(if (it) R.string.wallpaper_lock else R.string.wallpaper_home)
+            }
+        }
         val list = seeds
         val colors = swatches
         if (!WallpaperPalette.isSupported) {
@@ -266,7 +340,11 @@ fun WallpaperColorChooser(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     p == SeedsPhase.READY && list != null && colors != null && colors.size == list.size ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             list.forEachIndexed { i, seed ->
                                 SeedSwatch(
                                     colors = colors[i],
