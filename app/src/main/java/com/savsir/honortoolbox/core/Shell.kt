@@ -171,15 +171,22 @@ object Shell {
         return execNewProcess(command)
     }
 
-    /** Fallback: Shizuku.newProcess went private in API 13 but still works; it runs as shell (or root). */
-    private fun execNewProcess(command: String): ShellResult {
-        val method = Shizuku::class.java.getDeclaredMethod(
+    /**
+     * Starts [command] as a long-running Shizuku process (shell or root) whose output the caller
+     * reads as it comes, e.g. `getevent`. The caller destroys it. Not logged.
+     */
+    fun startProcess(command: String): Process =
+        Shizuku::class.java.getDeclaredMethod(
             "newProcess",
             Array<String>::class.java,
             Array<String>::class.java,
             String::class.java,
         ).apply { isAccessible = true }
-        val process = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+            .invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+
+    /** Fallback: Shizuku.newProcess went private in API 13 but still works; it runs as shell (or root). */
+    private fun execNewProcess(command: String): ShellResult {
+        val process = startProcess(command)
         return try {
             process.outputStream.close()
             // Read both streams on their own threads so a full pipe cannot block the process

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Palette
@@ -82,6 +83,7 @@ private val sections = listOf(
             Entry(Screen.PERFORMANCE, Icons.Rounded.Bolt, R.string.home_performance, R.string.home_performance_sub),
             Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, R.string.home_network, R.string.home_network_sub),
             Entry(Screen.CALL_RECORDING, Icons.Rounded.Call, R.string.home_call_recording, R.string.home_call_recording_sub),
+            Entry(Screen.VOLUME_SKIP, Icons.Rounded.MusicNote, R.string.volume_skip_title, R.string.home_volume_skip_sub),
             Entry(Screen.UPDATE_BLOCKER, Icons.Rounded.Block, R.string.home_update_blocker, R.string.home_update_blocker_sub),
         )
     ),

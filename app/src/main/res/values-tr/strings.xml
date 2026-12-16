@@ -736,4 +736,17 @@
     <string name="about_label_china_rom">Çin sürümü</string>
     <string name="about_label_overlay">Tema uygulama</string>
     <string name="about_copy_info">Cihaz bilgisini kopyala</string>
+    <string name="volume_skip_title">Ses tuşuyla şarkı geçme</string>
+    <string name="home_volume_skip_sub">Ekran kapalıyken ses tuşlarına uzun basarak şarkı geç</string>
+    <string name="volume_skip_subtitle">Ekran kapalı · Shizuku ile</string>
+    <string name="volume_skip_info">Müzik çalarken ve ekran kapalıyken sesi açma tuşuna uzun basınca sonraki, sesi kısma tuşuna uzun basınca önceki şarkıya geçilir; şarkı tuşu bıraktığında değişir. Kısa basış sesi yine değiştirir. Tuşları Shizuku okuduğu için Shizuku çalışıyor olmalı; uzun basışın yaptığı ses değişikliği şarkı geçtikten sonra geri alınır.</string>
+    <string name="volume_skip_toggle">Ses tuşlarıyla şarkı geç</string>
+    <string name="volume_skip_state_off">Kapalı</string>
+    <string name="volume_skip_state_listening">Ses tuşları dinleniyor</string>
+    <string name="volume_skip_state_waiting">Shizuku bekleniyor…</string>
+    <string name="volume_skip_long_press">Uzun basış: %1$d ms</string>
+    <string name="volume_skip_battery">Pil optimizasyonu ekran kapalıyken dinleyiciyi durdurabilir. Honor Toolbox\'un arka planda çalışmasına izin ver (Honor\'un uygulama başlatma ayarlarında da "Manuel yönet" seç).</string>
+    <string name="volume_skip_battery_button">Pil optimizasyonu ayarları</string>
+    <string name="volume_skip_channel">Ses tuşuyla şarkı geçme</string>
+    <string name="volume_skip_notification">Şarkı geçmek için ekran kapalıyken ses tuşuna basılı tut</string>
 </resources>

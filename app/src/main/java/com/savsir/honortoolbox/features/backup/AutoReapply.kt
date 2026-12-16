@@ -11,6 +11,7 @@ import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.core.Notifications
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.features.media.VolumeSkip
 import com.savsir.honortoolbox.plural
 import com.savsir.honortoolbox.str
 import kotlinx.coroutines.CoroutineScope
@@ -129,6 +130,7 @@ object AutoReapply {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        VolumeSkip.startIfEnabled(context.applicationContext)
         val result = goAsync()
         val app = context.applicationContext
         AutoReapply.scope.launch {

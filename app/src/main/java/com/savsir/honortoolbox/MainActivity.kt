@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox
 
+import com.savsir.honortoolbox.features.media.VolumeSkipScreen
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -246,6 +247,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.PERFORMANCE -> PerformanceScreen(nav)
         Screen.PRIVACY -> PrivacyScreen(nav)
         Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
+        Screen.VOLUME_SKIP -> VolumeSkipScreen(nav)
         Screen.BACKUP -> BackupScreen(nav)
         Screen.DEBLOAT -> DebloatScreen(nav)
         Screen.UPDATE_BLOCKER -> UpdateBlockerScreen(nav)

@@ -10,6 +10,8 @@
     <!-- Re-apply changes a reboot or system update undid, and report it -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Every installed package is a debloat candidate -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -102,6 +104,16 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Skips music tracks with a long volume key press while the screen is off -->
+        <service
+            android:name=".features.media.VolumeSkipService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Reads volume key presses through Shizuku while the screen is off to skip music tracks" />
+        </service>
 
         <!-- Every 15 minutes: suggest a theme refresh when the wallpaper's colours changed -->
         <service

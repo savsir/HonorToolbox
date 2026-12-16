@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox
 
+import com.savsir.honortoolbox.features.media.VolumeSkip
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -49,6 +50,7 @@ class HonorToolboxApp : Application() {
         ShizukuManager.init(this)
         AutoReapply.init(this)
         WallpaperWatch.init(this)
+        VolumeSkip.startIfEnabled(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
