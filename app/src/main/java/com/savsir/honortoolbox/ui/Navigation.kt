@@ -23,7 +23,6 @@ enum class Screen {
     DEBLOAT,
     UPDATE_BLOCKER,
     NETWORK,
-    CALL_RECORDING,
     VOLUME_SKIP,
     SHIZUKU_SETUP,
     APP_UPDATE,

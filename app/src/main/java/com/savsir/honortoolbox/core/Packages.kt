@@ -44,6 +44,4 @@ object Packages {
         if (r.isSuccess) ChangeJournal.recordPackage(pkg, before, target)
         return r
     }
-
-    suspend fun forceStop(pkg: String) = Shell.run("am force-stop ${Shell.quote(pkg)}")
 }

@@ -51,18 +51,6 @@
       "off": "60"
     },
     {
-      "id": "call.auto_record",
-      "kind": "setting",
-      "category": "call",
-      "confidence": "community",
-      "title": "Honor arama kaydedici",
-      "description": "Honor arama uygulamasının kendi kayıt düğmesini ve otomatik kaydı açar.",
-      "table": "system",
-      "key": "enable_record_auto_key",
-      "on": "1",
-      "off": "0"
-    },
-    {
       "id": "telemetry.user_experience",
       "kind": "setting",
       "category": "telemetry",

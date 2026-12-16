@@ -84,10 +84,6 @@ object SystemSettings {
             if (i <= 0) null else line.substring(0, i).trim() to line.substring(i + 1).trim()
         }
         .toMap()
-
-    /** Finds the tables in which [key] exists. */
-    suspend fun locate(key: String): List<SettingsTable> =
-        SettingsTable.entries.filter { get(SettingRef(it, key)) != null }
 }
 
 data class VerifiedWrite(

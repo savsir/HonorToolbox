@@ -53,7 +53,6 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.core.ThemeMode
 import com.savsir.honortoolbox.features.china.NetworkScreen
 import com.savsir.honortoolbox.features.backup.BackupScreen
-import com.savsir.honortoolbox.features.call.CallRecordingScreen
 import com.savsir.honortoolbox.features.debloat.DebloatScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
 import com.savsir.honortoolbox.features.keys.AdvancedScreen
@@ -252,7 +251,6 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.DEBLOAT -> DebloatScreen(nav)
         Screen.UPDATE_BLOCKER -> UpdateBlockerScreen(nav)
         Screen.NETWORK -> NetworkScreen(nav)
-        Screen.CALL_RECORDING -> CallRecordingScreen(nav)
         Screen.SHIZUKU_SETUP -> ShizukuSetupScreen(nav)
         Screen.APP_UPDATE -> AppUpdateScreen(nav)
         Screen.SETTINGS -> SettingsScreen(nav)

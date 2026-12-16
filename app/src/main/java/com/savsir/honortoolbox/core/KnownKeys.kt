@@ -16,7 +16,4 @@ object KnownKeys {
     val ASSISTED_GPS = SettingRef(SettingsTable.GLOBAL, "assisted_gps_enabled")
     /** Read only: the preferred network type is changed through the hidden phone info screen. */
     val PREFERRED_NETWORK_MODE = SettingRef(SettingsTable.GLOBAL, "preferred_network_mode")
-
-    /** Honor's call recorder; its table differs between builds, so screens locate it first. */
-    const val CALL_RECORDING = "enable_record_auto_key"
 }
