@@ -76,6 +76,50 @@ object HonorColorPack {
 
     private const val SYSTEM_UI = "com.android.systemui"
 
+    /**
+     * MagicUI kit colours that are neutral text in stock (black/white titles, toolbar text and the
+     * toolbar's overflow icon, unselected tab titles), which the template theme happened to tint.
+     * They are never recoloured: an accent there paints whole titles and the "more" icon.
+     */
+    private val NEUTRAL_KEEP = setOf(
+        "magic_appbar_title", "magic_appbar_title_dark", "magic_appbar_title_translucent",
+        "magic_toolbar_text", "magic_toolbar_text_dark", "magic_toolbar_text_translucent",
+        "action_bar_title_magic", "action_bar_title_magic_dark", "hwtoolbar_title_magic_emphasize",
+        "magic_color_text_primary",
+        "sub_tab_title_magic", "sub_tab_title_magic_dark", "sub_tab_title_magic_emphasize",
+        "sub_tab_title_normal_magic_dark", "sub_tab_title_normal_magic_emphasize",
+        "sub_tab_title_normal_pressed_magic_dark", "sub_tab_title_normal_pressed_magic_emphasize",
+        "btn_text_color_normal_magic_dark", "btn_text_color_disabled_normal_magic_dark",
+    )
+
+    /**
+     * Colours apps read in day and night mode alike: the stock app has one value with no night
+     * variant, so the theme engine never consults the night file for them. Stock picks a mid tone
+     * (`#005EFF`) that reads on both the light and the dark glass bar, so they get the region's
+     * colour at [SHARED_TONE] in every file (the Phone app's selected bottom tab).
+     */
+    private val MODE_SHARED = setOf("hwbottomnavigationview_item_content_select_color")
+    private const val SHARED_TONE = 58.0
+
+    /** [argb]'s hue and chroma at [SHARED_TONE]. */
+    private fun sharedTone(argb: Long): Long {
+        val hct = Hct.fromInt((argb or 0xFF000000L).toInt())
+        return Hct.from(hct.hue, hct.chroma, SHARED_TONE).toInt().toLong() and 0xFFFFFFFFL
+    }
+
+    /**
+     * The palette a colour is written from. MagicUI names ending in `_dark` are the tone for dark
+     * surfaces and night mode (stock: the light blue), and apps read them from the day file too.
+     * Names ending in `_translucent` paint the liquid-glass bars (e.g. the Phone app's bottom tabs)
+     * and have one stock value for both modes, a light tone (white, light blue) that reads on the
+     * glass, so the night file is never consulted for them. Both take the dark (light-toned)
+     * palette in every file; the rest follow the file they are in.
+     */
+    internal fun variantFor(name: String, fileVariant: Variant): Variant {
+        val n = name.lowercase()
+        return if (n.endsWith("_dark") || n.endsWith("_translucent")) Variant.DARK else fileVariant
+    }
+
     /** The app's own colour files, as opposed to the MagicUI kit ones under `framework-res-hnext/`. */
     private val MAIN_FILES = setOf("theme.xml", "night/theme.xml")
 
@@ -287,6 +331,7 @@ object HonorColorPack {
         val n = name.lowercase()
         return when {
             SETTINGS_ICON_COLORS[module]?.containsKey(name) == true -> ThemeRegion.SETTINGS_ICONS
+            name in NEUTRAL_KEEP -> null
             module in QS_MODULES && SYSTEM_UI_KEEP.any { it in n } -> null
             module in QS_MODULES && name in QS_SLIDER_NAMES -> ThemeRegion.QS_SLIDERS
             module in QS_MODULES || n.startsWith("qs_") || "tile" in n -> ThemeRegion.QS_TILES
@@ -561,7 +606,9 @@ object HonorColorPack {
                 forced[name]?.let { (a, c) -> emitted += name; return@mapNotNull colorLine(name, a, c) }
                 val region = classify(module, name)?.takeIf { it in groups && it != ThemeRegion.SETTINGS_ICONS } ?: return@mapNotNull null
                 emitted += name
-                colorLine(name, alpha, region.color(theme, variant))
+                val color = if (name in MODE_SHARED) sharedTone(region.color(theme, Variant.LIGHT))
+                else region.color(theme, variantFor(name, variant))
+                colorLine(name, alpha, color)
             }.toMutableList()
             forced.forEach { (name, v) -> if (emitted.add(name)) lines += colorLine(name, v.first, v.second) }
             if (path in MAIN_FILES) {

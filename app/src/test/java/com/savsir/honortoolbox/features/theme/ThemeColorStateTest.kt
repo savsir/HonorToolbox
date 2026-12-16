@@ -62,6 +62,11 @@ class ThemeColorStateTest {
         assertEquals(ThemeRegion.PROGRESS, classify("framework-res-hnext", "magic_color_progress"))
         assertEquals(ThemeRegion.BUTTONS, classify("framework-res-hnext", "hwbutton_gradient_end_color"))
         assertEquals(ThemeRegion.TEXT_HIGHLIGHT, classify("com.android.settings", "link_text_color"))
+        assertNull(classify("com.hihonor.contacts", "magic_toolbar_text"))
+        assertNull(classify("framework-res-hnext", "magic_appbar_title_dark"))
+        assertEquals(Variant.DARK, HonorColorPack.variantFor("hwbottomnavigationview_item_active_dark", Variant.LIGHT))
+        assertEquals(Variant.LIGHT, HonorColorPack.variantFor("hwbottomnavigationview_item_active", Variant.LIGHT))
+        assertEquals(Variant.DARK, HonorColorPack.variantFor("magic_bottombar_icon_on_translucent", Variant.LIGHT))
         assertEquals(ThemeRegion.OTHER, classify("framework-res-hnext", "magic_functional_blue"))
     }
 
