@@ -3,6 +3,8 @@ package com.savsir.honortoolbox.features.theme
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
+import android.util.TypedValue
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 /** The status icons the preview shows, by SystemUI drawable name, with a stand-in when one is missing. */
@@ -57,7 +60,7 @@ private class SampleIcon(val image: ImageBitmap?, val fallback: ImageVector)
 
 /**
  * The top of [wallpaper] with a status bar on it: the time, then the [icons] style's own images
- * of a few status icons, white as on the phone. [ORIGINAL][StatusBarIcons.ORIGINAL] reads them
+ * of a few status icons, white as on the phone. [ORIGINAL][StatusBarIcons.ORIGINAL] reads the stock ones
  * from SystemUI, [PIXEL][StatusBarIcons.PIXEL] from its asset; one that can't be read is drawn
  * with a Material stand-in.
  */
@@ -132,17 +135,39 @@ private fun fromAsset(context: Context, asset: String): Map<String, ImageBitmap>
     return out
 }
 
-/** The sample icons from the phone's SystemUI resources, those it has by these names. */
+/**
+ * The sample icons SystemUI ships, those it has by these names. Not through
+ * `Resources.getDrawable`: MagicOS swaps in the applied theme's images there, in this app too, so
+ * with a Pixel theme on it would show the Pixel icons. The resource table still names the stock
+ * file, so a bitmap is read straight from the APK and a vector is inflated from its compiled XML
+ * (themes replace drawables with images, not XML).
+ */
 @SuppressLint("DiscouragedApi") // the icons are only known by name
 private fun fromSystemUi(context: Context): Map<String, ImageBitmap> {
-    val res = runCatching { context.packageManager.getResourcesForApplication(SYSTEM_UI) }.getOrNull() ?: return emptyMap()
-    return SAMPLE_ICONS.mapNotNull { (name, _) ->
-        val id = res.getIdentifier(name, "drawable", SYSTEM_UI).takeIf { it != 0 } ?: return@mapNotNull null
-        runCatching {
-            val drawable = res.getDrawable(id, null)
-            val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: 72
-            val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: 72
-            name to drawable.toBitmap(w, h).asImageBitmap()
-        }.getOrNull()
-    }.toMap()
+    val pm = context.packageManager
+    val info = runCatching { pm.getApplicationInfo(SYSTEM_UI, 0) }.getOrNull() ?: return emptyMap()
+    val res = runCatching { pm.getResourcesForApplication(info) }.getOrNull() ?: return emptyMap()
+    val apks = listOfNotNull(info.sourceDir) + info.splitSourceDirs.orEmpty()
+    val zips = apks.mapNotNull { runCatching { ZipFile(it) }.getOrNull() }
+    try {
+        return SAMPLE_ICONS.mapNotNull { (name, _) ->
+            val id = res.getIdentifier(name, "drawable", SYSTEM_UI).takeIf { it != 0 } ?: return@mapNotNull null
+            runCatching {
+                val path = TypedValue().also { res.getValue(id, it, true) }.string?.toString() ?: return@mapNotNull null
+                val image = if (path.endsWith(".xml")) {
+                    val drawable = res.getXml(id).use { Drawable.createFromXml(res, it) }
+                    val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: 72
+                    val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: 72
+                    drawable.toBitmap(w, h)
+                } else {
+                    zips.firstNotNullOfOrNull { zip ->
+                        zip.getEntry(path)?.let { entry -> zip.getInputStream(entry).use(BitmapFactory::decodeStream) }
+                    }
+                }
+                image?.let { name to it.asImageBitmap() }
+            }.getOrNull()
+        }.toMap()
+    } finally {
+        zips.forEach { runCatching { it.close() } }
+    }
 }
