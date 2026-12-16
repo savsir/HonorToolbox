@@ -44,6 +44,7 @@ import java.util.zip.ZipOutputStream
  *   MagicOS reads the home wallpaper from the theme (the dark-mode one on every switch to dark),
  *   so without it the wallpaper falls back to the stock one and can't be kept.
  * - `lockscreen/clock/keyguard_clock_style.json`: the chosen [ClockStyle]'s asset.
+ * - [STATUS_ICONS_MODULE]: the [StatusBarIcons] asset, as is; left out for [StatusBarIcons.ORIGINAL].
  * - `icons` and `com.hihonor.android.launcher` when an icon bundle is supplied, or an empty
  *   `icons/` directory entry plus `<icon-show>false</icon-show>` when none is set so Theme
  *   Manager accepts the package without touching the user's current icons.
@@ -68,6 +69,9 @@ object HonorColorPack {
         return "HonorToolbox_${safe}_%08x.hnt".format(crc)
     }
     internal const val CLOCK_STYLE_ZIP_PATH = "lockscreen/clock/keyguard_clock_style.json"
+
+    /** The theme module SystemUI's status bar icons come from. */
+    internal const val STATUS_ICONS_MODULE = "com.android.systemui.status"
 
     /** Where MagicOS looks for the home wallpaper of the applied theme: light mode, then dark mode. */
     private val WALLPAPER_FILES = listOf("wallpaper/home_wallpaper_0.jpg", "wallpaper/home_dark_wallpaper_0.jpg")
@@ -520,7 +524,7 @@ object HonorColorPack {
      * Writes the theme to this app's external files folder, where the shell can read it.
      * [wallpaper] (JPEG) becomes the theme's home wallpaper in both modes; null leaves it out.
      * When [iconBundle] is provided, the themed icons and launcher module are packed inside too.
-     * [clock] is the lock screen clock layout. [title] is the name Theme Manager shows; it also
+     * [clock] is the lock screen clock layout, [statusIcons] the status bar icons. [title] is the name Theme Manager shows; it also
      * picks the file ([fileNameFor]).
      */
     suspend fun build(
@@ -531,6 +535,7 @@ object HonorColorPack {
         iconBundle: IconPack.IconsBundle? = null,
         clock: ClockStyle = ClockStyle.LARGE,
         title: String = DEFAULT_TITLE,
+        statusIcons: StatusBarIcons = StatusBarIcons.ORIGINAL,
     ): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { str(R.string.pack_need_group) }
         val modules = template(context).modules
@@ -556,6 +561,9 @@ object HonorColorPack {
                 CLOCK_STYLE_ZIP_PATH,
                 context.assets.open(clock.asset).use { it.readBytes() },
             )
+            statusIcons.asset?.let { asset ->
+                zip.putStoredEntry(STATUS_ICONS_MODULE, context.assets.open(asset).use { it.readBytes() })
+            }
             if (iconBundle != null) {
                 zip.putStoredEntry("icons", iconBundle.iconsZip)
                 zip.putStoredEntry(IconPack.LAUNCHER, iconBundle.launcherZip)

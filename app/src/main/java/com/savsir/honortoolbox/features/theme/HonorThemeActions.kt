@@ -149,6 +149,10 @@ class HonorColorsAction internal constructor(
     var clock by mutableStateOf(ClockStyle.of(HonorPackOptions.prefs(context).getString(KEY_CLOCK, null)))
         private set
 
+    /** The status bar icons the theme carries; kept between visits. */
+    var statusIcons by mutableStateOf(StatusBarIcons.of(HonorPackOptions.prefs(context).getString(KEY_STATUS_ICONS, null)))
+        private set
+
     /** The name the last theme was built under, suggested for the next one; kept between visits. */
     var themeName by mutableStateOf(
         HonorPackOptions.prefs(context).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() } ?: HonorColorPack.DEFAULT_TITLE
@@ -179,6 +183,11 @@ class HonorColorsAction internal constructor(
     fun pickClock(style: ClockStyle) {
         clock = style
         HonorPackOptions.prefs(context).edit { putString(KEY_CLOCK, style.id) }
+    }
+
+    fun pickStatusIcons(icons: StatusBarIcons) {
+        statusIcons = icons
+        HonorPackOptions.prefs(context).edit { putString(KEY_STATUS_ICONS, icons.id) }
     }
 
     private fun loadGroups(): Set<ThemeRegion> {
@@ -219,6 +228,7 @@ class HonorColorsAction internal constructor(
         val wallpaper = options.picked
         val regions = groups
         val clockStyle = clock
+        val statusBarIcons = statusIcons
         building = true
         scope.launch {
             var iconBundle: IconPack.IconsBundle? = null
@@ -247,7 +257,7 @@ class HonorColorsAction internal constructor(
                         } else CurrentWallpaper.readJpeg(context)
                     }
                     wallpaperMissing = jpeg == null
-                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle, title))
+                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle, title, statusBarIcons))
                 }
                     .onSuccess { r ->
                         if (r.isSuccess) {
@@ -318,6 +328,7 @@ class HonorColorsAction internal constructor(
     private companion object {
         const val KEY_EXCLUDED = "excluded_regions"
         const val KEY_CLOCK = "clock_style"
+        const val KEY_STATUS_ICONS = "status_icons"
         const val KEY_NAME = "theme_name"
     }
 }

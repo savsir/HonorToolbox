@@ -360,6 +360,9 @@
     <string name="clock_style_header">Lock screen clock</string>
     <string name="clock_style_large">Large</string>
     <string name="clock_style_compact">Narrow, one line</string>
+    <string name="honor_card_status_bar">Status bar icons</string>
+    <string name="status_icons_original">Original</string>
+    <string name="status_icons_pixel">Pixel</string>
     <string name="hnt_icons_included">Your icons (%1$s · %2$s) are added to the theme too.</string>
     <string name="theme_color_choice">Colour choice</string>
     <string name="theme_styles">Styles</string>

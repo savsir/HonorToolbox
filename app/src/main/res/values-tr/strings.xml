@@ -359,6 +359,9 @@
     <string name="clock_style_header">Kilit ekranı saati</string>
     <string name="clock_style_large">Büyük</string>
     <string name="clock_style_compact">Dar, tek satır</string>
+    <string name="honor_card_status_bar">Durum çubuğu simgeleri</string>
+    <string name="status_icons_original">Orijinal</string>
+    <string name="status_icons_pixel">Pixel</string>
     <string name="hnt_icons_included">İkonlarınız (%1$s · %2$s) da temaya eklenir.</string>
     <string name="theme_color_choice">Renk seçimi</string>
     <string name="theme_styles">Stiller</string>
