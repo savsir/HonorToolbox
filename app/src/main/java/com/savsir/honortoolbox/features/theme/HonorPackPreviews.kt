@@ -122,6 +122,7 @@ internal object HonorPackPreviews {
         if (hasWall) c.drawBitmap(wall!!, frameOf(wall), Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG))
         else c.drawColor(page)
         if (clock == null) return
+        if (clock == ClockStyle.METRO) return drawMetro(c, context, theme)
         // The clock styles ask for blur (isSupportBlur): SystemUI draws the time as frosted glass
         val glass = Glass(if (hasWall) frosted(wall!!) else null, page)
         val now = Date()
@@ -139,6 +140,7 @@ internal object HonorPackPreviews {
                 val bounds = Rect().also { t.getTextBounds(time, 0, time.length, it) }
                 drawGlassText(c, time, cx, 450f - bounds.top, t, glass)
             }
+            ClockStyle.METRO -> Unit
             ClockStyle.COMPACT -> {
                 val t = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
                 val d = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
@@ -149,6 +151,37 @@ internal object HonorPackPreviews {
                 c.drawText(date, x + t.measureText(time) + gap, 330f, d)
             }
         }
+    }
+
+    /**
+     * [ClockStyle.METRO] as its JSON lays it out (190 sp digits in 140 dp rows, about 3 px a dp
+     * here): the hour above the minute, each drawn three times, one stylistic set and
+     * [HonorColorPack.metroTones] tone at a time, then the date. No glass: the style turns blur off.
+     */
+    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec) {
+        val now = Date()
+        val hour = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH" else "hh", now).toString()
+        val minute = DateFormat.format("mm", now).toString()
+        val date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM"), now).toString()
+        val face = ClockFonts.metro(context)
+        val tones = HonorColorPack.metroTones(theme)
+        val cx = W / 2f
+        val row = 420f
+        var baseline = 300f + row
+        for (digits in listOf(hour, minute)) {
+            tones.forEachIndexed { i, tone ->
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = 570f
+                    color = tone.toInt()
+                    textAlign = Paint.Align.CENTER
+                    typeface = face
+                    fontFeatureSettings = "'ss0${i + 1}'"
+                }
+                c.drawText(digits, cx, baseline, p)
+            }
+            baseline += row
+        }
+        c.drawText(date, cx, baseline - row + 24f + 54f, text(54f, ClockFonts.sans(500)))
     }
 
     /** What the glass shows through: the blurred wallpaper [W]×[H] frame, or [plain] without one. */
@@ -297,7 +330,8 @@ internal object HonorPackPreviews {
 
 /**
  * The fonts of the clock layouts in `assets/keyguard_clock_style*.json`, read from the phone's
- * own `/system/fonts`; plain sans-serif where they are missing (non-Honor phones).
+ * own `/system/fonts`; plain sans-serif where they are missing (non-Honor phones). Metro's
+ * digits come from the app's assets.
  */
 private object ClockFonts {
     private fun load(name: String): Typeface? =
@@ -307,6 +341,12 @@ private object ClockFonts {
     val longDigits: Typeface by lazy {
         load("HonorDigits_Long.ttf") ?: Typeface.create("sans-serif-condensed", Typeface.BOLD)
     }
+
+    @Volatile private var metroFace: Typeface? = null
+
+    /** The app's own Metro digits (`assets/metro_clock.ttf`, [ClockStyle.METRO]). */
+    fun metro(context: Context): Typeface = metroFace
+        ?: Typeface.createFromAsset(context.applicationContext.assets, ClockStyle.METRO.font!!).also { metroFace = it }
 
     private val sansBase: Typeface by lazy { load("HONORSansVFNormal.ttf") ?: Typeface.SANS_SERIF }
 

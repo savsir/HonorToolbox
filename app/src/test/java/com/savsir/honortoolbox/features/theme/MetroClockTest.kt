@@ -1,0 +1,86 @@
+package com.savsir.honortoolbox.features.theme
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class MetroClockTest {
+
+    private val assets = File("src/main/assets")
+    private val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).toThemeSpec("Test")
+
+    @Test
+    fun `metro tones run from light to dark`() {
+        val tones = HonorColorPack.metroTones(spec)
+        assertEquals(3, tones.size)
+        val lum = tones.map { HonorColorPack.luminance(it) }
+        assertTrue(lum[0] > lum[1] && lum[1] > lum[2])
+        tones.forEach { assertEquals(0xFF000000L, it and 0xFF000000L) }
+    }
+
+    @Test
+    fun `filled metro json has no placeholders and points at the theme font`() {
+        val raw = File(assets, ClockStyle.METRO.asset).readText()
+        val tones = HonorColorPack.metroTones(spec)
+        val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10)
+        assertFalse(json.contains('@'))
+
+        val top = JSONObject(json)
+        assertEquals("product_fonts", top.getString("pathFlag"))
+        assertEquals("HonorToolboxMetro_1a2b3c4d.ttf", top.getString("font"))
+        assertEquals("/data/themes/10/lockscreen/clock/HonorToolboxMetro_1a2b3c4d.ttf", top.getString("path"))
+        assertEquals("keyguard_clock_style_metro1a2b3c4d", top.getString("selectStyleName"))
+        assertFalse(top.getBoolean("isSupportBlur"))
+
+        // Per row a blank lead layer (ss04: SystemUI paints a row's first layer as white glass),
+        // then ss01..ss03, each with its tone as a flat gradient
+        val info = JSONObject(top.getString("selectStyleInfo"))
+        assertEquals("keyguard_clock_style_metro1a2b3c4d", info.getString("styleName"))
+        val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
+        val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        val layers = widgets.filter { it.getString("idStr") in ids }
+        assertEquals(8, layers.size)
+        layers.forEachIndexed { i, composite ->
+            val list = composite.getJSONArray("widgetList")
+            assertEquals(1, list.length())
+            val w = list.getJSONObject(0)
+            val k = i % 4
+            assertEquals(if (k == 0) "0,0,0,0" else "0,-140,0,0", composite.getString("layoutGravityMargin"))
+            assertEquals(if (k == 0) "ss04" else "ss0$k", w.getString("fontFeatureSetting"))
+            assertEquals("HonorToolboxMetro_1a2b3c4d.ttf", w.getString("font"))
+            if (k > 0) {
+                val tone = "#%06X".format(tones[k - 1] and 0xFFFFFF)
+                assertEquals("$tone,$tone", w.getString("gradientColor"))
+            }
+            assertTrue(w.getBoolean("isSupportEditChange"))
+            assertEquals(if (i < 4) "SIMPLE_HOUR_WIDGET_TYPE" else "SIMPLE_MINUTE_WIDGET_TYPE", w.getString("widgetType"))
+        }
+    }
+
+    @Test
+    fun `clock styles without placeholders pass through unchanged`() {
+        for (style in listOf(ClockStyle.LARGE, ClockStyle.COMPACT)) {
+            val raw = File(assets, style.asset).readText()
+            assertEquals(raw, HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0))
+        }
+    }
+
+    @Test
+    fun `clock tag changes with the tones and the font`() {
+        val font = byteArrayOf(1, 2, 3)
+        val tones = HonorColorPack.metroTones(spec)
+        val other = HonorColorPack.metroTones(ActiveColor().withWallpaperSeed(0xFF3C6E90.toInt()).toThemeSpec("Blue"))
+        val tag = HonorColorPack.clockTag(font, tones)
+        assertEquals(tag, HonorColorPack.clockTag(font, tones))
+        assertTrue(tag != HonorColorPack.clockTag(font, other))
+        assertTrue(tag != HonorColorPack.clockTag(byteArrayOf(1, 2, 4), tones))
+    }
+
+    @Test
+    fun `every clock font is an asset`() {
+        ClockStyle.entries.mapNotNull { it.font }.forEach { assertTrue(it, File(assets, it).isFile) }
+    }
+}

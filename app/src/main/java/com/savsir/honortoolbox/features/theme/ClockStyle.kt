@@ -11,13 +11,27 @@ import com.savsir.honortoolbox.R
  * SystemUI treats a style with `styleType` 2, or named `keyguard_clock_style_8`, as Honor's "long
  * clock": its lock screen path draws only a top-level big time widget, so any other layout under
  * those values stays blank there (AOD still shows it). Only [LARGE] uses them.
+ *
+ * [font] is an asset font the theme carries next to the layout, for clocks whose digits are not
+ * a system font ([METRO]).
  */
-enum class ClockStyle(val id: String, val asset: String, @StringRes val label: Int) {
+enum class ClockStyle(val id: String, val asset: String, @StringRes val label: Int, val font: String? = null) {
     /** Honor's tall clock: the date above big narrow digits (HonorDigits_Long). */
     LARGE("large", "keyguard_clock_style.json", R.string.clock_style_large),
 
     /** One small line, time then date, at the top of the lock screen. */
-    COMPACT("compact", "keyguard_clock_style_compact.json", R.string.clock_style_compact);
+    COMPACT("compact", "keyguard_clock_style_compact.json", R.string.clock_style_compact),
+
+    /**
+     * Pixel's Metro look: hour above minute, digits of blocks and quarter rings in three tones
+     * ([HonorColorPack.metroTones]). Honor draws a colour font in one colour, so each row is three
+     * stacked copies of the same widget, each showing one tone's pieces through a stylistic set
+     * (`ss01`–`ss03` of `metro_clock.ttf`, made by `tools/build_metro_font.py`) and painted by its
+     * own `gradientColor`. Every copy sits in its own top-level composite: SystemUI shrinks the
+     * text widgets of one composite until their widths add up to the row. SystemUI paints the
+     * first copy of each row as white glass whatever its colour, so that one is blank (`ss04`).
+     */
+    METRO("metro", "keyguard_clock_style_metro.json", R.string.clock_style_metro, "metro_clock.ttf");
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: LARGE
