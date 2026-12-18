@@ -361,7 +361,13 @@
     <string name="clock_style_large">Large</string>
     <string name="clock_style_compact">One line</string>
     <string name="clock_style_metro">Metro</string>
-    <string name="clock_style_metro_wide">Wide</string>
+    <string name="clock_layout_label">Layout</string>
+    <string name="clock_layout_vertical">Vertical</string>
+    <string name="clock_layout_horizontal">Horizontal</string>
+    <string name="clock_align_label">Alignment</string>
+    <string name="clock_align_start">Left</string>
+    <string name="clock_align_center">Centre</string>
+    <string name="clock_align_end">Right</string>
     <string name="honor_card_status_bar">Status bar icons</string>
     <string name="status_icons_original">Original</string>
     <string name="status_icons_pixel">Pixel</string>

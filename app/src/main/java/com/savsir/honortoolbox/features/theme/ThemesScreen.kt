@@ -376,7 +376,7 @@ fun HonorPreviewPage(
             SegmentCard {
                 when (section) {
                     HonorSection.CLOCK ->
-                        ConnectedChoiceRow(ClockStyle.entries, honor.clock, honor::pickClock) { stringResource(it.label) }
+                        ClockStylePicker(state.activeColor.state.toThemeSpec(), wallpaper, honor.clock, honor::pickClock)
                     HonorSection.STATUS_BAR ->
                         ConnectedChoiceRow(StatusBarIcons.entries, honor.statusIcons, honor::pickStatusIcons) { stringResource(it.label) }
                     else -> {

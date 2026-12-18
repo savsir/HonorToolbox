@@ -23,7 +23,7 @@ class MetroClockTest {
 
     @Test
     fun `filled metro json has no placeholders and points at the theme font`() {
-        val raw = File(assets, ClockStyle.METRO.asset).readText()
+        val raw = File(assets, LockClock(ClockStyle.METRO).asset).readText()
         val tones = HonorColorPack.metroTones(spec)
         val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10)
         assertFalse(json.contains('@'))
@@ -55,6 +55,7 @@ class MetroClockTest {
             val n = i % 10
             val k = if (n == 0) -1 else (n - 1) / 3
             assertEquals(if (n == 0) "0,0,0,0" else "0,-140,0,0", composite.getString("layoutGravityMargin"))
+            assertEquals("CENTER", composite.getString("layoutGravity"))
             assertEquals(if (k < 0) "ss04" else "ss0${k + 1}", w.getString("fontFeatureSetting"))
             assertEquals("HonorToolboxMetro_1a2b3c4d.ttf", w.getString("font"))
             if (k >= 0) {
@@ -68,7 +69,7 @@ class MetroClockTest {
 
     @Test
     fun `wide metro json puts hour and minute side by side in every layer`() {
-        val raw = File(assets, ClockStyle.METRO_WIDE.asset).readText()
+        val raw = File(assets, LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL).asset).readText()
         val tones = HonorColorPack.metroTones(spec)
         val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10)
         assertFalse(json.contains('@'))
@@ -107,9 +108,38 @@ class MetroClockTest {
     }
 
     @Test
+    fun `side aligned metro json moves the clock and the date off the edge`() {
+        for (layout in ClockLayout.entries) {
+            val raw = File(assets, LockClock(ClockStyle.METRO, layout).asset).readText()
+            for (align in listOf(ClockAlign.START, ClockAlign.END)) {
+                val json = HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, align = align)
+                assertFalse(json.contains('@'))
+                val info = JSONObject(JSONObject(json).getString("selectStyleInfo"))
+                val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
+                val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
+                val placed = widgets.filter { it.getString("idStr") in ids || it.getString("idStr") == "2" }
+                assertEquals(ids.size + 1, placed.size)
+                placed.forEach { composite ->
+                    assertEquals(align.gravity, composite.getString("layoutGravity"))
+                    assertEquals(align.gravity, composite.getString("constraintLayoutGravity"))
+                    val margin = composite.getString("layoutGravityMargin").split(',')
+                    assertEquals("16", margin[0])
+                    assertEquals("16", margin[2])
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `old wide clock id reads as metro`() {
+        assertEquals(ClockStyle.METRO, ClockStyle.of(ClockStyle.LEGACY_METRO_WIDE))
+        assertEquals(ClockStyle.LARGE, ClockStyle.of(null))
+    }
+
+    @Test
     fun `clock styles without placeholders pass through unchanged`() {
         for (style in listOf(ClockStyle.LARGE, ClockStyle.COMPACT)) {
-            val raw = File(assets, style.asset).readText()
+            val raw = File(assets, LockClock(style).asset).readText()
             assertEquals(raw, HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0))
         }
     }
@@ -123,6 +153,9 @@ class MetroClockTest {
         assertEquals(tag, HonorColorPack.clockTag(font, tones))
         assertTrue(tag != HonorColorPack.clockTag(font, other))
         assertTrue(tag != HonorColorPack.clockTag(byteArrayOf(1, 2, 4), tones))
+        assertEquals(tag, HonorColorPack.clockTag(font, tones, ClockAlign.CENTER))
+        assertTrue(tag != HonorColorPack.clockTag(font, tones, ClockAlign.START))
+        assertTrue(HonorColorPack.clockTag(font, tones, ClockAlign.START) != HonorColorPack.clockTag(font, tones, ClockAlign.END))
     }
 
     @Test

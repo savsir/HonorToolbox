@@ -4,7 +4,9 @@
 Each row (hour, minute) is a stack of top-level composites, one text widget each: a blank lead
 layer (ss04, as SystemUI paints a row's first layer as white glass), then every tone of
 metro_clock.ttf (ss01..ss03) COPIES times, since SystemUI caps the clock's alpha at 0.75 or
-less and stacked copies add up. HonorColorPack.fillClockJson fills the @...@ placeholders.
+less and stacked copies add up. HonorColorPack.fillClockJson fills the @...@ placeholders,
+@ALIGN@ (the clock and date composites' gravity: START, CENTER or END) and @MARGIN_X@ (their
+side margin in dp, keeping a side-aligned clock off the edge) among them.
 
 With --wide it builds the one-row variant (keyguard_clock_style_metro_wide.json), hour and
 minute side by side like Pixel's small clock: a single stack whose layers each hold the hour
@@ -33,8 +35,8 @@ def layer(cid, wtypes, k, top):
                       "font": FN, "fontColor": c, "gradientColor": c + "," + c, "fontSize": SIZE,
                       "thickness": 400.0, "textLayoutGravity": "CENTER", "isSupportEditChange": True,
                       "fontFeatureSetting": "ss0%d" % (k + 1 if k >= 0 else 4)})
-    return {"idStr": cid, "widgetType": "COMPOSITE_WIDGET_TYPE", "layoutGravity": "CENTER",
-            "layoutGravityMargin": f"0,{top},0,0", "zAxisParam": Z(1), "constraintLayoutGravity": "CENTER",
+    return {"idStr": cid, "widgetType": "COMPOSITE_WIDGET_TYPE", "layoutGravity": "@ALIGN@",
+            "layoutGravityMargin": f"@MARGIN_X@,{top},@MARGIN_X@,0", "zAxisParam": Z(1), "constraintLayoutGravity": "@ALIGN@",
             "widgetList": texts}
 GRID = 2 if WIDE else 5  # rows of the 4-column grid the clock and date take; the app widget sits below
 ROWS = [("SIMPLE_HOUR_WIDGET_TYPE", "SIMPLE_MINUTE_WIDGET_TYPE")] if WIDE else \
@@ -45,8 +47,8 @@ for row, wtypes in enumerate(ROWS):
         cid = str(100 + row * 50 + n)  # clear of the date (2, 21), app (3) and battery (4, 41, 42) ids
         ids.append(cid)
         widgets.append(layer(cid, wtypes, k, 0 if n == 0 else -int(HEIGHT)))
-widgets.append({"idStr": "2", "widgetType": "COMPOSITE_WIDGET_TYPE", "layoutGravity": "CENTER", "layoutGravityMargin": "0,8,0,0",
-    "zAxisParam": Z(1), "constraintLayoutGravity": "CENTER",
+widgets.append({"idStr": "2", "widgetType": "COMPOSITE_WIDGET_TYPE", "layoutGravity": "@ALIGN@", "layoutGravityMargin": "@MARGIN_X@,8,@MARGIN_X@,0",
+    "zAxisParam": Z(1), "constraintLayoutGravity": "@ALIGN@",
     "widgetList": [{"idStr": "21", "widgetType": "DATE_WEEKDAY_WIDGET_TYPE", "widgetHeight": 25.0, "layoutGravity": "CENTER",
         "layoutGravityMargin": "", "position": {"margin": "0,0,0,0", "startToStart": "PARENT"}, "fontColor": "#ffffff",
         "fontSize": 18.0, "thickness": 500.0, "textType": "NORMAL", "textLayoutGravity": "CENTER"}]})

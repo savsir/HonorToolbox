@@ -253,7 +253,7 @@ fun WallpaperImage(wallpaper: ImageBitmap?, modifier: Modifier = Modifier) {
 fun LockScreenPreview(
     theme: ThemeSpec,
     wallpaper: ImageBitmap?,
-    clock: ClockStyle,
+    clock: LockClock,
     modifier: Modifier = Modifier,
     cropTop: Float = 0f,
 ) {

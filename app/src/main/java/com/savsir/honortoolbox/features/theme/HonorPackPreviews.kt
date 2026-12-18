@@ -21,7 +21,7 @@ import java.util.Locale
 /**
  * The gallery Theme Manager shows on a theme's page, drawn with plain Canvas: the names and
  * sizes are the ones real themes (Dark_Olive, Sand) ship under `preview/`.
- * - [lockScreen]: the wallpaper with the chosen [ClockStyle] (`preview_unlock_0.jpg`); its top
+ * - [lockScreen]: the wallpaper with the chosen [LockClock] (`preview_unlock_0.jpg`); its top
  *   [COVER_H] rows are also the list cover (`cover.jpg`, `icon_small.jpg`), so the theme looks
  *   the same in the list as on its page.
  * - [homeScreen]: the wallpaper with the bundled icons (`preview_icons_0.jpg`).
@@ -33,6 +33,9 @@ internal object HonorPackPreviews {
     const val H = 2160
     const val COVER_H = 1920
 
+    /** Pixels a dp in these [W]-wide frames: a 360 dp wide phone. */
+    private const val DP = W / 360f
+
     private const val WHITE = 0xFFFFFFFF.toInt()
     private const val MUTED = 0x99000000.toInt()
 
@@ -41,7 +44,7 @@ internal object HonorPackPreviews {
         context: Context,
         theme: ThemeSpec,
         wallpaper: ByteArray?,
-        clock: ClockStyle,
+        clock: LockClock,
         icons: List<Bitmap>,
     ): List<Pair<String, ByteArray>> {
         val wall = wallpaper?.let { decodeWallpaper(it) }
@@ -101,7 +104,7 @@ internal object HonorPackPreviews {
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
-    fun lockScreen(context: Context, theme: ThemeSpec, wall: Bitmap?, clock: ClockStyle): Bitmap {
+    fun lockScreen(context: Context, theme: ThemeSpec, wall: Bitmap?, clock: LockClock): Bitmap {
         val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         drawLockScreen(c, context, theme, wall, clock)
@@ -116,14 +119,14 @@ internal object HonorPackPreviews {
      * page colour without one) and [clock] over it as SystemUI draws the theme's clock — white,
      * in Honor's own clock fonts when the phone has them. Also used for the live previews.
      */
-    fun drawLockScreen(c: Canvas, context: Context, theme: ThemeSpec, wall: Bitmap?, clock: ClockStyle?) {
+    fun drawLockScreen(c: Canvas, context: Context, theme: ThemeSpec, wall: Bitmap?, clock: LockClock?) {
         val hasWall = wall != null && !wall.isRecycled
         val page = theme.color(ThemeRole.PAGE, Variant.DARK).toInt()
         if (hasWall) c.drawBitmap(wall!!, frameOf(wall), Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG))
         else c.drawColor(page)
         if (clock == null) return
-        if (clock == ClockStyle.METRO || clock == ClockStyle.METRO_WIDE) {
-            return drawMetro(c, context, theme, wide = clock == ClockStyle.METRO_WIDE)
+        if (clock.style == ClockStyle.METRO) {
+            return drawMetro(c, context, theme, wide = clock.layout == ClockLayout.HORIZONTAL, align = clock.align)
         }
         // The clock styles ask for blur (isSupportBlur): SystemUI draws the time as frosted glass
         val glass = Glass(if (hasWall) frosted(wall!!) else null, page)
@@ -132,7 +135,7 @@ internal object HonorPackPreviews {
         val time = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", now).toString()
         val date = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), now).toString()
         val cx = W / 2f
-        when (clock) {
+        when (clock.style) {
             ClockStyle.LARGE -> {
                 // The date line, then the time filling most of the width in tall narrow digits
                 c.drawText(date, cx, 400f, text(48f, ClockFonts.sans(500)))
@@ -142,7 +145,7 @@ internal object HonorPackPreviews {
                 val bounds = Rect().also { t.getTextBounds(time, 0, time.length, it) }
                 drawGlassText(c, time, cx, 450f - bounds.top, t, glass)
             }
-            ClockStyle.METRO, ClockStyle.METRO_WIDE -> Unit
+            ClockStyle.METRO -> Unit
             ClockStyle.COMPACT -> {
                 val t = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
                 val d = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
@@ -159,16 +162,22 @@ internal object HonorPackPreviews {
      * [ClockStyle.METRO] as its JSON lays it out (190 sp digits in 140 dp rows, about 3 px a dp
      * here): the hour above the minute, each drawn three times, one stylistic set and
      * [HonorColorPack.metroTones] tone at a time, then the date. No glass: the style turns blur off.
-     * [wide] draws [ClockStyle.METRO_WIDE]: hour and minute in one 88 dp row of 120 sp digits.
+     * [wide] draws [ClockLayout.HORIZONTAL]: hour and minute in one 88 dp row of 120 sp digits.
+     * [align] puts the digits and the date against the left or right edge, [ClockAlign.marginDp] in.
      */
-    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec, wide: Boolean) {
+    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec, wide: Boolean, align: ClockAlign) {
         val now = Date()
         val hour = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH" else "hh", now).toString()
         val minute = DateFormat.format("mm", now).toString()
         val date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM"), now).toString()
         val face = ClockFonts.metro(context)
         val tones = HonorColorPack.metroTones(theme)
-        val cx = W / 2f
+        val edge = align.marginDp * DP
+        val (x, paintAlign) = when (align) {
+            ClockAlign.START -> edge to Paint.Align.LEFT
+            ClockAlign.CENTER -> W / 2f to Paint.Align.CENTER
+            ClockAlign.END -> W - edge to Paint.Align.RIGHT
+        }
         val row = if (wide) 264f else 420f
         val size = if (wide) 360f else 570f
         var baseline = 300f + row
@@ -177,15 +186,15 @@ internal object HonorPackPreviews {
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     textSize = size
                     color = tone.toInt()
-                    textAlign = Paint.Align.CENTER
+                    textAlign = paintAlign
                     typeface = face
                     fontFeatureSettings = "'ss0${i + 1}'"
                 }
-                c.drawText(digits, cx, baseline, p)
+                c.drawText(digits, x, baseline, p)
             }
             baseline += row
         }
-        c.drawText(date, cx, baseline - row + 24f + 54f, text(54f, ClockFonts.sans(500)))
+        c.drawText(date, x, baseline - row + 24f + 54f, text(54f, ClockFonts.sans(500)).apply { textAlign = paintAlign })
     }
 
     /** What the glass shows through: the blurred wallpaper [W]×[H] frame, or [plain] without one. */

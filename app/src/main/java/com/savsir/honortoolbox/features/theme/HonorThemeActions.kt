@@ -145,8 +145,8 @@ class HonorColorsAction internal constructor(
     var groups by mutableStateOf(loadGroups())
         private set
 
-    /** The lock screen clock the theme carries; kept between visits. */
-    var clock by mutableStateOf(ClockStyle.of(HonorPackOptions.prefs(context).getString(KEY_CLOCK, null)))
+    /** The lock screen clock the theme carries, with its layout and alignment; kept between visits. */
+    var clock by mutableStateOf(loadClock())
         private set
 
     /** The status bar icons the theme carries; kept between visits. */
@@ -180,9 +180,22 @@ class HonorColorsAction internal constructor(
         HonorPackOptions.prefs(context).edit { putStringSet(KEY_EXCLUDED, excluded) }
     }
 
-    fun pickClock(style: ClockStyle) {
-        clock = style
-        HonorPackOptions.prefs(context).edit { putString(KEY_CLOCK, style.id) }
+    fun pickClock(choice: LockClock) {
+        clock = choice
+        HonorPackOptions.prefs(context).edit {
+            putString(KEY_CLOCK, choice.style.id)
+            putString(KEY_CLOCK_LAYOUT, choice.layout.id)
+            putString(KEY_CLOCK_ALIGN, choice.align.id)
+        }
+    }
+
+    private fun loadClock(): LockClock {
+        val prefs = HonorPackOptions.prefs(context)
+        val id = prefs.getString(KEY_CLOCK, null)
+        // The old one-row Metro style is now Metro laid out horizontally
+        val layout = prefs.getString(KEY_CLOCK_LAYOUT, null)?.let(ClockLayout::of)
+            ?: if (id == ClockStyle.LEGACY_METRO_WIDE) ClockLayout.HORIZONTAL else ClockLayout.VERTICAL
+        return LockClock(ClockStyle.of(id), layout, ClockAlign.of(prefs.getString(KEY_CLOCK_ALIGN, null)))
     }
 
     fun pickStatusIcons(icons: StatusBarIcons) {
@@ -328,6 +341,8 @@ class HonorColorsAction internal constructor(
     private companion object {
         const val KEY_EXCLUDED = "excluded_regions"
         const val KEY_CLOCK = "clock_style"
+        const val KEY_CLOCK_LAYOUT = "clock_layout"
+        const val KEY_CLOCK_ALIGN = "clock_align"
         const val KEY_STATUS_ICONS = "status_icons"
         const val KEY_NAME = "theme_name"
     }

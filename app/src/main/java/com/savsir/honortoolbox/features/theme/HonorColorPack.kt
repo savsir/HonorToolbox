@@ -44,8 +44,8 @@ import java.util.zip.ZipOutputStream
  * - `wallpaper/` with the user's current wallpaper as [WALLPAPER_FILES]. Applied as a whole theme,
  *   MagicOS reads the home wallpaper from the theme (the dark-mode one on every switch to dark),
  *   so without it the wallpaper falls back to the stock one and can't be kept.
- * - `lockscreen/clock/keyguard_clock_style.json`: the chosen [ClockStyle]'s asset, with [fillClockJson]
- *   placeholders filled; [ClockStyle.font], when set, beside it as [clockFontFile].
+ * - `lockscreen/clock/keyguard_clock_style.json`: the chosen [LockClock]'s asset, with [fillClockJson]
+ *   placeholders filled; [LockClock.font], when set, beside it as [clockFontFile].
  * - [STATUS_ICONS_MODULE]: the [StatusBarIcons] asset, as is; left out for [StatusBarIcons.ORIGINAL].
  * - `icons` and `com.hihonor.android.launcher` when an icon bundle is supplied, or an empty
  *   `icons/` directory entry plus `<icon-show>false</icon-show>` when none is set so Theme
@@ -72,10 +72,10 @@ object HonorColorPack {
     }
     internal const val CLOCK_STYLE_ZIP_PATH = "lockscreen/clock/keyguard_clock_style.json"
 
-    /** Where the clock layout and a [ClockStyle.font] go in the theme; unpacked under `/data/themes/<user>/`. */
+    /** Where the clock layout and a [LockClock.font] go in the theme; unpacked under `/data/themes/<user>/`. */
     private const val CLOCK_DIR = "lockscreen/clock/"
 
-    /** A [ClockStyle.font]'s file name in [CLOCK_DIR] for [tag] ([clockTag]). */
+    /** A [LockClock.font]'s file name in [CLOCK_DIR] for [tag] ([clockTag]). */
     internal fun clockFontFile(tag: String) = "HonorToolboxMetro_$tag.ttf"
 
     /** `UserHandle.PER_USER_RANGE`: an app uid divided by it is the user id. */
@@ -257,15 +257,17 @@ object HonorColorPack {
     }
 
     /**
-     * A short id of what a clock draws: its [font] bytes and [tones]. SystemUI keeps the widgets
-     * of a clock style it has built, keyed by style name, and the font by file path: applying a
-     * theme with the same names but a new font or new tones only resizes the old digits. So the
-     * style name and the font file both carry this id, and change whenever the look does.
+     * A short id of what a clock draws: its [font] bytes, [tones] and [align]. SystemUI keeps the
+     * widgets of a clock style it has built, keyed by style name, and the font by file path:
+     * applying a theme with the same names but a new font, new tones or a new placement only
+     * resizes the old digits. So the style name and the font file both carry this id, and change
+     * whenever the look does.
      */
-    internal fun clockTag(font: ByteArray?, tones: List<Long>): String {
+    internal fun clockTag(font: ByteArray?, tones: List<Long>, align: ClockAlign = ClockAlign.CENTER): String {
         val crc = CRC32()
         font?.let(crc::update)
         tones.forEach { crc.update(it.toString(16).toByteArray()) }
+        if (align != ClockAlign.CENTER) crc.update(align.id.toByteArray())
         return "%08x".format(crc.value)
     }
 
@@ -273,11 +275,14 @@ object HonorColorPack {
      * [json] (a clock style asset) with its placeholders filled: `@TONE0@`…`@TONE2@` by [tones]
      * as `#RRGGBB`, `@TAG@` (the style name's end) by [tag], `@FONT_FILE@` by [clockFontFile] and
      * `@FONT_PATH@` by where that file lands for [userId]; SystemUI opens that path itself
-     * (`pathFlag` `product_fonts`). Assets without placeholders come back unchanged.
+     * (`pathFlag` `product_fonts`). `@ALIGN@` and `@MARGIN_X@` place the clock by [align].
+     * Assets without placeholders come back unchanged.
      */
-    internal fun fillClockJson(json: String, tones: List<Long>, tag: String, userId: Int): String {
+    internal fun fillClockJson(json: String, tones: List<Long>, tag: String, userId: Int, align: ClockAlign = ClockAlign.CENTER): String {
         val fontFile = clockFontFile(tag)
         var out = json
+            .replace("@ALIGN@", align.gravity)
+            .replace("@MARGIN_X@", align.marginDp.toString())
             .replace("@FONT_PATH@", "/data/themes/$userId/$CLOCK_DIR$fontFile")
             .replace("@FONT_FILE@", fontFile)
             .replace("@TAG@", tag)
@@ -585,7 +590,7 @@ object HonorColorPack {
         groups: Set<ThemeRegion>,
         wallpaper: ByteArray?,
         iconBundle: IconPack.IconsBundle? = null,
-        clock: ClockStyle = ClockStyle.LARGE,
+        clock: LockClock = LockClock.DEFAULT,
         title: String = DEFAULT_TITLE,
         statusIcons: StatusBarIcons = StatusBarIcons.ORIGINAL,
     ): File = withContext(Dispatchers.Default) {
@@ -612,8 +617,9 @@ object HonorColorPack {
             val clockJson = context.assets.open(clock.asset).use { it.readBytes() }.decodeToString()
             val clockFont = clock.font?.let { font -> context.assets.open(font).use { it.readBytes() } }
             val tones = metroTones(theme)
-            val tag = clockTag(clockFont, tones)
-            zip.putEntry(CLOCK_STYLE_ZIP_PATH, fillClockJson(clockJson, tones, tag, Process.myUid() / PER_USER_RANGE).toByteArray())
+            val align = clock.effectiveAlign
+            val tag = clockTag(clockFont, tones, align)
+            zip.putEntry(CLOCK_STYLE_ZIP_PATH, fillClockJson(clockJson, tones, tag, Process.myUid() / PER_USER_RANGE, align).toByteArray())
             if (clockFont != null) zip.putEntry("$CLOCK_DIR${clockFontFile(tag)}", clockFont)
             statusIcons.asset?.let { asset ->
                 zip.putStoredEntry(STATUS_ICONS_MODULE, context.assets.open(asset).use { it.readBytes() })
