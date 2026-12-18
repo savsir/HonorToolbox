@@ -97,9 +97,10 @@ enum class ClockSize(val id: String, @StringRes val label: Int, val scale: Float
 
 /**
  * The numbers a Metro layout is filled with: digits of [fontSp], each stacked layer [rowDp] tall,
- * the clock and its date taking [gridRows] rows of SystemUI's lock screen grid.
+ * the clock and its date taking [gridRows] rows of SystemUI's lock screen grid, and
+ * [batteryTopDp] offsetting the AOD battery/notification row from the grid container bottom.
  */
-data class ClockMetrics(val fontSp: Float, val rowDp: Int, val gridRows: Int)
+data class ClockMetrics(val fontSp: Float, val rowDp: Int, val gridRows: Int, val batteryTopDp: Int = -8)
 
 /** The lock screen clock a theme carries: a [style] and, when it [ClockStyle.hasOptions], its [layout], [align] and [size]. */
 data class LockClock(
@@ -142,7 +143,8 @@ data class LockClock(
             // Vertical Metro always uses "4,2" so SystemUI scales it uniformly to 0.75x for notifications.
             // A few dp over a row's edge is fine for horizontal: the gap under the date absorbs it.
             val grid = if (!horizontal) 4 else kotlin.math.ceil((rows * rowDp + DATE_DP) / GRID_ROW_DP - 0.1f).toInt()
-            return ClockMetrics(Math.round(font * scale).toFloat(), rowDp, grid)
+            val batteryTop = if (horizontal) DEFAULT_BATTERY_TOP_DP else Math.round(rows * rowDp + DATE_DP - GRID_42_HEIGHT_DP + BATTERY_GAP_DP)
+            return ClockMetrics(Math.round(font * scale).toFloat(), rowDp, grid, batteryTop)
         }
 
     companion object {
@@ -150,5 +152,8 @@ data class LockClock(
 
         private const val GRID_ROW_DP = 63f
         private const val DATE_DP = 33f
+        private const val GRID_42_HEIGHT_DP = 283f
+        private const val BATTERY_GAP_DP = 8f
+        private const val DEFAULT_BATTERY_TOP_DP = -8
     }
 }

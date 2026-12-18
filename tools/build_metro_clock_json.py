@@ -20,8 +20,10 @@ Vertical Metro uses styleGridType "4,2", wholeGridType "5.648,2", top-level
 0 for START, 2 for END). It omits widget "4" (BATTERY_NOTIFICATION) so SystemUI's
 mFrameLayout stays mContainerWidth and RelativeLayout.CENTER_HORIZONTAL centers the clock
 cleanly while KgInfoViewContainer manages the battery view; SystemUI scales the clock to
-0.75x when notifications reach it. With --wide, the layout keeps styleGridType "@GRID@,4",
-wholeGridType "@WHOLE_GRID@,4", widget "4", and "xCoordinate": 0.
+0.75x when notifications reach it. Its "batteryTopMargin": @BATTERY_TOP@ is computed per size
+so the AOD battery/notification row sits below the date instead of overlapping the digits.
+With --wide, the layout keeps styleGridType "@GRID@,4", wholeGridType "@WHOLE_GRID@,4",
+widget "4", "batteryTopMargin": -8, and "xCoordinate": 0.
 
     python3 -I tools/build_metro_clock_json.py app/src/main/assets/keyguard_clock_style_metro.json [copies]
     python3 -I tools/build_metro_clock_json.py --wide app/src/main/assets/keyguard_clock_style_metro_wide.json [copies]
@@ -70,11 +72,11 @@ if WIDE:
         "widgetList": [{"idStr": "41", "widgetType": "AOD_NOTIFICATIONS_WIDGET_TYPE", "layoutGravity": "END", "layoutGravityMargin": "", "position": {"margin": "0,0,0,0", "startToStart": "PARENT"}},
                        {"idStr": "42", "widgetType": "BATTERY_WIDGET_TYPE", "layoutGravity": "END", "layoutGravityMargin": "", "position": {"margin": "0,0,0,0", "startToEnd": "41"}}]})
 # Placeholders standing for numbers lose their quotes, so the filled layout has numbers there
-NUMBERS = lambda text: text.replace('"@ROW@"', "@ROW@").replace('"@FONT_SIZE@"', "@FONT_SIZE@").replace('"@X_COORD@"', "@X_COORD@")
+NUMBERS = lambda text: text.replace('"@ROW@"', "@ROW@").replace('"@FONT_SIZE@"', "@FONT_SIZE@").replace('"@X_COORD@"', "@X_COORD@").replace('"@BATTERY_TOP@"', "@BATTERY_TOP@")
 info = {"fileVersion": 2, "styleType": 1, "aodAnimType": "GENERAL", "aodClockStyle": "NORMAL", "aodScaleRatio": 0.95,
   "styleName": NAME + "@TAG@", "styleGridType": "@GRID@,4" if WIDE else "4,2",
   "wholeGridType": "@WHOLE_GRID@,4" if WIDE else "5.648,2", "clockWidgetIds": ids,
-  "layoutDirection": "VERTICAL", "batteryTopMargin": -8, "batteryLeftMargin": 0, "keyguardScaleRatio": 1.0, "styleGravity": "CENTER",
+  "layoutDirection": "VERTICAL", "batteryTopMargin": -8 if WIDE else "@BATTERY_TOP@", "batteryLeftMargin": 0, "keyguardScaleRatio": 1.0, "styleGravity": "CENTER",
   "widgetList": widgets}
 top = {"font": FN, "pathFlag": "product_fonts", "path": "@FONT_PATH@", "color": "default_color_picker", "pickedColor": "#ffffffff",
        "thickness": 400, "isSupportBlur": False, "selectStyleName": NAME + "@TAG@", "defaultStyleName": "",

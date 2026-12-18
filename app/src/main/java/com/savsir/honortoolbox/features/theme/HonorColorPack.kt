@@ -258,7 +258,7 @@ object HonorColorPack {
 
     /**
      * A short id of what a clock draws: its [font] bytes, [tones], and the [clock]'s alignment,
-     * size, and grid mode (`"grid:4,2:v3"` for vertical [ClockStyle.METRO] to invalidate any cached
+     * size, and grid mode (`"grid:4,2:v4"` for vertical [ClockStyle.METRO] to invalidate any cached
      * `"5,4"` or earlier `"4,2"` style). SystemUI keeps the widgets of a clock style it has built, keyed by style
      * name, and the font by file path: applying a theme with the same names but a new font, new
      * tones or a new placement only resizes the old digits. So the style name and the font file
@@ -271,7 +271,7 @@ object HonorColorPack {
         // Centred and medium hash as before, so those clocks keep their tag
         clock.effectiveAlign.takeIf { it != ClockAlign.CENTER }?.let { crc.update(it.id.toByteArray()) }
         clock.effectiveSize.takeIf { it != ClockSize.MEDIUM }?.let { crc.update("size:${it.id}".toByteArray()) }
-        if (clock.style == ClockStyle.METRO && clock.layout == ClockLayout.VERTICAL) crc.update("grid:4,2:v3".toByteArray())
+        if (clock.style == ClockStyle.METRO && clock.layout == ClockLayout.VERTICAL) crc.update("grid:4,2:v4".toByteArray())
         return "%08x".format(crc.value)
     }
 
@@ -281,7 +281,7 @@ object HonorColorPack {
      * `@FONT_PATH@` by where that file lands for [userId]; SystemUI opens that path itself
      * (`pathFlag` `product_fonts`). `@ALIGN@`, `@X_COORD@` and `@MARGIN_X@` place the [clock]
      * (vertical [ClockStyle.METRO] uses `"4,2"` positioning via [ClockAlign.grid42X] with zero side
-     * margin); `@FONT_SIZE@`, `@ROW@`, `@GRID@` and `@WHOLE_GRID@` size it ([LockClock.metrics]).
+     * margin); `@FONT_SIZE@`, `@ROW@`, `@GRID@`, `@WHOLE_GRID@` and `@BATTERY_TOP@` size it ([LockClock.metrics]).
      * Assets without placeholders come back unchanged.
      */
     internal fun fillClockJson(json: String, tones: List<Long>, tag: String, userId: Int, clock: LockClock): String {
@@ -295,6 +295,7 @@ object HonorColorPack {
             .replace("@MARGIN_X@", (if (isGrid42) 0 else align.marginDp).toString())
             .replace("@FONT_SIZE@", m.fontSp.toString())
             .replace("@ROW@", m.rowDp.toString())
+            .replace("@BATTERY_TOP@", m.batteryTopDp.toString())
             .replace("@WHOLE_GRID@", (m.gridRows + 1.648).toBigDecimal().stripTrailingZeros().toPlainString())
             .replace("@GRID@", m.gridRows.toString())
             .replace("@FONT_PATH@", "/data/themes/$userId/$CLOCK_DIR$fontFile")
