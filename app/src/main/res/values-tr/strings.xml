@@ -360,6 +360,7 @@
     <string name="clock_style_large">Büyük</string>
     <string name="clock_style_compact">Tek satır</string>
     <string name="clock_style_metro">Metro</string>
+    <string name="clock_style_metro_wide">Yatay</string>
     <string name="honor_card_status_bar">Durum çubuğu simgeleri</string>
     <string name="status_icons_original">Orijinal</string>
     <string name="status_icons_pixel">Pixel</string>

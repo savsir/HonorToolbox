@@ -361,6 +361,7 @@
     <string name="clock_style_large">Large</string>
     <string name="clock_style_compact">One line</string>
     <string name="clock_style_metro">Metro</string>
+    <string name="clock_style_metro_wide">Wide</string>
     <string name="honor_card_status_bar">Status bar icons</string>
     <string name="status_icons_original">Original</string>
     <string name="status_icons_pixel">Pixel</string>

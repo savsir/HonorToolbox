@@ -122,7 +122,9 @@ internal object HonorPackPreviews {
         if (hasWall) c.drawBitmap(wall!!, frameOf(wall), Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG))
         else c.drawColor(page)
         if (clock == null) return
-        if (clock == ClockStyle.METRO) return drawMetro(c, context, theme)
+        if (clock == ClockStyle.METRO || clock == ClockStyle.METRO_WIDE) {
+            return drawMetro(c, context, theme, wide = clock == ClockStyle.METRO_WIDE)
+        }
         // The clock styles ask for blur (isSupportBlur): SystemUI draws the time as frosted glass
         val glass = Glass(if (hasWall) frosted(wall!!) else null, page)
         val now = Date()
@@ -140,7 +142,7 @@ internal object HonorPackPreviews {
                 val bounds = Rect().also { t.getTextBounds(time, 0, time.length, it) }
                 drawGlassText(c, time, cx, 450f - bounds.top, t, glass)
             }
-            ClockStyle.METRO -> Unit
+            ClockStyle.METRO, ClockStyle.METRO_WIDE -> Unit
             ClockStyle.COMPACT -> {
                 val t = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
                 val d = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
@@ -157,8 +159,9 @@ internal object HonorPackPreviews {
      * [ClockStyle.METRO] as its JSON lays it out (190 sp digits in 140 dp rows, about 3 px a dp
      * here): the hour above the minute, each drawn three times, one stylistic set and
      * [HonorColorPack.metroTones] tone at a time, then the date. No glass: the style turns blur off.
+     * [wide] draws [ClockStyle.METRO_WIDE]: hour and minute in one 88 dp row of 120 sp digits.
      */
-    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec) {
+    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec, wide: Boolean) {
         val now = Date()
         val hour = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH" else "hh", now).toString()
         val minute = DateFormat.format("mm", now).toString()
@@ -166,12 +169,13 @@ internal object HonorPackPreviews {
         val face = ClockFonts.metro(context)
         val tones = HonorColorPack.metroTones(theme)
         val cx = W / 2f
-        val row = 420f
+        val row = if (wide) 264f else 420f
+        val size = if (wide) 360f else 570f
         var baseline = 300f + row
-        for (digits in listOf(hour, minute)) {
+        for (digits in if (wide) listOf(hour + minute) else listOf(hour, minute)) {
             tones.forEachIndexed { i, tone ->
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = 570f
+                    textSize = size
                     color = tone.toInt()
                     textAlign = Paint.Align.CENTER
                     typeface = face

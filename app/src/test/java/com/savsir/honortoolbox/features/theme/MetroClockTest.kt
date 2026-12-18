@@ -67,6 +67,46 @@ class MetroClockTest {
     }
 
     @Test
+    fun `wide metro json puts hour and minute side by side in every layer`() {
+        val raw = File(assets, ClockStyle.METRO_WIDE.asset).readText()
+        val tones = HonorColorPack.metroTones(spec)
+        val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10)
+        assertFalse(json.contains('@'))
+
+        val top = JSONObject(json)
+        assertEquals("HonorToolboxMetro_1a2b3c4d.ttf", top.getString("font"))
+        assertEquals("keyguard_clock_style_metro_wide1a2b3c4d", top.getString("selectStyleName"))
+        val info = JSONObject(top.getString("selectStyleInfo"))
+        assertEquals("keyguard_clock_style_metro_wide1a2b3c4d", info.getString("styleName"))
+        assertEquals("2,4", info.getString("styleGridType"))
+
+        // One stack: a blank lead layer, then each tone three times, each layer hour then minute
+        val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
+        val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        val layers = widgets.filter { it.getString("idStr") in ids }
+        assertEquals(10, layers.size)
+        layers.forEachIndexed { n, composite ->
+            val k = if (n == 0) -1 else (n - 1) / 3
+            assertEquals(if (n == 0) "0,0,0,0" else "0,-88,0,0", composite.getString("layoutGravityMargin"))
+            val list = composite.getJSONArray("widgetList")
+            assertEquals(2, list.length())
+            val hour = list.getJSONObject(0)
+            val minute = list.getJSONObject(1)
+            assertEquals("SIMPLE_HOUR_WIDGET_TYPE", hour.getString("widgetType"))
+            assertEquals("SIMPLE_MINUTE_WIDGET_TYPE", minute.getString("widgetType"))
+            assertEquals(hour.getString("idStr"), minute.getJSONObject("position").getString("startToEnd"))
+            for (w in listOf(hour, minute)) {
+                assertEquals(if (k < 0) "ss04" else "ss0${k + 1}", w.getString("fontFeatureSetting"))
+                assertTrue(w.getBoolean("isSupportEditChange"))
+                if (k >= 0) {
+                    val tone = "#%06X".format(tones[k] and 0xFFFFFF)
+                    assertEquals("$tone,$tone", w.getString("gradientColor"))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `clock styles without placeholders pass through unchanged`() {
         for (style in listOf(ClockStyle.LARGE, ClockStyle.COMPACT)) {
             val raw = File(assets, style.asset).readText()
