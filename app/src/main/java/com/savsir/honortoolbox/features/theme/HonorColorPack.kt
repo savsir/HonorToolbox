@@ -258,7 +258,7 @@ object HonorColorPack {
 
     /**
      * A short id of what a clock draws: its [font] bytes, [tones], and the [clock]'s alignment,
-     * size, and grid mode (`"grid:4,2:v4"` for vertical [ClockStyle.METRO] to invalidate any cached
+     * size, and grid mode (`"grid:4,2:v5"` for vertical [ClockStyle.METRO] to invalidate any cached
      * `"5,4"` or earlier `"4,2"` style). SystemUI keeps the widgets of a clock style it has built, keyed by style
      * name, and the font by file path: applying a theme with the same names but a new font, new
      * tones or a new placement only resizes the old digits. So the style name and the font file
@@ -271,7 +271,7 @@ object HonorColorPack {
         // Centred and medium hash as before, so those clocks keep their tag
         clock.effectiveAlign.takeIf { it != ClockAlign.CENTER }?.let { crc.update(it.id.toByteArray()) }
         clock.effectiveSize.takeIf { it != ClockSize.MEDIUM }?.let { crc.update("size:${it.id}".toByteArray()) }
-        if (clock.style == ClockStyle.METRO && clock.layout == ClockLayout.VERTICAL) crc.update("grid:4,2:v4".toByteArray())
+        if (clock.style == ClockStyle.METRO && clock.layout == ClockLayout.VERTICAL) crc.update("grid:4,2:v5".toByteArray())
         return "%08x".format(crc.value)
     }
 

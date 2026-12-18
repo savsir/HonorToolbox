@@ -143,7 +143,7 @@ data class LockClock(
             // Vertical Metro always uses "4,2" so SystemUI scales it uniformly to 0.75x for notifications.
             // A few dp over a row's edge is fine for horizontal: the gap under the date absorbs it.
             val grid = if (!horizontal) 4 else kotlin.math.ceil((rows * rowDp + DATE_DP) / GRID_ROW_DP - 0.1f).toInt()
-            val batteryTop = if (horizontal) DEFAULT_BATTERY_TOP_DP else Math.round(rows * rowDp + DATE_DP - GRID_42_HEIGHT_DP + BATTERY_GAP_DP)
+            val batteryTop = if (horizontal) DEFAULT_BATTERY_TOP_DP else Math.round((rows * rowDp + DATE_DP - GRID_42_HEIGHT_DP) * AOD_SCALE_42 + BATTERY_GAP_DP)
             return ClockMetrics(Math.round(font * scale).toFloat(), rowDp, grid, batteryTop)
         }
 
@@ -153,6 +153,7 @@ data class LockClock(
         private const val GRID_ROW_DP = 63f
         private const val DATE_DP = 33f
         private const val GRID_42_HEIGHT_DP = 283f
+        private const val AOD_SCALE_42 = 0.75f
         private const val BATTERY_GAP_DP = 8f
         private const val DEFAULT_BATTERY_TOP_DP = -8
     }

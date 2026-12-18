@@ -45,7 +45,8 @@ class MetroClockTest {
         assertEquals("keyguard_clock_style_metro1a2b3c4d", info.getString("styleName"))
         assertEquals("4,2", info.getString("styleGridType"))
         assertEquals("5.648,2", info.getString("wholeGridType"))
-        assertEquals(38, info.getInt("batteryTopMargin"))
+        assertEquals(0.75, info.getDouble("aodScaleRatio"), 0.001)
+        assertEquals(31, info.getInt("batteryTopMargin"))
         val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
         val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
         val allIds = widgets.flatMap { c ->
@@ -89,6 +90,7 @@ class MetroClockTest {
         assertEquals("keyguard_clock_style_metro_wide1a2b3c4d", info.getString("styleName"))
         assertEquals("2,4", info.getString("styleGridType"))
         assertEquals("3.648,4", info.getString("wholeGridType"))
+        assertEquals(0.95, info.getDouble("aodScaleRatio"), 0.001)
         assertEquals(-8, info.getInt("batteryTopMargin"))
 
         // One stack: a blank lead layer, then each tone three times, each layer hour then minute
@@ -183,9 +185,9 @@ class MetroClockTest {
             }
         }
         // Medium keeps the sizes the layouts were tuned at
-        assertEquals(ClockMetrics(190f, 140, 4, 38), LockClock(ClockStyle.METRO).metrics)
-        assertEquals(-18, LockClock(ClockStyle.METRO, size = ClockSize.SMALL).metrics.batteryTopDp)
-        assertEquals(94, LockClock(ClockStyle.METRO, size = ClockSize.LARGE).metrics.batteryTopDp)
+        assertEquals(ClockMetrics(190f, 140, 4, 31), LockClock(ClockStyle.METRO).metrics)
+        assertEquals(-11, LockClock(ClockStyle.METRO, size = ClockSize.SMALL).metrics.batteryTopDp)
+        assertEquals(73, LockClock(ClockStyle.METRO, size = ClockSize.LARGE).metrics.batteryTopDp)
         assertEquals(ClockMetrics(120f, 88, 2), LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL).metrics)
     }
 
