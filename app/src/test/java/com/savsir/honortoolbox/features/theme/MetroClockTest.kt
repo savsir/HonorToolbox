@@ -36,27 +36,33 @@ class MetroClockTest {
         assertFalse(top.getBoolean("isSupportBlur"))
 
         // Per row a blank lead layer (ss04: SystemUI paints a row's first layer as white glass),
-        // then ss01..ss03, each with its tone as a flat gradient
+        // then ss01..ss03, each tone three times (SystemUI caps the clock's alpha at 0.75) with
+        // its tone as a flat gradient
         val info = JSONObject(top.getString("selectStyleInfo"))
         assertEquals("keyguard_clock_style_metro1a2b3c4d", info.getString("styleName"))
         val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
         val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        val allIds = widgets.flatMap { c ->
+            listOf(c.getString("idStr")) + c.optJSONArray("widgetList")?.let { l -> List(l.length()) { l.getJSONObject(it).getString("idStr") } }.orEmpty()
+        }
+        assertEquals(allIds.size, allIds.toSet().size)
         val layers = widgets.filter { it.getString("idStr") in ids }
-        assertEquals(8, layers.size)
+        assertEquals(20, layers.size)
         layers.forEachIndexed { i, composite ->
             val list = composite.getJSONArray("widgetList")
             assertEquals(1, list.length())
             val w = list.getJSONObject(0)
-            val k = i % 4
-            assertEquals(if (k == 0) "0,0,0,0" else "0,-140,0,0", composite.getString("layoutGravityMargin"))
-            assertEquals(if (k == 0) "ss04" else "ss0$k", w.getString("fontFeatureSetting"))
+            val n = i % 10
+            val k = if (n == 0) -1 else (n - 1) / 3
+            assertEquals(if (n == 0) "0,0,0,0" else "0,-140,0,0", composite.getString("layoutGravityMargin"))
+            assertEquals(if (k < 0) "ss04" else "ss0${k + 1}", w.getString("fontFeatureSetting"))
             assertEquals("HonorToolboxMetro_1a2b3c4d.ttf", w.getString("font"))
-            if (k > 0) {
-                val tone = "#%06X".format(tones[k - 1] and 0xFFFFFF)
+            if (k >= 0) {
+                val tone = "#%06X".format(tones[k] and 0xFFFFFF)
                 assertEquals("$tone,$tone", w.getString("gradientColor"))
             }
             assertTrue(w.getBoolean("isSupportEditChange"))
-            assertEquals(if (i < 4) "SIMPLE_HOUR_WIDGET_TYPE" else "SIMPLE_MINUTE_WIDGET_TYPE", w.getString("widgetType"))
+            assertEquals(if (i < 10) "SIMPLE_HOUR_WIDGET_TYPE" else "SIMPLE_MINUTE_WIDGET_TYPE", w.getString("widgetType"))
         }
     }
 
