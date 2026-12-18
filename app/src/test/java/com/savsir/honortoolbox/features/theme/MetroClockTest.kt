@@ -35,18 +35,23 @@ class MetroClockTest {
         assertEquals("/data/themes/10/lockscreen/clock/HonorToolboxMetro_1a2b3c4d.ttf", top.getString("path"))
         assertEquals("keyguard_clock_style_metro1a2b3c4d", top.getString("selectStyleName"))
         assertFalse(top.getBoolean("isSupportBlur"))
+        assertEquals("CENTER", top.getString("alignment"))
+        assertEquals(-1, top.getInt("xCoordinate"))
 
         // Per row a blank lead layer (ss04: SystemUI paints a row's first layer as white glass),
         // then ss01..ss03, each tone three times (SystemUI caps the clock's alpha at 0.75) with
         // its tone as a flat gradient
         val info = JSONObject(top.getString("selectStyleInfo"))
         assertEquals("keyguard_clock_style_metro1a2b3c4d", info.getString("styleName"))
+        assertEquals("4,2", info.getString("styleGridType"))
+        assertEquals("5.648,2", info.getString("wholeGridType"))
         val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
         val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
         val allIds = widgets.flatMap { c ->
             listOf(c.getString("idStr")) + c.optJSONArray("widgetList")?.let { l -> List(l.length()) { l.getJSONObject(it).getString("idStr") } }.orEmpty()
         }
         assertEquals(allIds.size, allIds.toSet().size)
+        assertTrue(widgets.none { it.getString("idStr") == "4" })
         val layers = widgets.filter { it.getString("idStr") in ids }
         assertEquals(20, layers.size)
         layers.forEachIndexed { i, composite ->
@@ -87,6 +92,7 @@ class MetroClockTest {
         // One stack: a blank lead layer, then each tone three times, each layer hour then minute
         val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
         val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        assertTrue(widgets.any { it.getString("idStr") == "4" })
         val layers = widgets.filter { it.getString("idStr") in ids }
         assertEquals(10, layers.size)
         layers.forEachIndexed { n, composite ->
@@ -118,7 +124,12 @@ class MetroClockTest {
                 val clock = LockClock(ClockStyle.METRO, layout, align)
                 val json = HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, clock = clock)
                 assertFalse(json.contains('@'))
-                val info = JSONObject(JSONObject(json).getString("selectStyleInfo"))
+                val top = JSONObject(json)
+                val info = JSONObject(top.getString("selectStyleInfo"))
+                val isGrid42 = layout == ClockLayout.VERTICAL
+                assertEquals(if (isGrid42) align.grid42X else 0, top.getInt("xCoordinate"))
+                if (isGrid42) assertEquals(align.gravity, top.getString("alignment"))
+                val expectedMarginX = if (isGrid42) "0" else "16"
                 val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
                 val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
                 val placed = widgets.filter { it.getString("idStr") in ids || it.getString("idStr") == "2" }
@@ -127,8 +138,8 @@ class MetroClockTest {
                     assertEquals(align.gravity, composite.getString("layoutGravity"))
                     assertEquals(align.gravity, composite.getString("constraintLayoutGravity"))
                     val margin = composite.getString("layoutGravityMargin").split(',')
-                    assertEquals("16", margin[0])
-                    assertEquals("16", margin[2])
+                    assertEquals(expectedMarginX, margin[0])
+                    assertEquals(expectedMarginX, margin[2])
                 }
             }
         }
@@ -146,7 +157,12 @@ class MetroClockTest {
                 val json = HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, clock = clock)
                 assertFalse(json.contains('@'))
                 val info = JSONObject(JSONObject(json).getString("selectStyleInfo"))
-                assertEquals("${m.gridRows},4", info.getString("styleGridType"))
+                if (layout == ClockLayout.VERTICAL) {
+                    assertEquals(4, m.gridRows)
+                    assertEquals("4,2", info.getString("styleGridType"))
+                } else {
+                    assertEquals("${m.gridRows},4", info.getString("styleGridType"))
+                }
                 val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
                 val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
                 widgets.filter { it.getString("idStr") in ids }.forEachIndexed { i, composite ->
@@ -164,7 +180,7 @@ class MetroClockTest {
             }
         }
         // Medium keeps the sizes the layouts were tuned at
-        assertEquals(ClockMetrics(190f, 140, 5), LockClock(ClockStyle.METRO).metrics)
+        assertEquals(ClockMetrics(190f, 140, 4), LockClock(ClockStyle.METRO).metrics)
         assertEquals(ClockMetrics(120f, 88, 2), LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL).metrics)
     }
 
@@ -192,13 +208,16 @@ class MetroClockTest {
         assertTrue(tag != HonorColorPack.clockTag(font, other))
         assertTrue(tag != HonorColorPack.clockTag(byteArrayOf(1, 2, 4), tones))
         val metro = LockClock(ClockStyle.METRO)
-        assertEquals(tag, HonorColorPack.clockTag(font, tones, metro))
+        val metroTag = HonorColorPack.clockTag(font, tones, metro)
+        assertTrue(tag != metroTag)
         val start = HonorColorPack.clockTag(font, tones, metro.copy(align = ClockAlign.START))
-        assertTrue(tag != start)
+        assertTrue(metroTag != start)
         assertTrue(start != HonorColorPack.clockTag(font, tones, metro.copy(align = ClockAlign.END)))
         val small = HonorColorPack.clockTag(font, tones, metro.copy(size = ClockSize.SMALL))
-        assertTrue(tag != small)
+        assertTrue(metroTag != small)
         assertTrue(small != HonorColorPack.clockTag(font, tones, metro.copy(size = ClockSize.LARGE)))
+        // Horizontal metro keeps the shared tag without "grid:4,2"
+        assertEquals(tag, HonorColorPack.clockTag(font, tones, LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL)))
         // A style without options ignores them
         assertEquals(tag, HonorColorPack.clockTag(font, tones, LockClock(ClockStyle.LARGE, size = ClockSize.SMALL, align = ClockAlign.END)))
     }

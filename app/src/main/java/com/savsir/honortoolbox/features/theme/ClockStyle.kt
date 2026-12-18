@@ -10,8 +10,10 @@ import com.savsir.honortoolbox.R
  * [hasOptions] also takes a [ClockLayout], a [ClockAlign] and a [ClockSize] ([LockClock]).
  *
  * SystemUI treats a style with `styleType` 2, or named `keyguard_clock_style_8`, as Honor's "long
- * clock": its lock screen path draws only a top-level big time widget, so any other layout under
- * those values stays blank there (AOD still shows it). Only [LARGE] uses them.
+ * clock": its lock screen path draws only a top-level big time widget, forces `HonorDigits_Long.ttf`
+ * instead of loading custom `product_fonts` files, and uses dynamic widget heights that break fixed
+ * `-@ROW@` stacking. Any other layout under those values stays blank there (AOD still shows it).
+ * Only [LARGE] uses them.
  *
  * [font] is an asset font the theme carries next to the layout, for clocks whose digits are not
  * a system font ([METRO]).
@@ -35,11 +37,13 @@ enum class ClockStyle(val id: String, @StringRes val label: Int, val font: Strin
      * 0.75 or less (`business_config.json`), so each tone is stacked three times to come out
      * nearly opaque (about 88% measured).
      *
-     * [ClockLayout.VERTICAL] puts the hour above the minute (190 sp). [ClockLayout.HORIZONTAL] puts
-     * them side by side like Pixel's small clock: Honor has no clock layout of its own for the lock
-     * screen with notifications (it only scales the chosen one down), so that is a layout to pick
-     * rather than a state. Each of its stacked layers is one composite holding the hour and, after
-     * it, the minute; at 120 sp both fit the row, so SystemUI's width-sum shrinking leaves them alone.
+     * [ClockLayout.VERTICAL] puts the hour above the minute (190 sp) in a `"4,2"` grid container so
+     * SystemUI scales it uniformly to 0.75x when notifications reach it. [ClockLayout.HORIZONTAL]
+     * stays on 4 columns and puts them side by side like Pixel's small clock: Honor has no clock
+     * layout of its own for the lock screen with notifications (it only scales the chosen one down),
+     * so that is a layout to pick rather than a state. Each of its stacked layers is one composite
+     * holding the hour and, after it, the minute; at 120 sp both fit the row, so SystemUI's
+     * width-sum shrinking leaves them alone.
      */
     METRO("metro", R.string.clock_style_metro, "metro_clock.ttf", hasOptions = true);
 
@@ -64,11 +68,16 @@ enum class ClockLayout(val id: String, @StringRes val label: Int) {
 /**
  * Where a [ClockStyle.hasOptions] clock sits across the lock screen. [gravity] is the
  * `layoutGravity` its composites get; [marginDp] keeps a side-aligned clock off the edge.
+ * [grid42X] is the `x` coordinate for a `"4,2"` grid container: `0` places it at left padding
+ * (24 dp), `-1` sets `RelativeLayout.CENTER_HORIZONTAL` (avoiding SystemUI's
+ * `ClockViewLayout.initView()` calling `getPositionX()` before `setAlignment()`, with widget `"4"`
+ * omitted on vertical Metro so `mFrameLayout` stays `mContainerWidth`), and `2` places it at the
+ * right edge using SystemUI's `mOverflow` compensation.
  */
-enum class ClockAlign(val id: String, @StringRes val label: Int, val gravity: String, val marginDp: Int) {
-    START("start", R.string.clock_align_start, "START", 16),
-    CENTER("center", R.string.clock_align_center, "CENTER", 0),
-    END("end", R.string.clock_align_end, "END", 16);
+enum class ClockAlign(val id: String, @StringRes val label: Int, val gravity: String, val marginDp: Int, val grid42X: Int) {
+    START("start", R.string.clock_align_start, "START", 16, grid42X = 0),
+    CENTER("center", R.string.clock_align_center, "CENTER", 0, grid42X = -1),
+    END("end", R.string.clock_align_end, "END", 16, grid42X = 2);
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: CENTER
@@ -117,10 +126,11 @@ data class LockClock(
 
     /**
      * The Metro digit size and rows for [layout] at [effectiveSize]. At [ClockSize.MEDIUM]: 190 sp
-     * digits in 140 dp rows stacked hour over minute (5 grid rows with the date), or 120 sp in one
-     * 88 dp row (2 grid rows). A grid row is about [GRID_ROW_DP] tall; the date adds [DATE_DP].
-     * Past the row's width SystemUI shrinks a horizontal clock's digits itself, so its largest
-     * size may come out a little smaller than asked.
+     * digits in 140 dp rows stacked hour over minute, or 120 sp in one 88 dp row (2 grid rows).
+     * Vertical Metro always uses `"4,2"` (4 grid rows) so SystemUI scales it uniformly to 0.75x
+     * when notifications reach it; horizontal Metro stays on 4 columns and derives its row count
+     * from [GRID_ROW_DP] and [DATE_DP]. Past the row's width SystemUI shrinks a horizontal clock's
+     * digits itself, so its largest size may come out a little smaller than asked.
      */
     val metrics: ClockMetrics
         get() {
@@ -129,8 +139,9 @@ data class LockClock(
             val scale = effectiveSize.scale
             val rowDp = Math.round(row * scale)
             val rows = if (horizontal) 1 else 2
-            // A few dp over a row's edge is fine: the gap under the date absorbs it
-            val grid = kotlin.math.ceil((rows * rowDp + DATE_DP) / GRID_ROW_DP - 0.1f).toInt()
+            // Vertical Metro always uses "4,2" so SystemUI scales it uniformly to 0.75x for notifications.
+            // A few dp over a row's edge is fine for horizontal: the gap under the date absorbs it.
+            val grid = if (!horizontal) 4 else kotlin.math.ceil((rows * rowDp + DATE_DP) / GRID_ROW_DP - 0.1f).toInt()
             return ClockMetrics(Math.round(font * scale).toFloat(), rowDp, grid)
         }
 
