@@ -7,7 +7,7 @@ import com.savsir.honortoolbox.R
  * The lock screen clock families the Honor theme carries, as `lockscreen/clock/keyguard_clock_style.json`.
  * All are layouts of SystemUI's own clock widgets (hour, separator, minute, date), the same
  * building blocks as its built-in `res/raw/keyguard_clock_style_*.json`. A family with
- * [hasOptions] also takes a [ClockLayout] and a [ClockAlign] ([LockClock]).
+ * [hasOptions] also takes a [ClockLayout], a [ClockAlign] and a [ClockSize] ([LockClock]).
  *
  * SystemUI treats a style with `styleType` 2, or named `keyguard_clock_style_8`, as Honor's "long
  * clock": its lock screen path draws only a top-level big time widget, so any other layout under
@@ -75,11 +75,29 @@ enum class ClockAlign(val id: String, @StringRes val label: Int, val gravity: St
     }
 }
 
-/** The lock screen clock a theme carries: a [style] and, when it [ClockStyle.hasOptions], its [layout] and [align]. */
+/** How big a [ClockStyle.hasOptions] clock draws its digits: [scale] times the [ClockSize.MEDIUM] size. */
+enum class ClockSize(val id: String, @StringRes val label: Int, val scale: Float) {
+    SMALL("small", R.string.clock_size_small, 0.8f),
+    MEDIUM("medium", R.string.clock_size_medium, 1f),
+    LARGE("large", R.string.clock_size_large, 1.2f);
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id } ?: MEDIUM
+    }
+}
+
+/**
+ * The numbers a Metro layout is filled with: digits of [fontSp], each stacked layer [rowDp] tall,
+ * the clock and its date taking [gridRows] rows of SystemUI's lock screen grid.
+ */
+data class ClockMetrics(val fontSp: Float, val rowDp: Int, val gridRows: Int)
+
+/** The lock screen clock a theme carries: a [style] and, when it [ClockStyle.hasOptions], its [layout], [align] and [size]. */
 data class LockClock(
     val style: ClockStyle,
     val layout: ClockLayout = ClockLayout.VERTICAL,
     val align: ClockAlign = ClockAlign.CENTER,
+    val size: ClockSize = ClockSize.MEDIUM,
 ) {
     /** The layout template in `assets/`; [HonorColorPack.fillClockJson] fills its placeholders. */
     val asset: String
@@ -94,7 +112,32 @@ data class LockClock(
     /** [align], or centred for a style without options. */
     val effectiveAlign: ClockAlign get() = if (style.hasOptions) align else ClockAlign.CENTER
 
+    /** [size], or [ClockSize.MEDIUM] for a style without options. */
+    val effectiveSize: ClockSize get() = if (style.hasOptions) size else ClockSize.MEDIUM
+
+    /**
+     * The Metro digit size and rows for [layout] at [effectiveSize]. At [ClockSize.MEDIUM]: 190 sp
+     * digits in 140 dp rows stacked hour over minute (5 grid rows with the date), or 120 sp in one
+     * 88 dp row (2 grid rows). A grid row is about [GRID_ROW_DP] tall; the date adds [DATE_DP].
+     * Past the row's width SystemUI shrinks a horizontal clock's digits itself, so its largest
+     * size may come out a little smaller than asked.
+     */
+    val metrics: ClockMetrics
+        get() {
+            val horizontal = layout == ClockLayout.HORIZONTAL
+            val (font, row) = if (horizontal) 120f to 88f else 190f to 140f
+            val scale = effectiveSize.scale
+            val rowDp = Math.round(row * scale)
+            val rows = if (horizontal) 1 else 2
+            // A few dp over a row's edge is fine: the gap under the date absorbs it
+            val grid = kotlin.math.ceil((rows * rowDp + DATE_DP) / GRID_ROW_DP - 0.1f).toInt()
+            return ClockMetrics(Math.round(font * scale).toFloat(), rowDp, grid)
+        }
+
     companion object {
         val DEFAULT = LockClock(ClockStyle.LARGE)
+
+        private const val GRID_ROW_DP = 63f
+        private const val DATE_DP = 33f
     }
 }

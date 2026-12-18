@@ -186,6 +186,7 @@ class HonorColorsAction internal constructor(
             putString(KEY_CLOCK, choice.style.id)
             putString(KEY_CLOCK_LAYOUT, choice.layout.id)
             putString(KEY_CLOCK_ALIGN, choice.align.id)
+            putString(KEY_CLOCK_SIZE, choice.size.id)
         }
     }
 
@@ -195,7 +196,12 @@ class HonorColorsAction internal constructor(
         // The old one-row Metro style is now Metro laid out horizontally
         val layout = prefs.getString(KEY_CLOCK_LAYOUT, null)?.let(ClockLayout::of)
             ?: if (id == ClockStyle.LEGACY_METRO_WIDE) ClockLayout.HORIZONTAL else ClockLayout.VERTICAL
-        return LockClock(ClockStyle.of(id), layout, ClockAlign.of(prefs.getString(KEY_CLOCK_ALIGN, null)))
+        return LockClock(
+            ClockStyle.of(id),
+            layout,
+            ClockAlign.of(prefs.getString(KEY_CLOCK_ALIGN, null)),
+            ClockSize.of(prefs.getString(KEY_CLOCK_SIZE, null)),
+        )
     }
 
     fun pickStatusIcons(icons: StatusBarIcons) {
@@ -343,6 +349,7 @@ class HonorColorsAction internal constructor(
         const val KEY_CLOCK = "clock_style"
         const val KEY_CLOCK_LAYOUT = "clock_layout"
         const val KEY_CLOCK_ALIGN = "clock_align"
+        const val KEY_CLOCK_SIZE = "clock_size"
         const val KEY_STATUS_ICONS = "status_icons"
         const val KEY_NAME = "theme_name"
     }

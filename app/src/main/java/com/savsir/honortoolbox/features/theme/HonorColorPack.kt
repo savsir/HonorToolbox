@@ -257,17 +257,19 @@ object HonorColorPack {
     }
 
     /**
-     * A short id of what a clock draws: its [font] bytes, [tones] and [align]. SystemUI keeps the
-     * widgets of a clock style it has built, keyed by style name, and the font by file path:
-     * applying a theme with the same names but a new font, new tones or a new placement only
-     * resizes the old digits. So the style name and the font file both carry this id, and change
-     * whenever the look does.
+     * A short id of what a clock draws: its [font] bytes, [tones] and the [clock]'s alignment and
+     * size. SystemUI keeps the widgets of a clock style it has built, keyed by style name, and the
+     * font by file path: applying a theme with the same names but a new font, new tones or a new
+     * placement only resizes the old digits. So the style name and the font file both carry this
+     * id, and change whenever the look does.
      */
-    internal fun clockTag(font: ByteArray?, tones: List<Long>, align: ClockAlign = ClockAlign.CENTER): String {
+    internal fun clockTag(font: ByteArray?, tones: List<Long>, clock: LockClock = LockClock.DEFAULT): String {
         val crc = CRC32()
         font?.let(crc::update)
         tones.forEach { crc.update(it.toString(16).toByteArray()) }
-        if (align != ClockAlign.CENTER) crc.update(align.id.toByteArray())
+        // Centred and medium hash as before, so those clocks keep their tag
+        clock.effectiveAlign.takeIf { it != ClockAlign.CENTER }?.let { crc.update(it.id.toByteArray()) }
+        clock.effectiveSize.takeIf { it != ClockSize.MEDIUM }?.let { crc.update("size:${it.id}".toByteArray()) }
         return "%08x".format(crc.value)
     }
 
@@ -275,14 +277,21 @@ object HonorColorPack {
      * [json] (a clock style asset) with its placeholders filled: `@TONE0@`…`@TONE2@` by [tones]
      * as `#RRGGBB`, `@TAG@` (the style name's end) by [tag], `@FONT_FILE@` by [clockFontFile] and
      * `@FONT_PATH@` by where that file lands for [userId]; SystemUI opens that path itself
-     * (`pathFlag` `product_fonts`). `@ALIGN@` and `@MARGIN_X@` place the clock by [align].
-     * Assets without placeholders come back unchanged.
+     * (`pathFlag` `product_fonts`). `@ALIGN@` and `@MARGIN_X@` place the [clock]; `@FONT_SIZE@`,
+     * `@ROW@`, `@GRID@` and `@WHOLE_GRID@` size it ([LockClock.metrics]). Assets without
+     * placeholders come back unchanged.
      */
-    internal fun fillClockJson(json: String, tones: List<Long>, tag: String, userId: Int, align: ClockAlign = ClockAlign.CENTER): String {
+    internal fun fillClockJson(json: String, tones: List<Long>, tag: String, userId: Int, clock: LockClock): String {
         val fontFile = clockFontFile(tag)
+        val align = clock.effectiveAlign
+        val m = clock.metrics
         var out = json
             .replace("@ALIGN@", align.gravity)
             .replace("@MARGIN_X@", align.marginDp.toString())
+            .replace("@FONT_SIZE@", m.fontSp.toString())
+            .replace("@ROW@", m.rowDp.toString())
+            .replace("@WHOLE_GRID@", (m.gridRows + 1.648).toBigDecimal().stripTrailingZeros().toPlainString())
+            .replace("@GRID@", m.gridRows.toString())
             .replace("@FONT_PATH@", "/data/themes/$userId/$CLOCK_DIR$fontFile")
             .replace("@FONT_FILE@", fontFile)
             .replace("@TAG@", tag)
@@ -617,9 +626,8 @@ object HonorColorPack {
             val clockJson = context.assets.open(clock.asset).use { it.readBytes() }.decodeToString()
             val clockFont = clock.font?.let { font -> context.assets.open(font).use { it.readBytes() } }
             val tones = metroTones(theme)
-            val align = clock.effectiveAlign
-            val tag = clockTag(clockFont, tones, align)
-            zip.putEntry(CLOCK_STYLE_ZIP_PATH, fillClockJson(clockJson, tones, tag, Process.myUid() / PER_USER_RANGE, align).toByteArray())
+            val tag = clockTag(clockFont, tones, clock)
+            zip.putEntry(CLOCK_STYLE_ZIP_PATH, fillClockJson(clockJson, tones, tag, Process.myUid() / PER_USER_RANGE, clock).toByteArray())
             if (clockFont != null) zip.putEntry("$CLOCK_DIR${clockFontFile(tag)}", clockFont)
             statusIcons.asset?.let { asset ->
                 zip.putStoredEntry(STATUS_ICONS_MODULE, context.assets.open(asset).use { it.readBytes() })

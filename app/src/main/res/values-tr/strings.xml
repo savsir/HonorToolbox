@@ -367,6 +367,10 @@
     <string name="clock_align_start">Sola</string>
     <string name="clock_align_center">Ortaya</string>
     <string name="clock_align_end">Sağa</string>
+    <string name="clock_size_label">Boyut</string>
+    <string name="clock_size_small">Küçük</string>
+    <string name="clock_size_medium">Orta</string>
+    <string name="clock_size_large">Büyük</string>
     <string name="honor_card_status_bar">Durum çubuğu simgeleri</string>
     <string name="status_icons_original">Orijinal</string>
     <string name="status_icons_pixel">Pixel</string>

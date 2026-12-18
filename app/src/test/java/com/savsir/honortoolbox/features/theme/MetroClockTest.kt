@@ -23,9 +23,10 @@ class MetroClockTest {
 
     @Test
     fun `filled metro json has no placeholders and points at the theme font`() {
-        val raw = File(assets, LockClock(ClockStyle.METRO).asset).readText()
+        val clock = LockClock(ClockStyle.METRO)
+        val raw = File(assets, clock.asset).readText()
         val tones = HonorColorPack.metroTones(spec)
-        val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10)
+        val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10, clock = clock)
         assertFalse(json.contains('@'))
 
         val top = JSONObject(json)
@@ -69,9 +70,10 @@ class MetroClockTest {
 
     @Test
     fun `wide metro json puts hour and minute side by side in every layer`() {
-        val raw = File(assets, LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL).asset).readText()
+        val clock = LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL)
+        val raw = File(assets, clock.asset).readText()
         val tones = HonorColorPack.metroTones(spec)
-        val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10)
+        val json = HonorColorPack.fillClockJson(raw, tones, tag = "1a2b3c4d", userId = 10, clock = clock)
         assertFalse(json.contains('@'))
 
         val top = JSONObject(json)
@@ -80,6 +82,7 @@ class MetroClockTest {
         val info = JSONObject(top.getString("selectStyleInfo"))
         assertEquals("keyguard_clock_style_metro_wide1a2b3c4d", info.getString("styleName"))
         assertEquals("2,4", info.getString("styleGridType"))
+        assertEquals("3.648,4", info.getString("wholeGridType"))
 
         // One stack: a blank lead layer, then each tone three times, each layer hour then minute
         val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
@@ -112,7 +115,8 @@ class MetroClockTest {
         for (layout in ClockLayout.entries) {
             val raw = File(assets, LockClock(ClockStyle.METRO, layout).asset).readText()
             for (align in listOf(ClockAlign.START, ClockAlign.END)) {
-                val json = HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, align = align)
+                val clock = LockClock(ClockStyle.METRO, layout, align)
+                val json = HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, clock = clock)
                 assertFalse(json.contains('@'))
                 val info = JSONObject(JSONObject(json).getString("selectStyleInfo"))
                 val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
@@ -131,6 +135,40 @@ class MetroClockTest {
     }
 
     @Test
+    fun `metro size scales the digits, the layer rows and the grid`() {
+        for (layout in ClockLayout.entries) {
+            val raw = File(assets, LockClock(ClockStyle.METRO, layout).asset).readText()
+            var lastFont = 0.0
+            var lastGrid = 0
+            for (size in ClockSize.entries) {
+                val clock = LockClock(ClockStyle.METRO, layout, size = size)
+                val m = clock.metrics
+                val json = HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, clock = clock)
+                assertFalse(json.contains('@'))
+                val info = JSONObject(JSONObject(json).getString("selectStyleInfo"))
+                assertEquals("${m.gridRows},4", info.getString("styleGridType"))
+                val ids = info.getJSONArray("clockWidgetIds").let { a -> List(a.length()) { a.getString(it) } }
+                val widgets = info.getJSONArray("widgetList").let { a -> List(a.length()) { a.getJSONObject(it) } }
+                widgets.filter { it.getString("idStr") in ids }.forEachIndexed { i, composite ->
+                    val top = composite.getString("layoutGravityMargin").split(',')[1]
+                    assertEquals(if (i % 10 == 0) "0" else "-${m.rowDp}", top)
+                    val w = composite.getJSONArray("widgetList").getJSONObject(0)
+                    assertEquals(m.fontSp.toDouble(), w.getDouble("fontSize"), 0.01)
+                    assertEquals(m.rowDp.toDouble(), w.getDouble("widgetHeight"), 0.01)
+                }
+                val app = widgets.first { it.getString("idStr") == "3" }
+                assertEquals("0.0,${m.gridRows}.0", app.getString("gridPosition"))
+                assertTrue(m.fontSp > lastFont && m.gridRows >= lastGrid)
+                lastFont = m.fontSp.toDouble()
+                lastGrid = m.gridRows
+            }
+        }
+        // Medium keeps the sizes the layouts were tuned at
+        assertEquals(ClockMetrics(190f, 140, 5), LockClock(ClockStyle.METRO).metrics)
+        assertEquals(ClockMetrics(120f, 88, 2), LockClock(ClockStyle.METRO, ClockLayout.HORIZONTAL).metrics)
+    }
+
+    @Test
     fun `old wide clock id reads as metro`() {
         assertEquals(ClockStyle.METRO, ClockStyle.of(ClockStyle.LEGACY_METRO_WIDE))
         assertEquals(ClockStyle.LARGE, ClockStyle.of(null))
@@ -140,7 +178,7 @@ class MetroClockTest {
     fun `clock styles without placeholders pass through unchanged`() {
         for (style in listOf(ClockStyle.LARGE, ClockStyle.COMPACT)) {
             val raw = File(assets, LockClock(style).asset).readText()
-            assertEquals(raw, HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0))
+            assertEquals(raw, HonorColorPack.fillClockJson(raw, HonorColorPack.metroTones(spec), tag = "0", userId = 0, clock = LockClock(style)))
         }
     }
 
@@ -153,9 +191,16 @@ class MetroClockTest {
         assertEquals(tag, HonorColorPack.clockTag(font, tones))
         assertTrue(tag != HonorColorPack.clockTag(font, other))
         assertTrue(tag != HonorColorPack.clockTag(byteArrayOf(1, 2, 4), tones))
-        assertEquals(tag, HonorColorPack.clockTag(font, tones, ClockAlign.CENTER))
-        assertTrue(tag != HonorColorPack.clockTag(font, tones, ClockAlign.START))
-        assertTrue(HonorColorPack.clockTag(font, tones, ClockAlign.START) != HonorColorPack.clockTag(font, tones, ClockAlign.END))
+        val metro = LockClock(ClockStyle.METRO)
+        assertEquals(tag, HonorColorPack.clockTag(font, tones, metro))
+        val start = HonorColorPack.clockTag(font, tones, metro.copy(align = ClockAlign.START))
+        assertTrue(tag != start)
+        assertTrue(start != HonorColorPack.clockTag(font, tones, metro.copy(align = ClockAlign.END)))
+        val small = HonorColorPack.clockTag(font, tones, metro.copy(size = ClockSize.SMALL))
+        assertTrue(tag != small)
+        assertTrue(small != HonorColorPack.clockTag(font, tones, metro.copy(size = ClockSize.LARGE)))
+        // A style without options ignores them
+        assertEquals(tag, HonorColorPack.clockTag(font, tones, LockClock(ClockStyle.LARGE, size = ClockSize.SMALL, align = ClockAlign.END)))
     }
 
     @Test

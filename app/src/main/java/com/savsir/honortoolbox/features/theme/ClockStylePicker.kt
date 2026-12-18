@@ -45,7 +45,7 @@ private const val THUMB_CROP_TOP = 150f
 /**
  * The lock screen clock page's controls: every [ClockStyle] as a small live preview in a
  * scrolling row, so new styles only add a card. A style with [ClockStyle.hasOptions] opens its
- * layout and alignment rows under the cards; its card already shows the picked ones.
+ * layout, alignment and size rows under the cards; its card already shows the picked ones.
  */
 @Composable
 fun ColumnScope.ClockStylePicker(
@@ -81,6 +81,9 @@ fun ColumnScope.ClockStylePicker(
             }
             ClockOptionRow(stringResource(R.string.clock_align_label)) {
                 ConnectedChoiceRow(ClockAlign.entries, clock.align, { onPick(clock.copy(align = it)) }) { stringResource(it.label) }
+            }
+            ClockOptionRow(stringResource(R.string.clock_size_label)) {
+                ConnectedChoiceRow(ClockSize.entries, clock.size, { onPick(clock.copy(size = it)) }) { stringResource(it.label) }
             }
         }
     }

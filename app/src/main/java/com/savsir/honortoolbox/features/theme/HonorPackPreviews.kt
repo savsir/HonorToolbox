@@ -126,7 +126,7 @@ internal object HonorPackPreviews {
         else c.drawColor(page)
         if (clock == null) return
         if (clock.style == ClockStyle.METRO) {
-            return drawMetro(c, context, theme, wide = clock.layout == ClockLayout.HORIZONTAL, align = clock.align)
+            return drawMetro(c, context, theme, clock)
         }
         // The clock styles ask for blur (isSupportBlur): SystemUI draws the time as frosted glass
         val glass = Glass(if (hasWall) frosted(wall!!) else null, page)
@@ -162,10 +162,14 @@ internal object HonorPackPreviews {
      * [ClockStyle.METRO] as its JSON lays it out (190 sp digits in 140 dp rows, about 3 px a dp
      * here): the hour above the minute, each drawn three times, one stylistic set and
      * [HonorColorPack.metroTones] tone at a time, then the date. No glass: the style turns blur off.
-     * [wide] draws [ClockLayout.HORIZONTAL]: hour and minute in one 88 dp row of 120 sp digits.
-     * [align] puts the digits and the date against the left or right edge, [ClockAlign.marginDp] in.
+     * [ClockLayout.HORIZONTAL] draws hour and minute in one 88 dp row of 120 sp digits. Both are
+     * scaled by the clock's [LockClock.metrics]; its [ClockAlign] puts the digits and the date
+     * against the left or right edge, [ClockAlign.marginDp] in.
      */
-    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec, wide: Boolean, align: ClockAlign) {
+    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec, clock: LockClock) {
+        val wide = clock.layout == ClockLayout.HORIZONTAL
+        val align = clock.align
+        val metrics = clock.metrics
         val now = Date()
         val hour = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH" else "hh", now).toString()
         val minute = DateFormat.format("mm", now).toString()
@@ -178,8 +182,8 @@ internal object HonorPackPreviews {
             ClockAlign.CENTER -> W / 2f to Paint.Align.CENTER
             ClockAlign.END -> W - edge to Paint.Align.RIGHT
         }
-        val row = if (wide) 264f else 420f
-        val size = if (wide) 360f else 570f
+        val row = metrics.rowDp * DP
+        val size = metrics.fontSp * DP
         var baseline = 300f + row
         for (digits in if (wide) listOf(hour + minute) else listOf(hour, minute)) {
             tones.forEachIndexed { i, tone ->
