@@ -66,14 +66,9 @@ fun PerformanceScreen(nav: Navigator) {
     var onValue by remember { mutableStateOf(PerformanceMode.onValue(context)) }
     var offValue by remember { mutableStateOf(PerformanceMode.offValue(context)) }
 
-    val refreshRate = rememberRefreshRateController()
-
     suspend fun reload() { current = PerformanceMode.current() }
     LaunchedEffect(status) {
-        if (status.isReady) {
-            reload()
-            refreshRate.reload()
-        }
+        if (status.isReady) reload()
     }
 
     ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_performance), subtitle = stringResource(R.string.perf_subtitle), onBack = nav::back) {
@@ -202,7 +197,5 @@ fun PerformanceScreen(nav: Navigator) {
                 }
             }
         }
-        item { SectionHeader(stringResource(R.string.perf_refresh_header)) }
-        refreshRateItems(refreshRate, ready = status.isReady)
     }
 }

@@ -42,8 +42,8 @@
     <string name="home_themes">Tema ve renkler</string>
     <string name="home_themes_sub">Sistem rengi, Honor uygulamaları ve ikonlar</string>
     <string name="home_section_system">Sistem</string>
-    <string name="home_performance">Performans ve ekran</string>
-    <string name="home_performance_sub">Performans modu ve 60 / 90 / 120 Hz ekran akıcılığı</string>
+    <string name="home_performance">Performans</string>
+    <string name="home_performance_sub">Performans modu ve hızlı ayar kutucuğu</string>
     <string name="home_network">Ağ ve konum</string>
     <string name="home_network_sub">4.5G (VoLTE), 5G ve daha hızlı konum bulma</string>
     <string name="home_update_blocker">Sistem güncellemelerini durdur</string>
@@ -501,15 +501,7 @@
     <string name="perf_value_saver">Güç tasarrufu (bildirilen)</string>
     <string name="tile_write_failed">Yazılamadı</string>
     <string name="tile_needs_shizuku">Shizuku gerekli</string>
-    <string name="refresh_now">Şu an %1$d Hz</string>
-    <string name="refresh_body">Yüksek değer daha akıcı görüntü, düşük değer daha uzun pil ömrü demektir. Bu ekranın desteklediği: %1$s</string>
-    <string name="refresh_auto">Otomatiğe dön (telefon kendisi seçsin)</string>
-    <string name="refresh_auto_done">Otomatik moda dönüldü. Ekran şimdi %1$d Hz.</string>
-    <string name="refresh_running">Ekran %1$d Hz\'de çalışıyor.</string>
-    <string name="refresh_still">Ekran hâlâ %1$d Hz\'de; telefon hızı kendisi yönetiyor olabilir. Ayarlar &gt; Ekran &gt; Ekran yenileme hızı\'ndan \"Yüksek\" seçip tekrar deneyin.</string>
-    <string name="write_requested">istenen %1$s</string>
-    <string name="refresh_footer">Video ve harita gibi bazı uygulamalar kendi hızlarını seçebilir; buradaki ayar telefonun genel sınırını belirler.</string>
-    <string name="perf_subtitle">Hız, pil ve ekran akıcılığı</string>
+    <string name="perf_subtitle">Hız ve pil</string>
     <string name="perf_on">Performans modu açıldı</string>
     <string name="perf_off">Performans modu kapatıldı</string>
     <string name="write_not_applied">Değişiklik uygulanamadı (önce %1$s, istenen %2$s, okunan %3$s)</string>
@@ -526,7 +518,6 @@
     <string name="perf_on_value">Açık değeri</string>
     <string name="perf_off_value">Kapalı değeri</string>
     <string name="hunter_title">Ayar avcısı</string>
-    <string name="perf_refresh_header">Ekran yenileme hızı</string>
     <string name="write_failed_readback">Ayar uygulanamadı (okunan %1$s)</string>
     <string name="net_subtitle">4.5G (VoLTE), 5G ve konum ayarları</string>
     <string name="net_carrier_title">Operatörünüz desteklemelidir</string>
@@ -718,9 +709,6 @@
     <string name="keys_propose_one">GitHub\'da öner</string>
     <string name="keys_propose_none">Henüz ayar avcısıyla bulduğunuz bir ayar yok</string>
     <string name="keys_propose_attach">Ayarlar bağlantıya sığmadı; \"Bulduklarımı paylaş\" ile kaydettiğiniz dosyayı konuya ekleyin</string>
-    <string name="tile_refresh_rate">Yenileme hızı kilidi</string>
-    <string name="tile_refresh_adaptive">Uyarlanabilir</string>
-    <string name="tile_hz">%1$d Hz</string>
     <string name="tile_volte">VoLTE</string>
     <string name="tile_volte_missing">Bu telefonda yok</string>
     <string name="command_log_share">Günlüğü paylaş</string>
@@ -730,7 +718,6 @@
     <string name="wallpaper_target_both_short">İkisi</string>
     <string name="wallpaper_target_lock_short">Kilit</string>
     <string name="wallpaper_target_home_short">Ana</string>
-    <string name="refresh_auto_short">Oto</string>
     <string name="setup_progress">%2$d adımdan %1$d tanesi hazır</string>
     <string name="about_label_model">Model</string>
     <string name="about_label_os">Sistem</string>

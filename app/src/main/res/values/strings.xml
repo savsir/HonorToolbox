@@ -43,8 +43,8 @@
     <string name="home_themes">Theme and colours</string>
     <string name="home_themes_sub">System colour, Honor apps and icons</string>
     <string name="home_section_system">System</string>
-    <string name="home_performance">Performance and display</string>
-    <string name="home_performance_sub">Performance mode and 60 / 90 / 120 Hz smoothness</string>
+    <string name="home_performance">Performance</string>
+    <string name="home_performance_sub">Performance mode and its Quick Settings tile</string>
     <string name="home_network">Network and location</string>
     <string name="home_network_sub">4.5G (VoLTE), 5G and faster location fixes</string>
     <string name="home_update_blocker">Stop system updates</string>
@@ -502,15 +502,7 @@
     <string name="perf_value_saver">Power saving (reported)</string>
     <string name="tile_write_failed">Could not write</string>
     <string name="tile_needs_shizuku">Shizuku needed</string>
-    <string name="refresh_now">Now %1$d Hz</string>
-    <string name="refresh_body">Higher means smoother motion, lower means longer battery life. This display supports: %1$s</string>
-    <string name="refresh_auto">Back to automatic (let the phone choose)</string>
-    <string name="refresh_auto_done">Back to automatic. The display now runs at %1$d Hz.</string>
-    <string name="refresh_running">The display runs at %1$d Hz.</string>
-    <string name="refresh_still">The display is still at %1$d Hz; the phone may be managing the rate itself. Choose \"High\" in Settings &gt; Display &gt; Screen refresh rate and try again.</string>
-    <string name="write_requested">requested %1$s</string>
-    <string name="refresh_footer">Some apps, like video and maps, can choose their own rate; this setting sets the phone\'s overall limit.</string>
-    <string name="perf_subtitle">Speed, battery and smoothness</string>
+    <string name="perf_subtitle">Speed and battery</string>
     <string name="perf_on">Performance mode on</string>
     <string name="perf_off">Performance mode off</string>
     <string name="write_not_applied">The change did not apply (before %1$s, requested %2$s, read back %3$s)</string>
@@ -527,7 +519,6 @@
     <string name="perf_on_value">On value</string>
     <string name="perf_off_value">Off value</string>
     <string name="hunter_title">Setting hunter</string>
-    <string name="perf_refresh_header">Screen refresh rate</string>
     <string name="write_failed_readback">The setting did not apply (read back %1$s)</string>
     <string name="net_subtitle">4.5G (VoLTE), 5G and location settings</string>
     <string name="net_carrier_title">Your carrier must support it</string>
@@ -719,9 +710,6 @@
     <string name="keys_propose_one">Propose on GitHub</string>
     <string name="keys_propose_none">You have not found any settings with the setting hunter yet</string>
     <string name="keys_propose_attach">The settings did not fit in the link; attach the file saved with \"Share what I found\" to the issue</string>
-    <string name="tile_refresh_rate">Refresh rate lock</string>
-    <string name="tile_refresh_adaptive">Adaptive</string>
-    <string name="tile_hz">%1$d Hz</string>
     <string name="tile_volte">VoLTE</string>
     <string name="tile_volte_missing">Not on this phone</string>
     <string name="command_log_share">Share the log</string>
@@ -731,7 +719,6 @@
     <string name="wallpaper_target_both_short">Both</string>
     <string name="wallpaper_target_lock_short">Lock</string>
     <string name="wallpaper_target_home_short">Home</string>
-    <string name="refresh_auto_short">Auto</string>
     <string name="setup_progress">%1$d of %2$d steps ready</string>
     <string name="about_label_model">Model</string>
     <string name="about_label_os">System</string>

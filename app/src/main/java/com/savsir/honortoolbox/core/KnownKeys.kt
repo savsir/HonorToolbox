@@ -7,11 +7,6 @@ package com.savsir.honortoolbox.core
 object KnownKeys {
     val PERFORMANCE_MODE = SettingRef(SettingsTable.SYSTEM, "SmartModeStatus")
 
-    val PEAK_REFRESH_RATE = SettingRef(SettingsTable.SYSTEM, "peak_refresh_rate")
-    val MIN_REFRESH_RATE = SettingRef(SettingsTable.SYSTEM, "min_refresh_rate")
-    /** Honor/Huawei key that mirrors the choice in Display settings, on builds that have it. */
-    val HONOR_REFRESH_RATE = SettingRef(SettingsTable.SYSTEM, "user_refresh_rate")
-
     val VOLTE = SettingRef(SettingsTable.GLOBAL, "volte_vt_enabled")
     val ASSISTED_GPS = SettingRef(SettingsTable.GLOBAL, "assisted_gps_enabled")
     /** Read only: the preferred network type is changed through the hidden phone info screen. */

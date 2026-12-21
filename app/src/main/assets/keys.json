@@ -15,42 +15,6 @@
       "off": "1"
     },
     {
-      "id": "display.peak_refresh_rate",
-      "kind": "setting",
-      "category": "display",
-      "confidence": "verified",
-      "title": "En yüksek yenileme hızı (AOSP)",
-      "description": "Android'in standart üst sınır anahtarı.",
-      "table": "system",
-      "key": "peak_refresh_rate",
-      "on": "120.0",
-      "off": "60.0"
-    },
-    {
-      "id": "display.min_refresh_rate",
-      "kind": "setting",
-      "category": "display",
-      "confidence": "verified",
-      "title": "En düşük yenileme hızı (AOSP)",
-      "description": "Android'in standart alt sınır anahtarı. Üst sınırla eşitlenince hız kilitlenir.",
-      "table": "system",
-      "key": "min_refresh_rate",
-      "on": "120.0",
-      "off": "0.0"
-    },
-    {
-      "id": "display.user_refresh_rate",
-      "kind": "setting",
-      "category": "display",
-      "confidence": "unverified",
-      "title": "Kullanıcı yenileme hızı (Honor)",
-      "description": "Bazı Honor/Huawei sürümlerinde Ekran ayarındaki seçimi tutan anahtar.",
-      "table": "system",
-      "key": "user_refresh_rate",
-      "on": "120",
-      "off": "60"
-    },
-    {
       "id": "telemetry.user_experience",
       "kind": "setting",
       "category": "telemetry",

@@ -21,9 +21,7 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
   `tools/extract_hnt_colors.py`; the theme is copied to Theme Manager's folder to apply there
 
 **System**
-- Performance and display on one screen: performance mode (`system/SmartModeStatus`) with a Quick
-  Settings tile, and a refresh rate lock (60 / 90 / 120 Hz) that reads every key back and reports
-  the rate the display really runs at, also as a Quick Settings tile (highest rate / adaptive)
+- Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
 - Network and location: VoLTE / IMS (with a Quick Settings tile), preferred network type (5G) and A-GPS / SUPL
 - Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
 - System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or

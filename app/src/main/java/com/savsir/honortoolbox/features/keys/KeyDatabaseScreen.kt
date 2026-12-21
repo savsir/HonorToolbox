@@ -215,7 +215,7 @@ fun LazyListScope.keyDatabaseItems(state: KeyDatabaseState) {
                     onClick = { state.category = null },
                     label = { Text(stringResource(R.string.common_all)) },
                 )
-                listOf(KeyCategory.ADS, KeyCategory.TELEMETRY, KeyCategory.DISPLAY).forEach { k ->
+                listOf(KeyCategory.ADS, KeyCategory.TELEMETRY).forEach { k ->
                     FilterChip(
                         selected = state.category == k,
                         onClick = { state.category = if (state.category == k) null else k },
