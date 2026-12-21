@@ -226,8 +226,8 @@ object HonorColorPack {
     )
 
     /**
-     * Glyph colour on an "on" Quick Settings tile (and the focus mode icons): pale on the dark
-     * [ControlCenterTone], the light themed icons' glyph colour on the light one. A hand-picked
+     * Glyph colour on an "on" Quick Settings tile (and the focus mode icons): pale on
+     * [ControlCenterTone.DARK], the matching themed icons' glyph colour on the others. A hand-picked
      * tile colour gets a glyph that reads on it.
      */
     fun qsGlyphColor(theme: ThemeSpec): Long = controlCenterGlyph(theme, ThemeRegion.QS_TILES)
@@ -235,12 +235,13 @@ object HonorColorPack {
     /** Icon colour on the Control Center slider fill. */
     fun sliderGlyphColor(theme: ThemeSpec): Long = controlCenterGlyph(theme, ThemeRegion.QS_SLIDERS)
 
-    /** Icon colour on [volumePanelFill]: the slider's own on the light icon plate, which it matches. */
+    /** Icon colour on [volumePanelFill]: the slider's own on the light tones, whose deep glyph reads on it. */
     private fun volumePanelGlyph(theme: ThemeSpec): Long =
-        ThemeRegion.QS_SLIDERS.lightIconGlyph(theme) ?: qsContentColor(volumePanelFill(theme))
+        ThemeRegion.QS_SLIDERS.iconGlyph(theme)?.takeIf { theme.controlCenterTone.light }
+            ?: qsContentColor(volumePanelFill(theme))
 
     private fun controlCenterGlyph(theme: ThemeSpec, region: ThemeRegion): Long =
-        region.lightIconGlyph(theme) ?: qsContentColor(region.color(theme, Variant.LIGHT))
+        region.iconGlyph(theme) ?: qsContentColor(region.color(theme, Variant.LIGHT))
 
     /**
      * Fill of the volume panel's slider: a pastel (HCT tone 90) of the slider colour, whatever the

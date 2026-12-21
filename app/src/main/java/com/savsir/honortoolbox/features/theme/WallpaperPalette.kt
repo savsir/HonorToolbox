@@ -224,23 +224,19 @@ object WallpaperPalette {
         roleColors(seed, false, style).getValue(ThemeRole.ACCENT) to
             roleColors(seed, true, style).getValue(ThemeRole.ACCENT)
 
-    /** HCT tone of the plate of light (not vivid) themed icons. */
-    private const val LIGHT_ICON_TONE = 90
+    /** HCT tones of a themed icon's plate and the glyph on it, both from the primary palette. */
+    class IconTonePair(val plate: Int, val glyph: Int)
 
-    /** HCT tone of the glyph on that plate. */
-    private const val LIGHT_ICON_GLYPH_TONE = 30
+    val LIGHT_ICON = IconTonePair(plate = 90, glyph = 30)
+    val LIGHT_VIVID_ICON = IconTonePair(plate = 70, glyph = 10)
+    val DARK_VIVID_ICON = IconTonePair(plate = 25, glyph = 90)
 
     /**
-     * [argb] at the tone of the light themed icons' plate ([MonetIconTones.lightBg]). Pass a theme's
-     * night accent: it always comes from the Material You palette the icons use, while the light
-     * one may be the raw colour the user picked.
+     * [argb] at an HCT [tone], such as one of an [IconTonePair]. To match the themed icons, pass a
+     * theme's night accent: it always comes from the Material You palette the icons use, while the
+     * light one may be the raw colour the user picked.
      */
-    fun lightIconTone(argb: Long): Long = atTone(argb, LIGHT_ICON_TONE)
-
-    /** The glyph colour ([MonetIconTones.lightFg]) that goes with [lightIconTone] of the same [argb]. */
-    fun lightIconGlyphTone(argb: Long): Long = atTone(argb, LIGHT_ICON_GLYPH_TONE)
-
-    private fun atTone(argb: Long, tone: Int): Long {
+    fun atTone(argb: Long, tone: Int): Long {
         val hct = Hct.fromInt((argb or 0xFF000000L).toInt())
         return Hct.from(hct.hue, hct.chroma, tone.toDouble()).toInt().toLong() and 0xFFFFFFFFL
     }
@@ -260,21 +256,17 @@ object WallpaperPalette {
     /** Computes Material You icon tones from [seed] using [style]. */
     fun monetIconTones(seed: Int, style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT): MonetIconTones {
         val scheme = schemeFor(seed, false, style)
-        val a100 = scheme.primaryPalette.tone(LIGHT_ICON_TONE)
-        val a300 = scheme.primaryPalette.tone(70)
-        val a700 = scheme.primaryPalette.tone(LIGHT_ICON_GLYPH_TONE)
-        val a750 = scheme.primaryPalette.tone(25)
-        val a900 = scheme.primaryPalette.tone(10)
+        val primary = scheme.primaryPalette
         val n800 = scheme.neutralVariantPalette.tone(20)
         return MonetIconTones(
-            lightBg = a100,
-            lightFg = a700,
-            lightVividBg = a300,
-            lightVividFg = a900,
+            lightBg = primary.tone(LIGHT_ICON.plate),
+            lightFg = primary.tone(LIGHT_ICON.glyph),
+            lightVividBg = primary.tone(LIGHT_VIVID_ICON.plate),
+            lightVividFg = primary.tone(LIGHT_VIVID_ICON.glyph),
             darkBg = n800,
-            darkFg = a100,
-            darkVividBg = a750,
-            darkVividFg = a100,
+            darkFg = primary.tone(90),
+            darkVividBg = primary.tone(DARK_VIVID_ICON.plate),
+            darkVividFg = primary.tone(DARK_VIVID_ICON.glyph),
         )
     }
 }

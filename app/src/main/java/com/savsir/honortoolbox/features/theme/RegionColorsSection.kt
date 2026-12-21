@@ -53,7 +53,7 @@ import com.savsir.honortoolbox.ui.components.ToolSwitch
  * only the dark colour. [onClear] hands a region back to the suggestion or the main colour.
  * With [included], each region also gets a switch that puts it in the Honor theme or leaves it
  * on the phone's own colour. With [onControlCenterTone], the Control Center category also offers
- * the dark or light tone for its "on" colours.
+ * the dark or light tone, each also vivid, for its "on" colours.
  */
 @Composable
 fun ColumnScope.RegionColorsContent(
@@ -94,7 +94,26 @@ fun ColumnScope.RegionColorsContent(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                     )
-                    ConnectedChoiceRow(ControlCenterTone.entries, theme.controlCenterTone, onControlCenterTone) { it.label }
+                    val tone = theme.controlCenterTone
+                    ConnectedChoiceRow(
+                        listOf(false, true),
+                        tone.light,
+                        { onControlCenterTone(ControlCenterTone.of(light = it, vivid = tone.vivid)) },
+                    ) { stringResource(if (it) R.string.cc_tone_light else R.string.cc_tone_dark) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.icons_vivid), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                stringResource(R.string.cc_tone_vivid_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        ToolSwitch(tone.vivid) { onControlCenterTone(ControlCenterTone.of(tone.light, vivid = it)) }
+                    }
                 }
                 regions.forEach { region ->
                     RegionRow(
@@ -301,8 +320,10 @@ private fun RegionColorSheet(
                     val (light, dark) = WallpaperPalette.accent(seed, theme.style)
                     // Control Center regions keep one colour: the tone their [ControlCenterTone] reads
                     val color = when {
-                        region.singleVariant && theme.controlCenterTone == ControlCenterTone.LIGHT ->
-                            WallpaperPalette.lightIconTone(dark)
+                        region.singleVariant -> {
+                            val tone = theme.controlCenterTone
+                            tone.plate(if (tone.variant == Variant.DARK) dark else light)
+                        }
                         variant == Variant.DARK -> dark
                         else -> light
                     }

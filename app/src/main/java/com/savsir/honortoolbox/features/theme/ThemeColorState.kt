@@ -28,7 +28,7 @@ data class ActiveColor(
     val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
     /** The harmony suggested region colours follow; null keeps regions on the main colour. */
     val harmony: RegionHarmony? = null,
-    /** Light-mode (dark) or light themed icon (pastel) tone for the Control Center's "on" colours. */
+    /** Tone of the Control Center's "on" colours: dark or light, each also vivid. */
     val controlCenterTone: ControlCenterTone = ControlCenterTone.DARK,
 ) {
     fun effectiveSeed(): Int = seed ?: light.toInt()

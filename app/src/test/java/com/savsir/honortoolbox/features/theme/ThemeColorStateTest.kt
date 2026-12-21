@@ -108,7 +108,7 @@ class ThemeColorStateTest {
     fun `light Control Center tone uses the light themed icon tone with deep glyphs`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt())
             .withControlCenterTone(ControlCenterTone.LIGHT).toThemeSpec()
-        val expected = WallpaperPalette.lightIconTone(ThemeRegion.SETTINGS_ICONS.color(spec, Variant.DARK))
+        val expected = WallpaperPalette.atTone(ThemeRegion.SETTINGS_ICONS.color(spec, Variant.DARK), 90)
         // Same plate as the light app icons, give or take the rounding of an 8-bit colour
         val icon = WallpaperPalette.monetIconTones(0xFF904B3C.toInt())
         listOf(icon.lightBg to expected, icon.lightFg to HonorColorPack.qsGlyphColor(spec)).forEach { (want, got) ->
@@ -125,6 +125,26 @@ class ThemeColorStateTest {
         val contrast = (wcagLum(expected) + 0.05) / (wcagLum(glyph) + 0.05)
         assertTrue("Expected contrast >= 4.5, got $contrast", contrast >= 4.5)
         assertEquals(ControlCenterTone.LIGHT, ThemeSpec.fromJson(spec.toJson()).controlCenterTone)
+    }
+
+    @Test
+    fun `vivid Control Center tones match the vivid themed icons`() {
+        val icon = WallpaperPalette.monetIconTones(0xFF904B3C.toInt())
+        listOf(
+            Triple(ControlCenterTone.LIGHT_VIVID, icon.lightVividBg, icon.lightVividFg),
+            Triple(ControlCenterTone.DARK_VIVID, icon.darkVividBg, icon.darkVividFg),
+        ).forEach { (tone, plate, glyph) ->
+            val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt()).withControlCenterTone(tone).toThemeSpec()
+            val tile = ThemeRegion.QS_TILES.color(spec, Variant.LIGHT)
+            listOf(plate to tile, glyph to HonorColorPack.qsGlyphColor(spec)).forEach { (want, got) ->
+                listOf(16, 8, 0).forEach { shift ->
+                    assertEquals(((want shr shift) and 0xFF).toFloat(), ((got shr shift) and 0xFF).toFloat(), 3f)
+                }
+            }
+            assertEquals(tile, ThemeRegion.QS_TILES.color(spec, Variant.DARK))
+            assertEquals(tile, ThemeRegion.QS_SLIDERS.color(spec, Variant.LIGHT))
+            assertEquals(tone, ThemeSpec.fromJson(spec.toJson()).controlCenterTone)
+        }
     }
 
     @Test

@@ -414,6 +414,7 @@
     <string name="cc_tone_title">Aktif renkler</string>
     <string name="cc_tone_dark">Koyu</string>
     <string name="cc_tone_light">Açık</string>
+    <string name="cc_tone_vivid_body">Canlı temalı ikonlarla eşleşen daha belirgin tonlar</string>
     <string name="region_light_hint">Koyu mod rengi bundan türetilir.</string>
     <string name="region_dark_hint">Yalnızca koyu mod rengini değiştirir.</string>
     <string name="region_contrast_note">Üzerindeki beyaz düğme ya da ikon okunsun diye gerekirse koyulaştırılır.</string>
