@@ -67,7 +67,7 @@ data class ThemeSpec(
     val style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT,
     /** Per-region colours for the Honor colour theme; a region without one follows its role. */
     val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
-    /** Whether the Control Center's "on" colours take the light-mode (dark) or night (pastel) tone. */
+    /** Whether the Control Center's "on" colours take the light-mode (dark) or light themed icon (pastel) tone. */
     val controlCenterTone: ControlCenterTone = ControlCenterTone.DARK,
 ) {
     fun color(role: ThemeRole, variant: Variant): Long =

@@ -300,8 +300,13 @@ private fun RegionColorSheet(
                 onPickWallpaperSeed = { seed ->
                     val (light, dark) = WallpaperPalette.accent(seed, theme.style)
                     // Control Center regions keep one colour: the tone their [ControlCenterTone] reads
-                    val tone = if (region.singleVariant) theme.controlCenterTone.variant else variant
-                    onSetColor(if (tone == Variant.DARK) dark else light, variant == Variant.DARK)
+                    val color = when {
+                        region.singleVariant && theme.controlCenterTone == ControlCenterTone.LIGHT ->
+                            WallpaperPalette.lightIconTone(dark)
+                        variant == Variant.DARK -> dark
+                        else -> light
+                    }
+                    onSetColor(color, variant == Variant.DARK)
                 },
                 showAlpha = false,
             )

@@ -195,7 +195,7 @@ object HonorColorPack {
     /**
      * Inactive row icon of the volume panel without transparent (glass) mode
      * (`HnVolumePanelDialog.mInactiveTint`): the selector `volume_dialog_icon_color` over stock
-     * black `icon_volume_dialog_color`, tinted via [qsContentColor] of [volumePanelFill].
+     * black `icon_volume_dialog_color`, tinted via [volumePanelGlyph].
      *
      * Not themable: with transparent mode on, the icon colour is written in code
      * (`TransparentModeConst.getVolumeIconColor`, #F2F2F2 fading to #8C8C8C as the fill covers it)
@@ -227,12 +227,20 @@ object HonorColorPack {
 
     /**
      * Glyph colour on an "on" Quick Settings tile (and the focus mode icons): pale on the dark
-     * [ControlCenterTone], deep same-hue on the light one, since it follows the tile's own colour.
+     * [ControlCenterTone], the light themed icons' glyph colour on the light one. A hand-picked
+     * tile colour gets a glyph that reads on it.
      */
-    fun qsGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_TILES.color(theme, Variant.LIGHT))
+    fun qsGlyphColor(theme: ThemeSpec): Long = controlCenterGlyph(theme, ThemeRegion.QS_TILES)
 
     /** Icon colour on the Control Center slider fill. */
-    fun sliderGlyphColor(theme: ThemeSpec): Long = qsContentColor(ThemeRegion.QS_SLIDERS.color(theme, Variant.LIGHT))
+    fun sliderGlyphColor(theme: ThemeSpec): Long = controlCenterGlyph(theme, ThemeRegion.QS_SLIDERS)
+
+    /** Icon colour on [volumePanelFill]: the slider's own on the light icon plate, which it matches. */
+    private fun volumePanelGlyph(theme: ThemeSpec): Long =
+        ThemeRegion.QS_SLIDERS.lightIconGlyph(theme) ?: qsContentColor(volumePanelFill(theme))
+
+    private fun controlCenterGlyph(theme: ThemeSpec, region: ThemeRegion): Long =
+        region.lightIconGlyph(theme) ?: qsContentColor(region.color(theme, Variant.LIGHT))
 
     /**
      * Fill of the volume panel's slider: a pastel (HCT tone 90) of the slider colour, whatever the
@@ -695,7 +703,7 @@ object HonorColorPack {
                 QS_SLIDER_ICONS.forEach { forced[it] = "" to onFill }
                 val volumeFill = volumePanelFill(theme)
                 forced[VOLUME_PANEL_FILL] = "" to volumeFill
-                val onVolumeFill = qsContentColor(volumeFill)
+                val onVolumeFill = volumePanelGlyph(theme)
                 VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onVolumeFill }
             }
             if (qsTiles && path in SYSTEM_UI_HNEXT_FILES) {

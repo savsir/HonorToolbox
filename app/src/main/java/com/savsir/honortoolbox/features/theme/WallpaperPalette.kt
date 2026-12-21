@@ -224,6 +224,27 @@ object WallpaperPalette {
         roleColors(seed, false, style).getValue(ThemeRole.ACCENT) to
             roleColors(seed, true, style).getValue(ThemeRole.ACCENT)
 
+    /** HCT tone of the plate of light (not vivid) themed icons. */
+    private const val LIGHT_ICON_TONE = 90
+
+    /** HCT tone of the glyph on that plate. */
+    private const val LIGHT_ICON_GLYPH_TONE = 30
+
+    /**
+     * [argb] at the tone of the light themed icons' plate ([MonetIconTones.lightBg]). Pass a theme's
+     * night accent: it always comes from the Material You palette the icons use, while the light
+     * one may be the raw colour the user picked.
+     */
+    fun lightIconTone(argb: Long): Long = atTone(argb, LIGHT_ICON_TONE)
+
+    /** The glyph colour ([MonetIconTones.lightFg]) that goes with [lightIconTone] of the same [argb]. */
+    fun lightIconGlyphTone(argb: Long): Long = atTone(argb, LIGHT_ICON_GLYPH_TONE)
+
+    private fun atTone(argb: Long, tone: Int): Long {
+        val hct = Hct.fromInt((argb or 0xFF000000L).toInt())
+        return Hct.from(hct.hue, hct.chroma, tone.toDouble()).toInt().toLong() and 0xFFFFFFFFL
+    }
+
     /** Background/foreground tone pairs Android's Material You themed icons use for a Monet seed. */
     data class MonetIconTones(
         val lightBg: Int,
@@ -239,9 +260,9 @@ object WallpaperPalette {
     /** Computes Material You icon tones from [seed] using [style]. */
     fun monetIconTones(seed: Int, style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT): MonetIconTones {
         val scheme = schemeFor(seed, false, style)
-        val a100 = scheme.primaryPalette.tone(90)
+        val a100 = scheme.primaryPalette.tone(LIGHT_ICON_TONE)
         val a300 = scheme.primaryPalette.tone(70)
-        val a700 = scheme.primaryPalette.tone(30)
+        val a700 = scheme.primaryPalette.tone(LIGHT_ICON_GLYPH_TONE)
         val a750 = scheme.primaryPalette.tone(25)
         val a900 = scheme.primaryPalette.tone(10)
         val n800 = scheme.neutralVariantPalette.tone(20)

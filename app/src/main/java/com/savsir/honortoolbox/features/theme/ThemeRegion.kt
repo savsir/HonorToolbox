@@ -18,8 +18,9 @@ enum class RegionCategory(@StringRes private val labelRes: Int) {
 
 /**
  * How the Control Center's "on" colours read: [DARK] takes the light-mode tone of the colour (the
- * light-mode Settings icon plate, with pale glyphs), [LIGHT] the pastel night-mode tone (with deep
- * same-hue glyphs). [variant] is the palette the single-variant regions read from.
+ * light-mode Settings icon plate, with pale glyphs), [LIGHT] the plate tone of the light themed
+ * icons ([WallpaperPalette.lightIconTone], with deep same-hue glyphs). [variant] is the palette the
+ * single-variant regions read from.
  */
 enum class ControlCenterTone(val id: String, @StringRes private val labelRes: Int, val variant: Variant) {
     DARK("dark", R.string.cc_tone_dark, Variant.LIGHT),
@@ -38,7 +39,7 @@ enum class ControlCenterTone(val id: String, @StringRes private val labelRes: In
  * [ThemeSpec.regions] a region follows [fallbackRole].
  *
  * [singleVariant] regions live in the Control Center, which mixes day and night resources on dark
- * frosted glass even in light mode, so both modes share one colour: the light or the night tone,
+ * frosted glass even in light mode, so both modes share one colour: the dark or the light tone,
  * as [ThemeSpec.controlCenterTone] says.
  * [whiteContentContrast] is set for regions drawn with fixed white glyphs (FABs): their colour
  * is darkened, hue kept, until white reads on it.
@@ -70,20 +71,44 @@ enum class ThemeRegion(
     /**
      * The colour chosen for this region in [variant], before any contrast fix: the user's or
      * suggested colour, else [fallbackRole]. Unset Quick Settings tiles follow the Settings icon
-     * plate of the [ControlCenterTone]'s mode in both modes, so they match the Settings list icons,
-     * and unset sliders follow the tiles. Unset switches follow the Settings icon plate of each
+     * plate of the [ControlCenterTone]'s mode in both modes, and unset sliders follow the tiles. On
+     * the light tone anything but a hand-picked colour is brought to the light themed icons' plate
+     * tone, so the tiles match the app icons. Unset switches follow the Settings icon plate of each
      * mode, so their knob (painted in the icons' glyph colour) reads like a Material You switch.
      */
     fun baseColor(theme: ThemeSpec, variant: Variant): Long {
         val v = if (singleVariant) theme.controlCenterTone.variant else variant
         // Switches only keep a hand-picked colour: themes saved with an older harmony suggestion
         // for them fall back to the Settings icon plate too
-        theme.regions[this]?.takeIf { it.manual || this != SWITCHES }?.let { return it.get(v) }
+        theme.regions[this]?.takeIf { it.manual || this != SWITCHES }?.let {
+            return if (singleVariant && !it.manual) theme.controlCenterColor(it.get(v)) else it.get(v)
+        }
         return when (this) {
-            QS_TILES -> SETTINGS_ICONS.baseColor(theme, v)
+            QS_TILES -> theme.controlCenterColor(SETTINGS_ICONS.baseColor(theme, v))
             QS_SLIDERS -> QS_TILES.baseColor(theme, v)
             SWITCHES -> SETTINGS_ICONS.baseColor(theme, v)
             else -> theme.color(fallbackRole, v)
+        }
+    }
+
+    /** [argb], read from the [ControlCenterTone]'s palette, as the Control Center shows it. */
+    private fun ThemeSpec.controlCenterColor(argb: Long): Long =
+        if (controlCenterTone == ControlCenterTone.LIGHT) WallpaperPalette.lightIconTone(argb) else argb
+
+    /**
+     * Glyph colour of the light themed icons for this Control Center region, or null when the
+     * region does not wear their plate: on the dark [ControlCenterTone] or with a hand-picked colour.
+     */
+    fun lightIconGlyph(theme: ThemeSpec): Long? = lightIconSource(theme)?.let(WallpaperPalette::lightIconGlyphTone)
+
+    /** The night colour [baseColor] makes the light icon plate from; the plate itself has lost chroma. */
+    private fun lightIconSource(theme: ThemeSpec): Long? {
+        if (theme.controlCenterTone != ControlCenterTone.LIGHT) return null
+        theme.regions[this]?.let { return if (it.manual) null else it.dark }
+        return when (this) {
+            QS_TILES -> SETTINGS_ICONS.baseColor(theme, Variant.DARK)
+            QS_SLIDERS -> QS_TILES.lightIconSource(theme)
+            else -> null
         }
     }
 

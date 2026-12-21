@@ -105,10 +105,17 @@ class ThemeColorStateTest {
     }
 
     @Test
-    fun `light Control Center tone uses the pastel night tone with deep glyphs`() {
+    fun `light Control Center tone uses the light themed icon tone with deep glyphs`() {
         val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt())
             .withControlCenterTone(ControlCenterTone.LIGHT).toThemeSpec()
-        val expected = ThemeRegion.SETTINGS_ICONS.color(spec, Variant.DARK)
+        val expected = WallpaperPalette.lightIconTone(ThemeRegion.SETTINGS_ICONS.color(spec, Variant.DARK))
+        // Same plate as the light app icons, give or take the rounding of an 8-bit colour
+        val icon = WallpaperPalette.monetIconTones(0xFF904B3C.toInt())
+        listOf(icon.lightBg to expected, icon.lightFg to HonorColorPack.qsGlyphColor(spec)).forEach { (want, got) ->
+            listOf(16, 8, 0).forEach { shift ->
+                assertEquals(((want shr shift) and 0xFF).toFloat(), ((got shr shift) and 0xFF).toFloat(), 3f)
+            }
+        }
         assertEquals(expected, ThemeRegion.QS_TILES.color(spec, Variant.LIGHT))
         assertEquals(expected, ThemeRegion.QS_TILES.color(spec, Variant.DARK))
         assertEquals(expected, ThemeRegion.QS_SLIDERS.color(spec, Variant.LIGHT))
@@ -118,6 +125,18 @@ class ThemeColorStateTest {
         val contrast = (wcagLum(expected) + 0.05) / (wcagLum(glyph) + 0.05)
         assertTrue("Expected contrast >= 4.5, got $contrast", contrast >= 4.5)
         assertEquals(ControlCenterTone.LIGHT, ThemeSpec.fromJson(spec.toJson()).controlCenterTone)
+    }
+
+    @Test
+    fun `light Control Center tone keeps a hand-picked colour as it is`() {
+        val spec = ActiveColor().withWallpaperSeed(0xFF904B3C.toInt())
+            .withControlCenterTone(ControlCenterTone.LIGHT)
+            .withRegionColor(ThemeRegion.QS_TILES, 0xFF2E7D32, editingDark = false, exact = false)
+            .toThemeSpec()
+        assertEquals(0xFF2E7D32, ThemeRegion.QS_TILES.color(spec, Variant.LIGHT))
+        assertEquals(0xFF2E7D32, ThemeRegion.QS_SLIDERS.color(spec, Variant.LIGHT))
+        assertEquals(HonorColorPack.qsContentColor(0xFF2E7D32), HonorColorPack.qsGlyphColor(spec))
+        assertEquals(HonorColorPack.qsContentColor(0xFF2E7D32), HonorColorPack.sliderGlyphColor(spec))
     }
 
     @Test
