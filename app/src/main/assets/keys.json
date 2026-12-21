@@ -15,6 +15,18 @@
       "off": "1"
     },
     {
+      "id": "ui.glass_transparency",
+      "kind": "setting",
+      "category": "ui",
+      "confidence": "verified",
+      "title": "Cam saydamlığı (transparency_value)",
+      "description": "Ana ekran ve denetim merkezindeki cam efektinin saydamlığı. Sistem kaydırıcısı 100'de biter, üst sınır 127'dir. Açık: 127, kapalı: sistem varsayılanı 60.",
+      "table": "system",
+      "key": "transparency_value",
+      "on": "127",
+      "off": "60"
+    },
+    {
       "id": "telemetry.user_experience",
       "kind": "setting",
       "category": "telemetry",
