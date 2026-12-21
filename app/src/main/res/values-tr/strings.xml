@@ -496,9 +496,10 @@
     <string name="wallpaper_home">Ana ekran</string>
     <string name="wallpaper_lock">Kilit ekranı</string>
     <string name="wallpaper_both">İkisi de</string>
-    <string name="perf_value_normal">Normal (bildirilen)</string>
-    <string name="perf_value_performance">Performans (bildirilen)</string>
-    <string name="perf_value_saver">Güç tasarrufu (bildirilen)</string>
+    <string name="perf_value_balanced">Dengeli</string>
+    <string name="perf_value_performance">Performans</string>
+    <string name="perf_value_saver">Güç tasarrufu</string>
+    <string name="perf_value_super_saver">Süper güç tasarrufu</string>
     <string name="tile_write_failed">Yazılamadı</string>
     <string name="tile_needs_shizuku">Shizuku gerekli</string>
     <string name="perf_subtitle">Hız ve pil</string>

@@ -497,9 +497,10 @@
     <string name="wallpaper_home">Home screen</string>
     <string name="wallpaper_lock">Lock screen</string>
     <string name="wallpaper_both">Both</string>
-    <string name="perf_value_normal">Normal (reported)</string>
-    <string name="perf_value_performance">Performance (reported)</string>
-    <string name="perf_value_saver">Power saving (reported)</string>
+    <string name="perf_value_balanced">Balanced</string>
+    <string name="perf_value_performance">Performance</string>
+    <string name="perf_value_saver">Power saving</string>
+    <string name="perf_value_super_saver">Super power saving</string>
     <string name="tile_write_failed">Could not write</string>
     <string name="tile_needs_shizuku">Shizuku needed</string>
     <string name="perf_subtitle">Speed and battery</string>

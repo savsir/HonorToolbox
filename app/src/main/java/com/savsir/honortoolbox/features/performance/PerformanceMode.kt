@@ -8,9 +8,9 @@ import com.savsir.honortoolbox.core.VerifiedWrite
 import com.savsir.honortoolbox.str
 
 /**
- * MagicOS/EMUI performance mode, stored in `system/SmartModeStatus`. The value for each mode is not
- * documented and has changed between versions, so the values the tile switches between are
- * settings of their own, defaulting to the community-reported ones.
+ * MagicOS power mode, stored in `system/SmartModeStatus`. The values are not documented; the ones
+ * here are what System Manager writes on MagicOS 11 (`PowerModeControl`). They may differ on other
+ * versions, so the values the tile switches between are settings of their own.
  */
 object PerformanceMode {
 
@@ -19,15 +19,21 @@ object PerformanceMode {
     private const val PREFS = "performance"
     private const val KEY_ON = "on_value"
     private const val KEY_OFF = "off_value"
-    const val DEFAULT_ON = "3"
-    const val DEFAULT_OFF = "1"
 
-    /** Values reported for SmartModeStatus; labels are what users saw in Battery settings. */
+    const val BALANCED = "1"
+    const val SUPER_SAVER = "3"
+    const val SAVER = "4"
+    const val PERFORMANCE = "5"
+    const val DEFAULT_ON = PERFORMANCE
+    const val DEFAULT_OFF = BALANCED
+
+    /** SmartModeStatus values with the mode each one stands for. */
     val KNOWN_VALUES: List<Pair<String, String>>
         get() = listOf(
-            "1" to str(R.string.perf_value_normal),
-            "3" to str(R.string.perf_value_performance),
-            "4" to str(R.string.perf_value_saver),
+            PERFORMANCE to str(R.string.perf_value_performance),
+            BALANCED to str(R.string.perf_value_balanced),
+            SAVER to str(R.string.perf_value_saver),
+            SUPER_SAVER to str(R.string.perf_value_super_saver),
         )
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
