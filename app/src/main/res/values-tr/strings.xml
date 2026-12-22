@@ -725,8 +725,6 @@
     <string name="keys_propose_one">GitHub\'da öner</string>
     <string name="keys_propose_none">Henüz ayar avcısıyla bulduğunuz bir ayar yok</string>
     <string name="keys_propose_attach">Ayarlar bağlantıya sığmadı; \"Bulduklarımı paylaş\" ile kaydettiğiniz dosyayı konuya ekleyin</string>
-    <string name="tile_volte">VoLTE</string>
-    <string name="tile_volte_missing">Bu telefonda yok</string>
     <string name="tile_notification_history">Bildirim geçmişi</string>
     <string name="tile_not_on_phone">Bu telefonda yok</string>
     <string name="tile_open_failed">Açılamadı</string>

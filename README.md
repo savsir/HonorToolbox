@@ -27,7 +27,7 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
 **System**
 - Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
 - Glass transparency (`system/transparency_value`) from 0 to 127; the system's own slider stops at 100
-- Network and location: VoLTE / IMS (with a Quick Settings tile), preferred network type (5G) and A-GPS / SUPL
+- Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
 - Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
 - System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
   `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`

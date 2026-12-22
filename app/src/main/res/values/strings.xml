@@ -726,8 +726,6 @@
     <string name="keys_propose_one">Propose on GitHub</string>
     <string name="keys_propose_none">You have not found any settings with the setting hunter yet</string>
     <string name="keys_propose_attach">The settings did not fit in the link; attach the file saved with \"Share what I found\" to the issue</string>
-    <string name="tile_volte">VoLTE</string>
-    <string name="tile_volte_missing">Not on this phone</string>
     <string name="tile_notification_history">Notification history</string>
     <string name="tile_not_on_phone">Not on this phone</string>
     <string name="tile_open_failed">Could not open</string>
