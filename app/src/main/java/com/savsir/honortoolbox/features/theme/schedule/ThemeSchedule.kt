@@ -274,7 +274,22 @@ object ThemeSchedule {
             if (title != null) add("settings put secure current_theme_title ${Shell.quote(title)}")
         }
         Shell.runAll(settings)
+        refreshLockClock()
         return ShellResult(0, title ?: file, "")
+    }
+
+    /**
+     * SystemUI keeps the lock screen clock it has built and does not reread the theme's clock style
+     * after an install; Theme Manager gets that only as a side effect of setting the lock wallpaper.
+     * SystemUI rebuilds the clock from the current style whenever the lock screen calendar setting
+     * changes, so that setting is changed for a moment and then put back as it was.
+     */
+    private suspend fun refreshLockClock() {
+        Shell.run(
+            "k=subscription_calendar_display_id; o=$(settings get system \$k); " +
+                "settings put system \$k 99; sleep 1; " +
+                "if [ \"\$o\" = null ]; then settings delete system \$k; else settings put system \$k \"\$o\"; fi",
+        )
     }
 
     private fun loadLastRun(context: Context) {
