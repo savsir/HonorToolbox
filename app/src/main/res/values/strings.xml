@@ -758,7 +758,7 @@
     <string name="theme_schedule_title">Day and night theme</string>
     <string name="home_theme_schedule_sub">Switch Honor themes by time or dark mode</string>
     <string name="theme_schedule_subtitle">Honor themes (.hnt) · through Shizuku</string>
-    <string name="theme_schedule_info">Pick one Honor theme for the day and one for the night; they switch on their own, without opening Theme Manager. The themes come from Theme Manager\'s folder, so themes the app built and ones you downloaded both work. A theme you pick by hand in between stays until the next switch. Shizuku has to be running at the switch time; otherwise the switch happens as soon as it is. Your wallpaper is left as it is.</string>
+    <string name="theme_schedule_info">Pick one Honor theme for the day and one for the night; they switch on their own, without opening Theme Manager. The themes come from Theme Manager\'s folder, so themes the app built and ones you downloaded both work. A theme you pick by hand in between stays until the next switch. Shizuku has to be running at the switch time; otherwise the switch happens as soon as it is. Your wallpaper is left as it is; a live wallpaper keeps running on the screen it was on.</string>
     <string name="theme_schedule_toggle">Switch automatically</string>
     <string name="theme_schedule_pick_both">Pick a day and a night theme first</string>
     <string name="theme_schedule_state_off">Off</string>

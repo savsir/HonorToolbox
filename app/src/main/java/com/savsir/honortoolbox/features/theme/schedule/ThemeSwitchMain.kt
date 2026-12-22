@@ -17,7 +17,8 @@ import java.util.zip.ZipFile
  * not `/sdcard/...` or `/storage/emulated/0/...` (those report "not found"). The shell itself can't
  * read `/data/media`, so it reads the title through the second, `/sdcard` path.
  *
- * The wallpaper is left alone (setWallpaper false), so a live wallpaper stays.
+ * The wallpaper is not asked for (setWallpaper false). The install can still replace a live
+ * wallpaper with a still image; ThemeSchedule binds the live wallpaper again afterwards.
  *
  * Prints `TITLE <title>` (from the theme's description.xml, when it has one), then `OK` or
  * `ERR <reason>`, then [DONE]. Like OverlayMain it never calls System.exit.

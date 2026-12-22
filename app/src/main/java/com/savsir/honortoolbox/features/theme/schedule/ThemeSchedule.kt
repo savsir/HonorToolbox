@@ -24,16 +24,20 @@ import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShellResult
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.theme.ThemeManagerFiles
+import com.savsir.honortoolbox.features.wallpaper.ShizukuWallpaperBinder
+import com.savsir.honortoolbox.features.wallpaper.Target
 import com.savsir.honortoolbox.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 /**
@@ -84,6 +88,9 @@ object ThemeSchedule {
     private const val NOTIFY_FAILED = 72
     private const val RETRY_MS = 10 * 60_000L
     private const val SHIZUKU_WAIT_MS = 8_000L
+    /** After a switch, how often and how long apart the live wallpapers are checked. */
+    private const val LIVE_CHECKS = 3
+    private const val LIVE_CHECK_DELAY_MS = 1_500L
 
     /** Settings MagicOS writes when dark mode turns on or off. */
     private val DARK_MODE_KEYS = listOf("ui_night_mode", "dark_theme_last_activated_time")
@@ -234,7 +241,7 @@ object ThemeSchedule {
             scheduleRetry(context)
             return@withLock ShellResult.failure(str(R.string.shizuku_not_ready))
         }
-        val result = apply(file)
+        val result = apply(context, file)
         prefs(context).edit {
             if (result.isSuccess) putString(PREF_PERIOD, key)
             putLong(PREF_LAST_TIME, System.currentTimeMillis())
@@ -256,7 +263,9 @@ object ThemeSchedule {
     }
 
     /** Applies the theme [file] from Theme Manager's folder, then records it as Theme Manager would. */
-    private suspend fun apply(file: String): ShellResult {
+    private suspend fun apply(context: Context, file: String): ShellResult {
+        // Read before the install: the live wallpaper(s) to keep afterwards
+        val liveBefore = runCatching { ShizukuWallpaperBinder.current(context) }.getOrNull()
         val command = "CLASSPATH=${Shell.quote(ShizukuManager.apkPath)} /system/bin/app_process /system/bin " +
             "--nice-name=htb_theme ${ThemeSwitchMain::class.java.name} " +
             Shell.quote("$SYSTEM_THEMES_DIR/$file") + " " + Shell.quote("${ThemeManagerFiles.THEMES_DIR}/$file")
@@ -274,7 +283,39 @@ object ThemeSchedule {
         }
         Shell.runAll(settings)
         refreshLockClock()
+        if (liveBefore != null) keepLiveWallpapers(context, liveBefore)
         return ShellResult(0, title ?: file, "")
+    }
+
+    /**
+     * Puts back the live wallpaper(s) that were set before a switch. Installing a theme (and the
+     * configuration change after it) can replace them with the theme's still image, on one screen
+     * or both, a moment after the install returns; so the screens are checked a few times and the
+     * live wallpaper is bound again on the screen that lost it. A screen that still shows it is
+     * not touched, so its animation is not restarted.
+     */
+    private suspend fun keepLiveWallpapers(context: Context, before: ShizukuWallpaperBinder.Current) {
+        if (before.home == null && before.lock == null) return
+        repeat(LIVE_CHECKS) {
+            delay(LIVE_CHECK_DELAY_MS)
+            val now = runCatching { ShizukuWallpaperBinder.current(context) }.getOrNull() ?: return
+            val homeLost = before.home != null && now.home != before.home
+            val lockLost = before.lockKnown && before.lock != null && now.lockKnown && now.lock != before.lock
+            if (!homeLost && !lockLost) return@repeat
+            val binds = when {
+                // One bind for both screens keeps a single engine, as the wallpaper screen does
+                homeLost && lockLost && before.home == before.lock -> listOfNotNull(before.home?.let { it to Target.BOTH })
+                else -> listOfNotNull(
+                    before.home?.takeIf { homeLost }?.let { it to Target.HOME },
+                    before.lock?.takeIf { lockLost }?.let { it to Target.LOCK },
+                )
+            }
+            binds.forEach { (component, target) ->
+                val r = withContext(Dispatchers.IO) { ShizukuWallpaperBinder.apply(context, component, target) }
+                if (r != ShizukuWallpaperBinder.Result.Success) Log.w(TAG, "could not keep $component on $target: $r")
+            }
+            return
+        }
     }
 
     /**
