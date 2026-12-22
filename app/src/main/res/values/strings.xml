@@ -778,9 +778,6 @@
     <string name="theme_schedule_mode_dark_note">The night theme comes on when dark mode turns on, by hand or on its own schedule, and the day theme when it turns off.</string>
     <string name="theme_schedule_day_start">Day starts at</string>
     <string name="theme_schedule_night_start">Night starts at</string>
-    <string name="theme_schedule_apply_now_body">Apply the theme that belongs to now, even if you changed it by hand.</string>
-    <string name="theme_schedule_apply_now">Apply now</string>
-    <string name="theme_schedule_applied">%1$s applied</string>
     <string name="theme_schedule_no_answer">The theme helper did not answer (code %1$d): %2$s</string>
     <string name="theme_schedule_channel">Day and night theme</string>
     <string name="theme_schedule_failed_title">The theme could not be switched</string>

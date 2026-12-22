@@ -221,14 +221,13 @@ object ThemeSchedule {
 
     /**
      * Applies the theme of the current period if it was not applied yet in this period.
-     * [force] applies it even then ("apply now").
      */
-    suspend fun sync(context: Context, force: Boolean = false): ShellResult? = mutex.withLock {
-        if (!isEnabled(context) && !force) return@withLock null
+    suspend fun sync(context: Context): ShellResult? = mutex.withLock {
+        if (!isEnabled(context)) return@withLock null
         val night = isNightNow(context)
         val file = (if (night) nightTheme(context) else dayTheme(context)) ?: return@withLock null
         val key = periodKey(context, night)
-        if (!force && prefs(context).getString(PREF_PERIOD, null) == key) return@withLock null
+        if (prefs(context).getString(PREF_PERIOD, null) == key) return@withLock null
 
         if (!ShizukuManager.awaitReady(SHIZUKU_WAIT_MS)) {
             // Tried again when Shizuku is ready, or by the retry alarm

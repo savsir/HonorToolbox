@@ -777,9 +777,6 @@
     <string name="theme_schedule_mode_dark_note">Gece teması karanlık mod açılınca (elle ya da kendi zamanlamasıyla), gündüz teması kapanınca gelir.</string>
     <string name="theme_schedule_day_start">Gündüz başlangıcı</string>
     <string name="theme_schedule_night_start">Gece başlangıcı</string>
-    <string name="theme_schedule_apply_now_body">Elle değiştirmiş olsan bile şu ana ait temayı uygula.</string>
-    <string name="theme_schedule_apply_now">Şimdi uygula</string>
-    <string name="theme_schedule_applied">%1$s uygulandı</string>
     <string name="theme_schedule_no_answer">Tema yardımcısı yanıt vermedi (kod %1$d): %2$s</string>
     <string name="theme_schedule_channel">Gündüz ve gece teması</string>
     <string name="theme_schedule_failed_title">Tema değiştirilemedi</string>

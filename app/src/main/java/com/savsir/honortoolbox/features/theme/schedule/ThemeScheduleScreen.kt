@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -26,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,26 +36,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.ShizukuManager
-import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.InfoText
-import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentShape
-import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /** Settings of [ThemeSchedule]: the day and night themes, and when to switch. */
 @Composable
 fun ThemeScheduleScreen(nav: Navigator) {
     val context = LocalContext.current
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
     val shizuku by ShizukuManager.status.collectAsStateWithLifecycle()
     val lastRun by ThemeSchedule.lastRun.collectAsStateWithLifecycle()
 
@@ -70,7 +63,6 @@ fun ThemeScheduleScreen(nav: Navigator) {
     var themes by remember { mutableStateOf<List<ThemeSchedule.ThemeFile>?>(null) }
     var picking by remember { mutableStateOf<Boolean?>(null) } // true: night theme, false: day theme
     var pickingTime by remember { mutableStateOf<Boolean?>(null) } // true: night start, false: day start
-    var applying by remember { mutableStateOf(false) }
 
     LaunchedEffect(shizuku.isReady) {
         if (shizuku.isReady) themes = ThemeSchedule.listThemes()
@@ -174,29 +166,6 @@ fun ThemeScheduleScreen(nav: Navigator) {
             }
             item(key = "night-start") {
                 TimeRow(2, 3, stringResource(R.string.theme_schedule_night_start), nightStart) { pickingTime = true }
-            }
-        }
-
-        item(key = "apply-now") {
-            SegmentCard(modifier = Modifier.padding(top = 16.dp)) {
-                Text(stringResource(R.string.theme_schedule_apply_now_body), style = MaterialTheme.typography.bodyMedium)
-                FilledTonalButton(
-                    enabled = shizuku.isReady && bothChosen && !applying,
-                    onClick = {
-                        applying = true
-                        scope.launch {
-                            val r = ThemeSchedule.sync(context, force = true)
-                            applying = false
-                            messenger.show(
-                                when {
-                                    r == null -> str(R.string.theme_schedule_pick_both)
-                                    r.isSuccess -> str(R.string.theme_schedule_applied, r.stdout)
-                                    else -> str(R.string.common_error, r.output)
-                                }
-                            )
-                        }
-                    },
-                ) { Text(stringResource(R.string.theme_schedule_apply_now)) }
             }
         }
     }
