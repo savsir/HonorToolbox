@@ -83,6 +83,18 @@
                 android:value="true" />
         </service>
 
+        <!-- Quick Settings tile: Honor's notification history -->
+        <service
+            android:name=".features.tiles.NotificationHistoryTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_notification_history"
+            android:label="@string/tile_notification_history"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- After boot: re-apply changes a system update undid (when the user turned it on) -->
         <receiver
             android:name=".features.backup.BootReceiver"

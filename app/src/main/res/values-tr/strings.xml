@@ -727,6 +727,9 @@
     <string name="keys_propose_attach">Ayarlar bağlantıya sığmadı; \"Bulduklarımı paylaş\" ile kaydettiğiniz dosyayı konuya ekleyin</string>
     <string name="tile_volte">VoLTE</string>
     <string name="tile_volte_missing">Bu telefonda yok</string>
+    <string name="tile_notification_history">Bildirim geçmişi</string>
+    <string name="tile_not_on_phone">Bu telefonda yok</string>
+    <string name="tile_open_failed">Açılamadı</string>
     <string name="command_log_share">Günlüğü paylaş</string>
     <string name="command_log_kept">Son %1$d komut, uygulama kapansa da saklanır. Paylaşılan rapora telefon modeli ve sistem sürümü eklenir.</string>
     <string name="common_copied">Kopyalandı</string>
