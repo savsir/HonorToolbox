@@ -10,6 +10,11 @@
     public static void main(java.lang.String[]);
 }
 
+# The theme switch helper is started by class name with app_process (ThemeSchedule)
+-keep class com.savsir.honortoolbox.features.theme.schedule.ThemeSwitchMain {
+    public static void main(java.lang.String[]);
+}
+
 # The volume key helper is started by class name with app_process (VolumeSkipService)
 -keep class com.savsir.honortoolbox.features.media.VolumeKeyMain {
     public static void main(java.lang.String[]);

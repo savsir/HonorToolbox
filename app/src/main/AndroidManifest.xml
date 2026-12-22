@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Day/night theme switch on time (the shell grants it on Android 14+) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Every installed package is a debloat candidate -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -99,6 +101,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Reads volume key presses through Shizuku while the screen is off to skip music tracks" />
         </service>
+
+        <!-- Day/night Honor theme switch: the alarm at a switch time, and the dark mode change job -->
+        <receiver
+            android:name=".features.theme.schedule.ThemeScheduleReceiver"
+            android:exported="false" />
+        <service
+            android:name=".features.theme.schedule.ThemeScheduleJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Every 15 minutes: suggest a theme refresh when the wallpaper's colours changed -->
         <service

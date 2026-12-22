@@ -19,6 +19,10 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
   progress bars, the bottom tab bar and other blue accents, each optional, in the theme's colours.
   Colour names come from `app/src/main/assets/hnt_colors.json`, made from a known-good theme with
   `tools/extract_hnt_colors.py`; the theme is copied to Theme Manager's folder to apply there
+- Day and night Honor theme: two .hnt themes from Theme Manager's folder switch on their own, at set
+  times or with dark mode, without opening Theme Manager. A helper run with `app_process` calls
+  MagicOS's `android.hwtheme.HwThemeManager.installHwTheme` (it only asks for permissions the shell
+  holds) with the theme's `/data/media/0/...` path, then `updateConfiguration()`
 
 **System**
 - Performance mode (`system/SmartModeStatus`) with a Quick Settings tile

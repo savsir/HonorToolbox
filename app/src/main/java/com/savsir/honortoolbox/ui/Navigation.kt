@@ -25,6 +25,7 @@ enum class Screen {
     UPDATE_BLOCKER,
     NETWORK,
     VOLUME_SKIP,
+    THEME_SCHEDULE,
     SHIZUKU_SETUP,
     APP_UPDATE,
     SETTINGS,

@@ -15,6 +15,7 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyDatabase
 import com.savsir.honortoolbox.features.backup.AutoReapply
 import com.savsir.honortoolbox.features.theme.ThemeRepository
+import com.savsir.honortoolbox.features.theme.schedule.ThemeSchedule
 import com.savsir.honortoolbox.features.theme.WallpaperWatch
 import com.savsir.honortoolbox.features.wallpaper.LiveWallpaperRepository
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -51,11 +52,13 @@ class HonorToolboxApp : Application() {
         AutoReapply.init(this)
         WallpaperWatch.init(this)
         VolumeSkip.startIfEnabled(this)
+        ThemeSchedule.init(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         AppSettings.applyToApp(this)
+        ThemeSchedule.onConfigurationChanged(this)
     }
 }
 
