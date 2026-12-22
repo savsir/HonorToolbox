@@ -729,6 +729,17 @@
     <string name="tile_notification_history">Notification history</string>
     <string name="tile_not_on_phone">Not on this phone</string>
     <string name="tile_open_failed">Could not open</string>
+    <string name="home_notification_history_sub">Open Honor\'s hidden notification history, also from a tile</string>
+    <string name="nh_subtitle">Hidden screen in Phone Manager</string>
+    <string name="nh_card_title">Notifications from the last 24 hours</string>
+    <string name="nh_card_state">Found in Phone Manager</string>
+    <string name="nh_body">Honor keeps a notification history, but its screen is hidden in Phone Manager and normally out of reach. Notification history must be on in that screen for it to record anything.</string>
+    <string name="nh_open_now">Open now</string>
+    <string name="nh_tile_title">Open from the notification panel</string>
+    <string name="nh_tile_body">Add a tile to the notification panel and open notification history with one tap.</string>
+    <string name="nh_tile_manual">In the notification panel, tap the edit icon and drag the \"Notification history\" tile into the panel.</string>
+    <string name="nh_how_title">How it opens</string>
+    <string name="nh_how_body">The screen is not exported, so even the shell cannot start it. For about a second the default assistant is set to this screen and the assist key is sent, so the system opens it; then your assistant is put back.</string>
     <string name="command_log_share">Share the log</string>
     <string name="command_log_kept">The last %1$d commands are kept even after the app closes. Shared reports include the phone model and system version.</string>
     <string name="common_copied">Copied</string>

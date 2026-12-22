@@ -728,6 +728,17 @@
     <string name="tile_notification_history">Bildirim geçmişi</string>
     <string name="tile_not_on_phone">Bu telefonda yok</string>
     <string name="tile_open_failed">Açılamadı</string>
+    <string name="home_notification_history_sub">Honor\'un gizli bildirim geçmişini açın, kutucuktan da</string>
+    <string name="nh_subtitle">Telefon Yöneticisi\'ndeki gizli ekran</string>
+    <string name="nh_card_title">Son 24 saatin bildirimleri</string>
+    <string name="nh_card_state">Telefon Yöneticisi\'nde bulundu</string>
+    <string name="nh_body">Honor bildirim geçmişini tutar, ama ekranı Telefon Yöneticisi\'nde gizlidir ve normalde ulaşılamaz. Kayıt tutması için o ekranda bildirim geçmişinin açık olması gerekir.</string>
+    <string name="nh_open_now">Şimdi aç</string>
+    <string name="nh_tile_title">Bildirim panelinden aç</string>
+    <string name="nh_tile_body">Bildirim paneline bir düğme ekleyin; bildirim geçmişini oradan tek dokunuşla açın.</string>
+    <string name="nh_tile_manual">Bildirim panelinde düzenle simgesine dokunup \"Bildirim geçmişi\" düğmesini panele sürükleyin.</string>
+    <string name="nh_how_title">Nasıl açılıyor</string>
+    <string name="nh_how_body">Bu ekran dışarıya kapalı olduğu için shell bile başlatamıyor. Yaklaşık bir saniyeliğine varsayılan asistan bu ekran yapılır ve asist tuşu gönderilir, böylece sistem ekranı açar; ardından asistanınız geri yüklenir.</string>
     <string name="command_log_share">Günlüğü paylaş</string>
     <string name="command_log_kept">Son %1$d komut, uygulama kapansa da saklanır. Paylaşılan rapora telefon modeli ve sistem sürümü eklenir.</string>
     <string name="common_copied">Kopyalandı</string>

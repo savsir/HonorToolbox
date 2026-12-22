@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -86,6 +87,7 @@ private val sections = listOf(
             Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, R.string.home_network, R.string.home_network_sub),
             Entry(Screen.THEME_SCHEDULE, Icons.Rounded.Brightness4, R.string.theme_schedule_title, R.string.home_theme_schedule_sub),
             Entry(Screen.VOLUME_SKIP, Icons.Rounded.MusicNote, R.string.volume_skip_title, R.string.home_volume_skip_sub),
+            Entry(Screen.NOTIFICATION_HISTORY, Icons.Rounded.History, R.string.tile_notification_history, R.string.home_notification_history_sub),
             Entry(Screen.UPDATE_BLOCKER, Icons.Rounded.Block, R.string.home_update_blocker, R.string.home_update_blocker_sub),
         )
     ),

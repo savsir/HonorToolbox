@@ -1,9 +1,5 @@
 package com.savsir.honortoolbox.features.performance
 
-import android.app.StatusBarManager
-import android.content.ComponentName
-import android.graphics.drawable.Icon
-import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,16 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.savsir.honortoolbox.R
@@ -43,6 +34,7 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.Screen
+import com.savsir.honortoolbox.ui.components.AddTileCard
 import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
@@ -52,7 +44,6 @@ import com.savsir.honortoolbox.ui.components.TechDetails
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentColor
-import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
 import kotlinx.coroutines.launch
 
@@ -134,45 +125,17 @@ fun PerformanceScreen(nav: Navigator) {
             }
         }
         item {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val requestTile = {
-                    val sbm = context.getSystemService(StatusBarManager::class.java)
-                    sbm.requestAddTileService(
-                        ComponentName(context, PerformanceTileService::class.java),
-                        context.getString(R.string.tile_performance),
-                        Icon.createWithResource(context, R.drawable.ic_tile_performance),
-                        context.mainExecutor,
-                    ) { }
-                }
-                SegmentedListItem(
-                    onClick = requestTile,
-                    shapes = ListItemDefaults.segmentedShapes(1, 3),
-                    colors = segmentColors(),
-                    leadingContent = {
-                        ShapedIcon(
-                            icon = Icons.Rounded.DashboardCustomize,
-                            polygon = MaterialShapes.Cookie4Sided,
-                            size = 40.dp,
-                        )
-                    },
-                    supportingContent = { Text(stringResource(R.string.perf_tile_body), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    trailingContent = {
-                        FilledTonalButton(
-                            onClick = requestTile,
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.perf_tile_add), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.perf_tile_title))
-                }
-            } else {
-                SegmentCard(shape = segmentShape(1, 3)) {
-                    Text(stringResource(R.string.perf_tile_title), style = MaterialTheme.typography.titleMedium)
-                    CardNote(stringResource(R.string.perf_tile_manual))
-                }
-            }
+            AddTileCard(
+                service = PerformanceTileService::class.java,
+                tileLabel = stringResource(R.string.tile_performance),
+                tileIcon = R.drawable.ic_tile_performance,
+                title = stringResource(R.string.perf_tile_title),
+                body = stringResource(R.string.perf_tile_body),
+                button = stringResource(R.string.perf_tile_add),
+                manual = stringResource(R.string.perf_tile_manual),
+                index = 1,
+                count = 3,
+            )
         }
         item {
             TechDetails(shape = segmentShape(2, 3), title = stringResource(R.string.perf_advanced_values)) {

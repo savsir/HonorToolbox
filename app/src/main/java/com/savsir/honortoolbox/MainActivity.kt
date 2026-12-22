@@ -59,6 +59,7 @@ import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
 import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
 import com.savsir.honortoolbox.features.performance.PerformanceScreen
+import com.savsir.honortoolbox.features.tiles.NotificationHistoryScreen
 import com.savsir.honortoolbox.features.transparency.TransparencyScreen
 import com.savsir.honortoolbox.features.settings.SettingsScreen
 import com.savsir.honortoolbox.features.setup.ShizukuSetupScreen
@@ -250,6 +251,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.PRIVACY -> PrivacyScreen(nav)
         Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
         Screen.VOLUME_SKIP -> VolumeSkipScreen(nav)
+        Screen.NOTIFICATION_HISTORY -> NotificationHistoryScreen(nav)
         Screen.THEME_SCHEDULE -> ThemeScheduleScreen(nav)
         Screen.BACKUP -> BackupScreen(nav)
         Screen.DEBLOAT -> DebloatScreen(nav)
