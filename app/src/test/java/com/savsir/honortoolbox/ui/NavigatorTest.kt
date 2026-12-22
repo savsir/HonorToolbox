@@ -84,7 +84,7 @@ class NavigatorTest {
         assertEquals(4L, restoredWithPipe.nextId)
 
         // Next navigation on restored keeps incrementing monotonically
-        restoredWithPipe.go(Screen.PERFORMANCE)
+        restoredWithPipe.go(Screen.QUICK_TILES)
         assertEquals(4L, restoredWithPipe.current.id)
         assertNull(restoredWithPipe.current.arg)
     }
