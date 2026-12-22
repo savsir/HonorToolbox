@@ -257,14 +257,15 @@ object WallpaperPalette {
     fun monetIconTones(seed: Int, style: MonetTheme.Style = MonetTheme.Style.TONAL_SPOT): MonetIconTones {
         val scheme = schemeFor(seed, false, style)
         val primary = scheme.primaryPalette
-        val n800 = scheme.neutralVariantPalette.tone(20)
+        // Pixel's dark themed icons: a secondary tone-20 plate under a primary tone-80 glyph.
+        val s800 = scheme.secondaryPalette.tone(20)
         return MonetIconTones(
             lightBg = primary.tone(LIGHT_ICON.plate),
             lightFg = primary.tone(LIGHT_ICON.glyph),
             lightVividBg = primary.tone(LIGHT_VIVID_ICON.plate),
             lightVividFg = primary.tone(LIGHT_VIVID_ICON.glyph),
-            darkBg = n800,
-            darkFg = primary.tone(90),
+            darkBg = s800,
+            darkFg = primary.tone(80),
             darkVividBg = primary.tone(DARK_VIVID_ICON.plate),
             darkVividFg = primary.tone(DARK_VIVID_ICON.glyph),
         )

@@ -151,7 +151,7 @@ data class IconStyle(
                 palette == IconPalette.LIGHT && vivid ->
                     c(android.R.color.system_accent1_300) to c(android.R.color.system_accent1_900)
                 palette == IconPalette.DARK && !vivid ->
-                    c(android.R.color.system_neutral2_800) to c(android.R.color.system_accent1_100)
+                    c(android.R.color.system_accent2_800) to c(android.R.color.system_accent1_200)
                 else ->
                     c(android.R.color.system_accent1_800) to c(android.R.color.system_accent1_100)
             }
