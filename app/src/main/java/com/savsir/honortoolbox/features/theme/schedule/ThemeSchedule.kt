@@ -101,6 +101,13 @@ object ThemeSchedule {
     /** What Theme Manager writes to CURRENT_THEME_PATH for a theme in its folder. */
     private val STORAGE_THEMES_DIR = ThemeManagerFiles.THEMES_DIR.replace("/sdcard/", "/storage/emulated/0/")
 
+    /**
+     * The merged copy of a theme [ThemeSwitchMain] installs from. It goes in Theme Manager's folder
+     * because system_server can't see this app's external files ("not found"); the leading dot
+     * keeps it out of [listThemes].
+     */
+    private const val SCRATCH_FILE = ".theme_switch.hnt"
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
 
@@ -268,9 +275,11 @@ object ThemeSchedule {
         val liveBefore = runCatching { ShizukuWallpaperBinder.current(context) }.getOrNull()
         val command = "CLASSPATH=${Shell.quote(ShizukuManager.apkPath)} /system/bin/app_process /system/bin " +
             "--nice-name=htb_theme ${ThemeSwitchMain::class.java.name} " +
-            Shell.quote("$SYSTEM_THEMES_DIR/$file") + " " + Shell.quote("${ThemeManagerFiles.THEMES_DIR}/$file")
+            listOf(file, SCRATCH_FILE).flatMap { listOf("$SYSTEM_THEMES_DIR/$it", "${ThemeManagerFiles.THEMES_DIR}/$it") }
+                .joinToString(" ") { Shell.quote(it) }
         val r = Shell.run(command)
         val lines = r.stdout.lineSequence().map { it.trim() }.toList()
+        lines.filter { it.startsWith("WARN") }.forEach { Log.w(TAG, "$file: $it") }
         val error = lines.firstOrNull { it.startsWith("ERR") }?.removePrefix("ERR")?.trim()
         if (lines.none { it == "OK" }) {
             return ShellResult.failure(error ?: str(R.string.theme_schedule_no_answer, r.exitCode, r.output.take(300)))

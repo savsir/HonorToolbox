@@ -154,10 +154,18 @@ object HonorColorPack {
     /** The app's own colour files, as opposed to the MagicUI kit ones under `framework-res-hnext/`. */
     private val MAIN_FILES = setOf("theme.xml", "night/theme.xml")
 
-    /** Icon inside an "on" quick settings tile circle, tinted via [qsGlyphColor]. */
+    /**
+     * Icon inside an "on" quick settings tile circle, tinted via [qsGlyphColor]. SystemUI picks the
+     * name per tile (`HnQsColorConfig`): most take `color1`; mobile data, eye comfort and battery
+     * saver `color4` (stock green); sound `color8` (red); flashlight and airplane mode `color11`
+     * (yellow); dark mode `black`.
+     */
     private val QS_ON_ICONS = listOf(
         "qs_tile_tint_on",
         "qs_tile_tint_on_color1",
+        "qs_tile_tint_on_color4",
+        "qs_tile_tint_on_color8",
+        "qs_tile_tint_on_color11",
         "qs_tile_tint_on_black",
     )
 

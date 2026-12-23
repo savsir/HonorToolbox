@@ -22,7 +22,8 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
 - Day and night Honor theme: two .hnt themes from Theme Manager's folder switch on their own, at set
   times or with dark mode, without opening Theme Manager. A helper run with `app_process` calls
   MagicOS's `android.hwtheme.HwThemeManager.installHwTheme` (it only asks for permissions the shell
-  holds) with the theme's `/data/media/0/...` path, then `updateConfiguration()`
+  holds) with the theme's `/data/media/0/...` path, then `updateConfiguration()`. Like Theme Manager, it
+  first merges the theme's status bar icons into its `com.android.systemui` module
 
 **System**
 - Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
