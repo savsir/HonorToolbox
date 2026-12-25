@@ -25,6 +25,7 @@ enum class Screen {
     NETWORK,
     VOLUME_SKIP,
     QUICK_TILES,
+    ISLAND_LIGHT,
     THEME_SCHEDULE,
     SHIZUKU_SETUP,
     APP_UPDATE,

@@ -1,0 +1,54 @@
+package com.savsir.honortoolbox.features.island
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The lines are from a BKQ-N49 with MagicOS 11. */
+class IslandLogTest {
+
+    @Test
+    fun `edges of a shown and of a hidden island`() {
+        val shown = IslandLog.edges(
+            "setCapsuleArea: a=false, w=false,  s=false, l: 350, r: 907, op: 0, bat: 0, duration: true, Kg: false",
+        )!!
+        assertEquals(IslandLog.Edges(349, 906, keyguard = false), shown)
+        assertTrue(shown.visible)
+        val hidden = IslandLog.edges(
+            "setCapsuleArea: a=false, w=false,  s=false, l: 466, r: 466, op: 0, bat: 0, duration: true, Kg: false",
+        )!!
+        assertFalse(hidden.visible)
+        assertNull(IslandLog.edges("setShowCap: true, mShowCap: false, overlay: false, keyguard: false"))
+    }
+
+    @Test
+    fun `top and height of the island`() {
+        assertEquals(22, IslandLog.top("makeCapsuleImage: position x: 349, y: 22"))
+        assertEquals(114, IslandLog.height("makeCapsuleImage: width: 557.0, height: 114.0"))
+        assertNull(IslandLog.top("makeCapsuleImage: width: 557.0, height: 114.0"))
+    }
+
+    @Test
+    fun `touch region comes from the card's window only`() {
+        fun dump(card: String) = sequenceOf(
+            "  Window #7 Window{1c17fa u0 HeadsupCardListWindow}:",
+            "    touchable region=SkRegion($card)",
+            "  Window #9 Window{adb7058 u0 StatusBar}:",
+            "    touchable region=SkRegion((0,0,1256,136))",
+        )
+        assertEquals(
+            IslandLog.Region(22, 56, 1234, 648),
+            IslandLog.touchRegion(dump("(22,56,1234,648)"), "HeadsupCardListWindow"),
+        )
+        assertNull(IslandLog.touchRegion(dump(""), "HeadsupCardListWindow"))
+    }
+
+    @Test
+    fun `settings survive the file`() {
+        val config = IslandLightConfig(strength = 130, fromCover = true, colors = IslandPalette.around(0xFF20C060L))
+        assertEquals(config, IslandLightConfig.parse(config.format()))
+        assertEquals(IslandLightConfig(), IslandLightConfig.parse(""))
+    }
+}

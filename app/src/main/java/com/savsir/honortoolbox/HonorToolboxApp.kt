@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox
 
+import com.savsir.honortoolbox.features.island.IslandLight
 import com.savsir.honortoolbox.features.media.VolumeSkip
 import android.app.Application
 import android.content.Context
@@ -52,12 +53,15 @@ class HonorToolboxApp : Application() {
         AutoReapply.init(this)
         WallpaperWatch.init(this)
         VolumeSkip.startIfEnabled(this)
+        IslandLight.startIfEnabled(this)
         ThemeSchedule.init(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         AppSettings.applyToApp(this)
+        // The system theme's colours may be the light's
+        IslandLight.settingsChanged(this)
         ThemeSchedule.onConfigurationChanged(this)
     }
 }

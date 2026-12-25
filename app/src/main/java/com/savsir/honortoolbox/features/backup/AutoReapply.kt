@@ -11,6 +11,7 @@ import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.ChangeJournal
 import com.savsir.honortoolbox.core.Notifications
 import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.features.island.IslandLight
 import com.savsir.honortoolbox.features.media.VolumeSkip
 import com.savsir.honortoolbox.features.theme.schedule.ThemeSchedule
 import com.savsir.honortoolbox.plural
@@ -132,6 +133,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         VolumeSkip.startIfEnabled(context.applicationContext)
+        IslandLight.startIfEnabled(context.applicationContext)
         ThemeSchedule.onBoot(context.applicationContext)
         val result = goAsync()
         val app = context.applicationContext

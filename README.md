@@ -28,6 +28,10 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
 **System**
 - Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
 - Glass transparency (`system/transparency_value`) from 0 to 127; the system's own slider stops at 100
+- Island light (Android 13+): a coloured wave around Honor's own live island when it appears and when
+  it opens. A helper run with `app_process` follows the island through three SystemUI log tags and draws
+  an AGSL light on a surface of its own; the colours can come from the playing music's cover. No
+  accessibility service, overlay permission or screenshot (measured on MagicOS 11)
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
 - Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
 - System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or

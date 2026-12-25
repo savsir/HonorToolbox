@@ -1,6 +1,7 @@
 package com.savsir.honortoolbox
 
 import com.savsir.honortoolbox.features.theme.schedule.ThemeScheduleScreen
+import com.savsir.honortoolbox.features.island.IslandLightScreen
 import com.savsir.honortoolbox.features.media.VolumeSkipScreen
 import android.content.Context
 import android.content.Intent
@@ -249,6 +250,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.PRIVACY -> PrivacyScreen(nav)
         Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
         Screen.VOLUME_SKIP -> VolumeSkipScreen(nav)
+        Screen.ISLAND_LIGHT -> IslandLightScreen(nav)
         Screen.QUICK_TILES -> QuickTilesScreen(nav)
         Screen.THEME_SCHEDULE -> ThemeScheduleScreen(nav)
         Screen.BACKUP -> BackupScreen(nav)
