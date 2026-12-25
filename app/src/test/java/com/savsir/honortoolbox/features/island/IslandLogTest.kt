@@ -24,6 +24,14 @@ class IslandLogTest {
     }
 
     @Test
+    fun `edges of the island turned into a circle`() {
+        val circle = IslandLog.edges(
+            "setCapsuleArea: a=false, w=false,  s=false, l: 360, r: 466, op: 0, bat: 0, duration: true, Kg: false",
+        )
+        assertEquals(IslandLog.Edges(359, 465, keyguard = false), circle)
+    }
+
+    @Test
     fun `top and height of the island`() {
         assertEquals(22, IslandLog.top("makeCapsuleImage: position x: 349, y: 22"))
         assertEquals(114, IslandLog.height("makeCapsuleImage: width: 557.0, height: 114.0"))

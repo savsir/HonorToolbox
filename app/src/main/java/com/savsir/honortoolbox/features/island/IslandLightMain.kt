@@ -46,6 +46,12 @@ object IslandLightMain {
     private const val APPEARS = "Begin fluency detect: HOLE_TO_CAPSULE_ANIM"
     private const val OPENS = "Begin fluency detect: CAPSULE_TO_DYNAMIC_CARD_ANIM"
     private const val CLOSES = "Begin fluency detect: DYNAMIC_CARD_TO_CAPSULE_ANIM"
+
+    /** Notifications or quick settings are pulled down, or go up again. */
+    private val PANELS = listOf(
+        "Begin fluency detect: APP_NOTIFICATION_PANEL",
+        "Begin fluency detect: APP_CONTROL_CENTER_PANEL",
+    )
     private const val CARD_WINDOW = "HeadsupCardListWindow"
 
     private lateinit var configFile: File
@@ -63,6 +69,12 @@ object IslandLightMain {
     private var top: Int? = null
     private var height: Int? = null
 
+    /** The last island that was no circle; Honor opens the card out of it, also from the circle. */
+    private var lastPill: RectF? = null
+
+    /** The light posted last, which may still wait for its delay. */
+    private var waiting: Runnable? = null
+
     /** The card that was open last; the next one mostly has the same size. */
     private var lastCard: RectF? = null
 
@@ -71,6 +83,9 @@ object IslandLightMain {
      * write these lines a millisecond apart, so either may come first.
      */
     private var appearsUntil = 0L
+
+    /** When its light was dealt with; lines logged meanwhile are only read after that. */
+    private var appearedAt = 0L
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -122,11 +137,12 @@ object IslandLightMain {
 
     private fun follow() {
         // An island that is already there: its place may still be in the log
-        logcat("-d", "-s", *PLACE_FILTER) { readPlace(it) }
+        logcat("-d", "-s", *PLACE_FILTER) { readPlace(it, live = false) }
         // logcat starts with the last line from before, which may be an old event
         val from = SystemClock.uptimeMillis() + 400
         logcat("-T", "1", "-s", *LOG_FILTER) { line ->
-            if (!readPlace(line) && SystemClock.uptimeMillis() >= from) onEvent(line)
+            val live = SystemClock.uptimeMillis() >= from
+            if (!readPlace(line, live) && live) onEvent(line)
         }
     }
 
@@ -135,11 +151,14 @@ object IslandLightMain {
         process.inputStream.bufferedReader().useLines { lines -> for (line in lines) onLine(line) }
     }
 
-    /** True when [line] told something about the island's place. */
-    private fun readPlace(line: String): Boolean {
+    /** True when [line] told something about the island's place; one that isn't [live] is history. */
+    private fun readPlace(line: String, live: Boolean): Boolean {
         IslandLog.edges(line)?.let {
+            val before = edges
             edges = it
-            if (!it.visible) main.post { renderer.fadeOut() }
+            if (!it.visible) endLight(HIDE_SECONDS)
+            if (!isCircle(it)) small()?.let { pill -> lastPill = pill }
+            if (live && before != null && before.visible && !isCircle(before) && isCircle(it)) shrink()
             if (it.visible && SystemClock.uptimeMillis() < appearsUntil) appear()
             return true
         }
@@ -148,12 +167,26 @@ object IslandLightMain {
         return false
     }
 
+    private fun endLight(seconds: Float) {
+        waiting?.let(main::removeCallbacks)
+        main.post { renderer.fadeOut(seconds) }
+    }
+
+    /** Five minutes untouched, the island turns into a circle. No animation line tells of it. */
+    private fun shrink() {
+        val circle = small() ?: return
+        // Colours first, as the light itself comes later here
+        useCoverColors()
+        light(from = circle, to = circle, jump = true, delayMs = SHRINK_MS)
+    }
+
     /** Does nothing while the place is unknown; [readPlace] then calls it again. */
     private fun appear() {
         val island = small() ?: return
         appearsUntil = 0
         light(from = island.hole(), to = island)
         useCoverColors()
+        appearedAt = SystemClock.uptimeMillis()
     }
 
     /** The file can be out of sight for a moment through the shared storage layer. */
@@ -174,13 +207,17 @@ object IslandLightMain {
             Process.killProcess(Process.myPid())
         }
         when {
+            // The island goes away at once below a panel. A closing panel is logged a few
+            // milliseconds after the island that appears again, whose light has to stay
+            PANELS.any { it in line } -> if (now - appearedAt > PANEL_CLOSES_MS) endLight(PANEL_SECONDS)
             APPEARS in line -> {
-                appearsUntil = SystemClock.uptimeMillis() + PLACE_WAIT_MS
+                appearsUntil = now + PLACE_WAIT_MS
                 appear()
+                appearedAt = SystemClock.uptimeMillis()
             }
             // The place is unknown when the helper started after the island appeared
-            OPENS in line -> if (edges?.keyguard != true) (small() ?: placeholder()).let {
-                light(from = it, to = it, opening = true)
+            OPENS in line -> if (edges?.keyguard != true) (openingFrom() ?: placeholder()).let {
+                light(from = it, to = it, opening = true, jump = edges?.let(::isCircle) == true)
                 // The card's size is only known a moment later, when the island hardly moved yet
                 val expected = lastCard ?: usualCard(it)
                 main.post { renderer.move(IslandMotion.OPEN, expected, now) }
@@ -199,7 +236,15 @@ object IslandLightMain {
         }
     }
 
-    private fun light(from: RectF, to: RectF, opening: Boolean = false) {
+    /** From the circle, Honor first jumps to the full island and opens the card from there. */
+    private fun openingFrom(): RectF? = if (edges?.let(::isCircle) == true) lastPill else small()
+
+    private fun isCircle(e: IslandLog.Edges): Boolean =
+        e.visible && e.right - e.left < CIRCLE_MAX_WIDTH * metrics(display()).density
+
+    private fun light(
+        from: RectF, to: RectF, opening: Boolean = false, jump: Boolean = false, delayMs: Long = 0,
+    ) {
         val display = display()
         val metrics = metrics(display)
         // Honor only shows the island like this in portrait
@@ -207,11 +252,15 @@ object IslandLightMain {
         val colors = coverColors.takeIf { config.fromCover } ?: config.colors
         val strength = config.strength / 100f
         val room = if (opening) to.top + CARD_ROOM * metrics.density else to.bottom
-        main.post {
+        val show = Runnable {
             renderer.burst(
-                from, to, room, metrics.widthPixels, metrics.heightPixels, metrics.density, colors, strength,
+                from, to, room, jump, metrics.widthPixels, metrics.heightPixels, metrics.density, colors, strength,
             )
         }
+        // A light still to come is out of date now
+        waiting?.let(main::removeCallbacks)
+        waiting = show
+        main.postDelayed(show, delayMs)
     }
 
     /** Reading the cover takes a moment; the light is already on by then and changes over. */
@@ -227,13 +276,19 @@ object IslandLightMain {
         val density = metrics(display()).density
         val y = (top ?: (DEFAULT_TOP * density).toInt()).toFloat()
         val h = (height ?: (DEFAULT_HEIGHT * density).toInt()).toFloat()
+        if (isCircle(e)) {
+            // Its logged edges include a margin, and it is lower than the full island
+            val radius = CIRCLE_SIZE * density / 2f
+            val x = (e.left + e.right) / 2f + 1f
+            return RectF(x - radius, y + h / 2f - radius, x + radius, y + h / 2f + radius)
+        }
         return RectF(e.left.toFloat(), y, e.right.toFloat(), y + h)
     }
 
     /** Where the island would be, to try the settings while there is none. */
     private fun placeholder(): RectF {
         val metrics = metrics(display())
-        val halfWidth = 80 * metrics.density
+        val halfWidth = 93.6f * metrics.density
         val center = metrics.widthPixels / 2f
         val y = DEFAULT_TOP * metrics.density
         return RectF(center - halfWidth, y, center + halfWidth, y + DEFAULT_HEIGHT * metrics.density)
@@ -298,6 +353,14 @@ object IslandLightMain {
     }
 
     private const val PLACE_WAIT_MS = 400L
+    private const val PANEL_CLOSES_MS = 150L
+
+    /** How fast the light goes out when the island is hidden, and when a panel covers it. */
+    private const val HIDE_SECONDS = 0.3f
+    private const val PANEL_SECONDS = 0.12f
+
+    /** From the log line until the full island is gone (260 ms) and the circle grows. */
+    private const val SHRINK_MS = 350L
 
     /** dp; the log only tells the island's top and height once it has been opened. */
     private const val DEFAULT_TOP = 7.4f
@@ -305,6 +368,10 @@ object IslandLightMain {
 
     /** dp the card's touch region reaches below the card itself. */
     private const val CARD_INSET = 9.4f
+
+    /** dp; the circle's logged width is 36, that of a full island 187 and more. */
+    private const val CIRCLE_MAX_WIDTH = 60f
+    private const val CIRCLE_SIZE = 26.2f
 
     private const val USUAL_CARD_HEIGHT = 201f
 

@@ -61,10 +61,11 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
 
     /**
      * Sends waves out from [to]; the light grows from [from] to it first. Bounds are in screen
-     * pixels, [room] is the lowest edge the island may reach during this burst.
+     * pixels, [room] is the lowest edge the island may reach during this burst. A light that is
+     * still on goes to [to] from where it is, unless [jump] is set because the island jumps too.
      */
     fun burst(
-        from: RectF, to: RectF, room: Float,
+        from: RectF, to: RectF, room: Float, jump: Boolean,
         screenWidth: Int, screenHeight: Int, density: Float,
         colors: List<Long>, strength: Float,
     ) = guarded {
@@ -78,8 +79,8 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
             canvas = LightSurface(screenWidth, height)
         }
         colors.write(colorsTo)
+        if (!running || jump) current.set(from)
         if (!running) {
-            current.set(from)
             colorsTo.copyInto(colorsNow)
             glow = 0f
         }
@@ -110,14 +111,14 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
 
     fun setColors(colors: List<Long>) = colors.write(colorsTo)
 
-    fun fadeOut() {
+    fun fadeOut(seconds: Float = QUICK_RELEASE) {
         if (canvas == null) return
         val age = (SystemClock.uptimeMillis() - start) / 1000f
-        if (age + QUICK_RELEASE >= releaseAt + releaseTime) return
+        if (age + seconds >= releaseAt + releaseTime) return
         // On from where it is, it may already be going out
         outFrom = out
         releaseAt = age
-        releaseTime = QUICK_RELEASE
+        releaseTime = seconds
     }
 
     private fun nextFrame() {
