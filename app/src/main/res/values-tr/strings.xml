@@ -751,10 +751,9 @@
     <string name="volume_skip_state_listening">Ses tuşları dinleniyor</string>
     <string name="volume_skip_state_waiting">Shizuku bekleniyor…</string>
     <string name="volume_skip_long_press">Uzun basış: %1$d ms</string>
-    <string name="volume_skip_battery">Pil optimizasyonu ekran kapalıyken dinleyiciyi durdurabilir. Honor Toolbox\'un arka planda çalışmasına izin ver (Honor\'un uygulama başlatma ayarlarında da "Manuel yönet" seç).</string>
+    <string name="volume_skip_battery">Pil optimizasyonu, telefon yeniden başladıktan sonra özelliğin kendiliğinden başlamasını engelleyebilir. Honor Toolbox\'un arka planda çalışmasına izin ver (Honor\'un uygulama başlatma ayarlarında da "Manuel yönet" seç).</string>
+    <string name="helper_waiting">Shizuku bekleniyor…</string>
     <string name="volume_skip_battery_button">Pil optimizasyonu ayarları</string>
-    <string name="volume_skip_channel">Ses tuşuyla şarkı geçme</string>
-    <string name="volume_skip_notification">Şarkı geçmek için ekran kapalıyken ses tuşuna basılı tut</string>
     <string name="theme_schedule_title">Gündüz ve gece teması</string>
     <string name="home_theme_schedule_sub">Honor temalarını saate ya da karanlık moda göre değiştir</string>
     <string name="theme_schedule_subtitle">Honor temaları (.hnt) · Shizuku ile</string>

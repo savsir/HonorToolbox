@@ -96,7 +96,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Reads volume key presses through Shizuku while the screen is off to skip music tracks" />
+                android:value="Waits for Shizuku to start the helper that skips music tracks with the volume keys" />
         </service>
 
         <!-- Day/night Honor theme switch: the alarm at a switch time, and the dark mode change job -->

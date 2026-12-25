@@ -752,10 +752,9 @@
     <string name="volume_skip_state_listening">Listening for volume keys</string>
     <string name="volume_skip_state_waiting">Waiting for Shizuku…</string>
     <string name="volume_skip_long_press">Long press: %1$d ms</string>
-    <string name="volume_skip_battery">Battery optimisation may stop the listener while the screen is off. Allow Honor Toolbox to run in the background (and set it to "Manage manually" in Honor\'s app launch settings).</string>
+    <string name="volume_skip_battery">After a restart, battery optimisation may keep the feature from starting by itself. Allow Honor Toolbox to run in the background (and set it to "Manage manually" in Honor\'s app launch settings).</string>
+    <string name="helper_waiting">Waiting for Shizuku…</string>
     <string name="volume_skip_battery_button">Battery optimisation settings</string>
-    <string name="volume_skip_channel">Volume key track skip</string>
-    <string name="volume_skip_notification">Hold a volume key with the screen off to skip songs</string>
     <string name="theme_schedule_title">Day and night theme</string>
     <string name="home_theme_schedule_sub">Switch Honor themes by time or dark mode</string>
     <string name="theme_schedule_subtitle">Honor themes (.hnt) · through Shizuku</string>

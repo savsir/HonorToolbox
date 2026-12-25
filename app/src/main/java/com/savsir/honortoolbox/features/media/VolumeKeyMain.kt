@@ -28,8 +28,8 @@ import java.util.Locale
  * when this process dies, as its file descriptors close.
  *
  * The settings file holds the long-press time (ms) and is read again with each state check, so a
- * change applies without a restart; once it is deleted (the app's service stopped) the devices
- * are let go and this process ends.
+ * change applies without a restart; once it is deleted (turned off, or the app removed) the
+ * devices are let go and this process ends. It runs on its own, also after MagicOS ended the app.
  *
  * Output to the app can't go through Shizuku's stdout pipe (it holds small output back), so
  * decisions are appended to the log file instead. Never calls System.exit, like [com.savsir
@@ -46,6 +46,12 @@ object VolumeKeyMain {
     private const val STATE_POLL_MS = 500L
 
     private const val DEFAULT_LONG_PRESS_MS = 600L
+
+    /**
+     * A press held longer than this counts as over: its release got lost, and the keys must not
+     * stay taken for good.
+     */
+    private const val LOST_RELEASE_MS = 10_000L
 
     /** State checks in a row without the settings file before this process ends (~3 s). */
     private const val GONE_CHECKS = 6
@@ -100,6 +106,10 @@ object VolumeKeyMain {
                 if (ms != null) longPressMs = ms
                 want = !isInteractive() && isMusicActive()
             }
+            if (heldCode != 0 && now - heldSince >= LOST_RELEASE_MS) {
+                trace("${name(heldCode)} was never released")
+                heldCode = 0
+            }
             // Never let go in the middle of a press: its release would reach nobody
             if (want && grabbed.isEmpty()) {
                 grabbed = devices.mapNotNull(::grab)
@@ -120,6 +130,15 @@ object VolumeKeyMain {
             val polls = grabbed.map { fd -> StructPollfd().apply { this.fd = fd; events = OsConstants.POLLIN.toShort() } }
             val ready = runCatching { Os.poll(polls.toTypedArray(), timeout.toInt()) }.getOrDefault(0)
 
+            val broken = OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL
+            if (ready > 0 && polls.any { it.revents.toInt() and broken != 0 }) {
+                trace("an input device went away")
+                grabbed.forEach { runCatching { Os.close(it) } }
+                grabbed = emptyList()
+                heldCode = 0
+                Thread.sleep(STATE_POLL_MS)
+                continue
+            }
             if (ready > 0) {
                 for (p in polls) {
                     if (p.revents.toInt() and OsConstants.POLLIN == 0) continue
