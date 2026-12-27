@@ -33,6 +33,8 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
   an AGSL light on a surface of its own; the colours can come from the playing music's cover. No
   accessibility service, overlay permission or screenshot (measured on MagicOS 11)
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
+- Hide the HD+ (VoLTE / Wi-Fi calling) status bar icon. The only feature that needs root, and only while
+  changing it: a helper run as the system user stores a carrier config override that survives a reboot
 - Honor's own call recorder (`enable_record_auto_key`), behind a legal notice
 - System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
   `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`

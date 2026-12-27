@@ -74,6 +74,8 @@ fun NetworkScreen(nav: Navigator) {
     var volte by remember { mutableStateOf<String?>(null) }
     var agps by remember { mutableStateOf<String?>(null) }
     var mode by remember { mutableStateOf<String?>(null) }
+    var hdIcon by remember { mutableStateOf<HdIcon.State?>(null) }
+    var hdIconBusy by remember { mutableStateOf(false) }
     var output by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
@@ -81,7 +83,12 @@ fun NetworkScreen(nav: Navigator) {
         agps = SystemSettings.get(AGPS)
         mode = SystemSettings.get(NETWORK_MODE)
     }
-    LaunchedEffect(status) { if (status.isReady) reload() }
+    LaunchedEffect(status) {
+        if (status.isReady) {
+            reload()
+            hdIcon = HdIcon.read()
+        }
+    }
 
     fun show(results: List<Pair<String, ShellResult>>) {
         output = results.joinToString("\n\n") { (cmd, r) -> "$ $cmd\n[${r.exitCode}] ${r.output}" }
@@ -128,6 +135,27 @@ fun NetworkScreen(nav: Navigator) {
                     stringResource(R.string.common_reset) to { runCommands("cmd phone cc clear-values") },
                     enabled = status.isReady,
                 )
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.net_hd_icon_header)) }
+        item {
+            SegmentCard {
+                HdIconLine(hdIcon, enabled = status.isReady && !hdIconBusy) { hide ->
+                    scope.launch {
+                        hdIconBusy = true
+                        try {
+                            val r = HdIcon.setHidden(hide)
+                            messenger.show(
+                                if (r.isSuccess) str(if (hide) R.string.net_hd_icon_hidden else R.string.net_hd_icon_shown)
+                                else str(R.string.net_hd_icon_failed, r.output),
+                            )
+                            hdIcon = HdIcon.read()
+                        } finally {
+                            hdIconBusy = false
+                        }
+                    }
+                }
             }
         }
 
@@ -199,6 +227,29 @@ fun NetworkScreen(nav: Navigator) {
                 }
             }
         }
+    }
+}
+
+/** [state] is null until it has been read. */
+@Composable
+private fun HdIconLine(state: HdIcon.State?, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.net_hd_icon))
+            Text(
+                stringResource(if (state?.sims?.isEmpty() == true) R.string.net_hd_icon_none else R.string.net_hd_icon_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ToolSwitch(
+            checked = state?.hidden == true,
+            enabled = enabled && state != null && state.hasRoot && state.sims.isNotEmpty(),
+            onCheckedChange = onChange,
+        )
+    }
+    if (state?.sims?.isEmpty() != true) {
+        CardNote(stringResource(if (state?.hasRoot == false) R.string.net_hd_icon_no_root else R.string.net_hd_icon_root))
     }
 }
 

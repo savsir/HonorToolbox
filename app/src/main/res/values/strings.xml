@@ -537,6 +537,16 @@
     <string name="net_volte_off">VoLTE off</string>
     <string name="net_ims_on">Enable IMS</string>
     <string name="net_ims_off">Disable IMS</string>
+    <string name="net_hd_icon_header">Status bar icon</string>
+    <string name="net_hd_icon">Hide the HD+ icon</string>
+    <string name="net_hd_icon_body">Hides the HD, HD+ or VoLTE icon next to the signal bars. Calls keep working as before.</string>
+    <string name="net_hd_icon_root">Needs root, only while you change it. Temporary root is enough: the setting stays after a restart. Set it again if you change the SIM.</string>
+    <string name="net_hd_icon_no_root">Root was not found. Turn root on and allow it for Shizuku (shell), then open this screen again.</string>
+    <string name="net_hd_icon_none">Your carrier does not show this icon</string>
+    <string name="net_hd_icon_hidden">HD+ icon hidden</string>
+    <string name="net_hd_icon_shown">HD+ icon is back</string>
+    <string name="net_hd_icon_not_applied">The phone accepted the setting but did not apply it</string>
+    <string name="net_hd_icon_failed">Could not change the icon: %1$s</string>
     <string name="net_carrier_config">Advanced: carrier configuration</string>
     <string name="net_carrier_config_body">If VoLTE does not turn on, try forcing the carrier settings on. This does not work on some versions.</string>
     <string name="net_force_on">Force on</string>

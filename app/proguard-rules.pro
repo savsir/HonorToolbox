@@ -30,6 +30,11 @@
     public static void main(java.lang.String[]);
 }
 
+# The carrier config helper is started by class name with app_process, as root (HdIcon)
+-keep class com.savsir.honortoolbox.features.china.CarrierOverrideMain {
+    public static void main(java.lang.String[]);
+}
+
 # Shizuku starts the shell user service by class name in its own process (Shell)
 -keep class com.savsir.honortoolbox.core.ShellService {
     public <init>();

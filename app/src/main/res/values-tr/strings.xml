@@ -536,6 +536,16 @@
     <string name="net_volte_off">VoLTE kapatıldı</string>
     <string name="net_ims_on">IMS aç</string>
     <string name="net_ims_off">IMS kapat</string>
+    <string name="net_hd_icon_header">Durum çubuğu simgesi</string>
+    <string name="net_hd_icon">HD+ simgesini gizle</string>
+    <string name="net_hd_icon_body">Sinyal çubuklarının yanındaki HD, HD+ veya VoLTE simgesini gizler. Aramalar eskisi gibi çalışır.</string>
+    <string name="net_hd_icon_root">Root gerekir, ama yalnızca ayarı değiştirirken. Geçici root yeterlidir: ayar yeniden başlatınca da kalır. SIM değiştirirseniz yeniden ayarlayın.</string>
+    <string name="net_hd_icon_no_root">Root bulunamadı. Root\'u açıp Shizuku (shell) için izin verin, sonra bu ekranı yeniden açın.</string>
+    <string name="net_hd_icon_none">Operatörünüz bu simgeyi göstermiyor</string>
+    <string name="net_hd_icon_hidden">HD+ simgesi gizlendi</string>
+    <string name="net_hd_icon_shown">HD+ simgesi geri geldi</string>
+    <string name="net_hd_icon_not_applied">Telefon ayarı kabul etti ama uygulamadı</string>
+    <string name="net_hd_icon_failed">Simge değiştirilemedi: %1$s</string>
     <string name="net_carrier_config">Gelişmiş: operatör yapılandırması</string>
     <string name="net_carrier_config_body">VoLTE açılmıyorsa operatör ayarlarını zorla etkinleştirmeyi deneyin. Bazı sürümlerde çalışmaz.</string>
     <string name="net_force_on">Zorla aç</string>
