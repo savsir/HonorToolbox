@@ -17,6 +17,7 @@ import android.util.DisplayMetrics
 import android.util.TypedValue
 import androidx.core.content.res.ResourcesCompat
 import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.features.theme.toPng
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -32,6 +33,14 @@ object IconRenderer {
 
     /** Transparent border around the shape, as in MagicOS's own icon packs (shape spans 5..186). */
     const val MARGIN = 5.5f
+
+    /** [shape] alone, filled with [color], as a PNG laid out exactly like the rendered icons. */
+    fun plate(shape: IconShape, color: Int): ByteArray {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        Canvas(bmp).drawPath(shape.path(SIZE.toFloat(), MARGIN), paint)
+        return bmp.toPng().also { bmp.recycle() }
+    }
 
     /**
      * The app's icon straight from its own resources. The launcher icon the system hands out can

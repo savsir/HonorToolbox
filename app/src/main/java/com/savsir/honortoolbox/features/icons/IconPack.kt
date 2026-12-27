@@ -5,6 +5,7 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.os.Process
@@ -32,6 +33,10 @@ import java.util.zip.ZipOutputStream
  *   glass plate behind every icon, shaped by `icon_path.svg` / `icon_shortcut_mask.svg`, and one
  *   behind folders and the folder's "Add" button, shaped by `folder_path.svg`; all three carry
  *   the style's own outline, or the stock rounded square shows as a second plate.
+ *   Apps installed after the theme was made have no PNG in it. The framework
+ *   (`HwResourcesImpl.addIconBackgroundInner`) scales their own icon to the bounds of
+ *   `icon_mask.png`, cuts it to that mask and draws it over `icon_background*.png`; without a mask
+ *   the icon stays square.
  * - `com.hihonor.android.launcher`: the launcher's `folder_add_icon`, the folder's "Add" button,
  *   as a bare white "+". The stock image has a translucent rounded square baked in, which shows
  *   as a second plate on top of the glass one in any other shape. Icon-only themes may carry
@@ -99,6 +104,12 @@ object IconPack {
             zip.putEntry("icon_path.svg", outline)
             zip.putEntry("icon_shortcut_mask.svg", outline)
             zip.putEntry("folder_path.svg", outline)
+            // For apps the theme has no icon for: cut to the same shape, over a plate in the theme's
+            // colour that fills in behind icons with transparent parts.
+            zip.putEntry("icon_mask.png", IconRenderer.plate(style.shape, Color.BLACK))
+            zip.putEntry("icon_background_01.png", IconRenderer.plate(style.shape, bg))
+            // Empty, but needed: the framework skips the backgrounds when the theme has no border.
+            zip.putEntry("icon_border.png", IconRenderer.plate(style.shape, Color.TRANSPARENT))
             val written = HashSet<String>()
             list.forEachIndexed { i, app ->
                 onProgress(i, total)
