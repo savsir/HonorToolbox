@@ -44,6 +44,10 @@ class DetachedHelper(private val main: Class<*>) {
         ) == 0
     }
 
+    /** True when a helper with exactly these [args] is running; an app update changes the APK path. */
+    fun isRunning(vararg args: String): Boolean =
+        run("pgrep -f '^[^ ]*app_process .*${main.name} ${args.joinToString(" ")}$' >/dev/null") == 0
+
     fun end() {
         run("pkill -f $pattern")
     }

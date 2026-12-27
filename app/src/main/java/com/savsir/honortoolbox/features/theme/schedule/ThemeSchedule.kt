@@ -49,8 +49,9 @@ import java.util.Calendar
  * kept until the next switch. Each period has a key (the period's start time, or the dark mode
  * state), and a theme is applied only when that key differs from the last one applied.
  *
- * Triggers: an alarm at the next switch time (times mode), a content-change job on the dark mode
- * settings and the app's own configuration changes (dark mode mode), boot, and Shizuku becoming
+ * Triggers: an alarm at the next switch time (times mode); in dark mode mode the shell helper of
+ * [DarkModeWatch], which also works while MagicOS holds the app back, besides a content-change job
+ * on the dark mode settings and the app's own configuration changes; boot, and Shizuku becoming
  * ready (for a switch that came due while it was not running).
  */
 object ThemeSchedule {
@@ -130,6 +131,7 @@ object ThemeSchedule {
             remove(PREF_PERIOD)
         }
         reschedule(context)
+        DarkModeWatch.update(context)
         if (enabled) {
             scope.launch {
                 allowExactAlarms(context)
@@ -151,13 +153,16 @@ object ThemeSchedule {
             remove(PREF_PERIOD)
         }
         reschedule(context)
+        DarkModeWatch.update(context)
         if (isEnabled(context)) scope.launch { sync(context) }
     }
 
     /** Called from Application.onCreate. */
     fun init(context: Context) {
         loadLastRun(context)
-        reschedule(context)
+        // The dark mode job may be what started this process; setting it again would cancel it
+        if (!isDarkModeJobSet(context)) reschedule(context)
+        DarkModeWatch.update(context)
         scope.launch {
             // A switch that came due while Shizuku was not running
             ShizukuManager.status.collect { if (it.isReady) sync(context) }
@@ -170,7 +175,7 @@ object ThemeSchedule {
     }
 
     fun onBoot(context: Context) {
-        reschedule(context)
+        if (!isDarkModeJobSet(context)) reschedule(context)
     }
 
     /** The themes in Theme Manager's folder, read with the shell (the app can't see that folder). */
@@ -223,7 +228,7 @@ object ThemeSchedule {
     }
 
     private fun periodKey(context: Context, night: Boolean): String = when (mode(context)) {
-        Mode.DARK_MODE -> if (night) "dark" else "light"
+        Mode.DARK_MODE -> if (night) DarkModeWatchMain.DARK else DarkModeWatchMain.LIGHT
         Mode.TIMES -> {
             val now = Calendar.getInstance()
             val start = if (night) nightStart(context) else dayStart(context)
@@ -231,17 +236,25 @@ object ThemeSchedule {
         }
     }
 
+    /** Key of the period whose theme was applied last; null when none was since a setting changed. */
+    internal fun appliedPeriod(context: Context): String? = prefs(context).getString(PREF_PERIOD, null)
+
     // ---- Applying ----
 
     /**
      * Applies the theme of the current period if it was not applied yet in this period.
+     * [darkMode] is the system's dark mode state when the caller knows it: a process that was
+     * frozen until now may still have the old one.
      */
-    suspend fun sync(context: Context): ShellResult? = mutex.withLock {
+    suspend fun sync(context: Context, darkMode: Boolean? = null): ShellResult? = mutex.withLock {
         if (!isEnabled(context)) return@withLock null
-        val night = isNightNow(context)
+        val night = darkMode?.takeIf { mode(context) == Mode.DARK_MODE } ?: isNightNow(context)
         val file = (if (night) nightTheme(context) else dayTheme(context)) ?: return@withLock null
         val key = periodKey(context, night)
-        if (prefs(context).getString(PREF_PERIOD, null) == key) return@withLock null
+        if (appliedPeriod(context) == key) {
+            DarkModeWatch.writeState(context)
+            return@withLock null
+        }
 
         if (!ShizukuManager.awaitReady(SHIZUKU_WAIT_MS)) {
             // Tried again when Shizuku is ready, or by the retry alarm
@@ -255,6 +268,7 @@ object ThemeSchedule {
             putString(PREF_LAST_FILE, file)
             putString(PREF_LAST_ERROR, if (result.isSuccess) null else result.output)
         }
+        DarkModeWatch.writeState(context)
         loadLastRun(context)
         if (result.isSuccess) {
             NotificationManagerCompat.from(context).cancel(NOTIFY_FAILED)
@@ -367,6 +381,11 @@ object ThemeSchedule {
             Mode.DARK_MODE -> scheduleDarkModeJob(context)
         }
     }
+
+    /** True when the dark mode job is wanted and already waiting or running. */
+    private fun isDarkModeJobSet(context: Context) =
+        isEnabled(context) && mode(context) == Mode.DARK_MODE &&
+            context.getSystemService(JobScheduler::class.java).getPendingJob(JOB_ID) != null
 
     private fun scheduleRetry(context: Context) {
         if (!isEnabled(context)) return

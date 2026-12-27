@@ -118,6 +118,26 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Starts the helper that follows dark mode for the day/night theme switch -->
+        <service
+            android:name=".features.theme.schedule.DarkModeWatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits for Shizuku to start the helper that follows dark mode" />
+        </service>
+        <!-- Switches the theme; started by that helper, so only the shell (DUMP) may do it -->
+        <service
+            android:name=".features.theme.schedule.ThemeSwitchService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.DUMP">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Applies the day or night theme when dark mode changes" />
+        </service>
+
         <!-- Every 15 minutes: suggest a theme refresh when the wallpaper's colours changed -->
         <service
             android:name=".features.theme.WallpaperWatchJob"

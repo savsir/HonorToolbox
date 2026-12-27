@@ -15,6 +15,11 @@
     public static void main(java.lang.String[]);
 }
 
+# The dark mode helper is started by class name with app_process (DarkModeWatchService)
+-keep class com.savsir.honortoolbox.features.theme.schedule.DarkModeWatchMain {
+    public static void main(java.lang.String[]);
+}
+
 # The volume key helper is started by class name with app_process (VolumeSkipService)
 -keep class com.savsir.honortoolbox.features.media.VolumeKeyMain {
     public static void main(java.lang.String[]);

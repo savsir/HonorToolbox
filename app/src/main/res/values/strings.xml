@@ -798,5 +798,6 @@
     <string name="theme_schedule_night_start">Night starts at</string>
     <string name="theme_schedule_no_answer">The theme helper did not answer (code %1$d): %2$s</string>
     <string name="theme_schedule_channel">Day and night theme</string>
+    <string name="theme_schedule_switching">Switching the theme…</string>
     <string name="theme_schedule_failed_title">The theme could not be switched</string>
 </resources>
