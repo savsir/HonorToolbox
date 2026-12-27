@@ -29,9 +29,10 @@ in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
 - Performance mode (`system/SmartModeStatus`) with a Quick Settings tile
 - Glass transparency (`system/transparency_value`) from 0 to 127; the system's own slider stops at 100
 - Island light (Android 13+): a coloured wave around Honor's own live island when it appears and when
-  it opens. A helper run with `app_process` follows the island through three SystemUI log tags and draws
-  an AGSL light on a surface of its own; the colours can come from the playing music's cover. No
-  accessibility service, overlay permission or screenshot (measured on MagicOS 11)
+  it opens. A helper run with `app_process` follows the island through a few SystemUI log tags and draws
+  an AGSL light on a surface of its own; the colours can come from the island itself (music cover,
+  Honor's colour for it or the app icon). No accessibility service, overlay permission or screenshot
+  (measured on MagicOS 11)
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
 - Hide the HD+ (VoLTE / Wi-Fi calling) status bar icon. The only feature that needs root, and only while
   changing it: a helper run as the system user stores a carrier config override that survives a reboot

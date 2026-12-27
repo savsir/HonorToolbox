@@ -772,8 +772,8 @@
     <string name="island_state_waiting">Shizuku bekleniyor…</string>
     <string name="island_unsupported">Android 13 veya üstü gerekir.</string>
     <string name="island_bank">Bazı bankacılık uygulamaları, bu uygulamadan bağımsız olarak Shizuku\'ya ya da USB hata ayıklamaya da itiraz eder. Seninki uyarı verirse ışığı kapat ve Shizuku\'yu durdur.</string>
-    <string name="island_color_cover">Kapak</string>
-    <string name="island_color_cover_note">Müzik çalarken renkler albüm kapağından, diğer durumlarda sistem temasından alınır.</string>
+    <string name="island_color_cover">Oto</string>
+    <string name="island_color_cover_note">Işık adanın kendi renklerini alır: müzik çalarken albüm kapağı, diğer adalarda (şarj, arama, zamanlayıcı…) Honor\'un adaya verdiği renk ya da uygulamanın simgesi. Hiçbiri yoksa sistem teması kullanılır.</string>
     <string name="island_toggle">Adayı ışıklandır</string>
     <string name="island_state_off">Kapalı</string>
     <string name="island_color">Renk</string>

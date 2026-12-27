@@ -40,6 +40,63 @@ internal object IslandLog {
     }
 }
 
+/**
+ * Which islands there are and what colour Honor gives each, from SystemUI's log. An island is known
+ * by the key of its notification, `user|package|id|tag|uid`; the media one is called [MEDIA].
+ */
+internal class IslandContents {
+
+    /** The islands shown, the newest and thus frontmost one last. */
+    private val shown = mutableListOf<String>()
+
+    /** 0xRRGGBB by key, also of islands hidden for now; Honor doesn't always log them again. */
+    private val colors = object : LinkedHashMap<String, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>): Boolean = size > 32
+    }
+
+    /** The island whose colour comes with the next line. */
+    private var filling: String? = null
+
+    /** Key of the island in front; null while none is known. */
+    val front: String? get() = shown.lastOrNull()
+
+    /** Honor's colour for the island in front; null when it only has the grey one for all others. */
+    val color: Long? get() = colors[front]?.takeIf(IslandPalette::isColored)
+
+    /** The app the island in front belongs to; null for the system itself, whose icon says nothing. */
+    val app: String? get() = front?.split('|')?.getOrNull(1)?.takeIf { it.isNotEmpty() && it !in SYSTEM }
+
+    /** True when [line] told something about the islands. */
+    fun read(line: String): Boolean {
+        FILLED.find(line)?.let { filling = it.groupValues[1]; return true }
+        COLOR.find(line)?.let {
+            val key = filling ?: return true
+            colors[key] = it.groupValues[1].toLong() and 0xFFFFFFL
+            filling = null
+            return true
+        }
+        ADDED.find(line)?.let {
+            shown -= it.groupValues[1]
+            shown += it.groupValues[1]
+            return true
+        }
+        REMOVED.find(line)?.let { shown -= it.groupValues[1]; return true }
+        return false
+    }
+
+    companion object {
+        const val MEDIA = "MediaCard"
+
+        private val SYSTEM = setOf("android", "com.android.systemui")
+
+        // A tag inside the key may have spaces; the key is then cut at the same place everywhere
+        private val FILLED = Regex("""^runInUI key: ([^\s,]+)""")
+        private val COLOR = Regex("""^setBoundaryColor: (-?\d+)""")
+        private val ADDED = Regex("""^add capsuleList size=\d+ key=([^\s,]+)""")
+        private val REMOVED = Regex("""^removeCapsule: key=([^\s,]+)""")
+    }
+}
+
 /** Lines the app writes with the shell's `log` command for [IslandLightMain]. */
 internal object IslandCommands {
     const val TAG = "HtbIslandLight"
@@ -55,7 +112,7 @@ internal object IslandCommands {
 internal data class IslandLightConfig(
     /** Percent. */
     val strength: Int = 100,
-    /** Take the colours from the cover while music plays. */
+    /** Take the colours from the island itself: the cover of playing music, else Honor's colour or the app's icon. */
     val fromCover: Boolean = false,
     /** 0xFFRRGGBB */
     val colors: List<Long> = IslandPalette.RAINBOW,

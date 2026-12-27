@@ -3,6 +3,7 @@ package com.savsir.honortoolbox.features.island
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.media.MediaMetadata
@@ -29,9 +30,10 @@ import kotlin.concurrent.thread
  *         <settings file> <log file>
  *
  * Lights up Honor's live island when it appears and when it opens. SystemUI writes both moments
- * and the island's edges to the system log; only the three log tags needed for that are read
- * ([LOG_FILTER]). The opened card's size comes from the touch region of its window, the colours
- * from the cover of the playing media session. The screen itself is never read.
+ * and the island's edges to the system log, and also which island it is and its colour; only the
+ * tags needed for that are read ([LOG_FILTER]). The opened card's size comes from the touch region
+ * of its window, the colours of the media island from the cover of the playing session. Neither the
+ * screen nor any notification's text is used.
  *
  * All of this was measured on MagicOS 11. If an update changes the log lines, the island just
  * stays without light. Runs on its own, also after MagicOS ended the app to free memory. The app
@@ -41,7 +43,8 @@ import kotlin.concurrent.thread
 object IslandLightMain {
 
     private val PLACE_FILTER = arrayOf("IconAvoid:I", "BaseCapsuleStatusBH:I")
-    private val LOG_FILTER = arrayOf(*PLACE_FILTER, "FluencyDetector:D", "${IslandCommands.TAG}:I")
+    private val CONTENT_FILTER = arrayOf("CapsuleViewFactory:I", "HnDynamicCapsuleSetLyt:I")
+    private val LOG_FILTER = arrayOf(*PLACE_FILTER, *CONTENT_FILTER, "FluencyDetector:D", "${IslandCommands.TAG}:I")
 
     private const val APPEARS = "Begin fluency detect: HOLE_TO_CAPSULE_ANIM"
     private const val OPENS = "Begin fluency detect: CAPSULE_TO_DYNAMIC_CARD_ANIM"
@@ -62,7 +65,11 @@ object IslandLightMain {
 
     // Only used by the log reader's thread from here on
     private var config = IslandLightConfig()
-    private var coverColors: List<Long>? = null
+    private val contents = IslandContents()
+
+    /** The colours found last and the island they belong to. */
+    private var islandColors: List<Long>? = null
+    private var colorsOf: String? = null
 
     /** The small island's place in px; null while it isn't known yet. */
     private var edges: IslandLog.Edges? = null
@@ -137,12 +144,12 @@ object IslandLightMain {
 
     private fun follow() {
         // An island that is already there: its place may still be in the log
-        logcat("-d", "-s", *PLACE_FILTER) { readPlace(it, live = false) }
+        logcat("-d", "-s", *PLACE_FILTER, *CONTENT_FILTER) { if (!contents.read(it)) readPlace(it, live = false) }
         // logcat starts with the last line from before, which may be an old event
         val from = SystemClock.uptimeMillis() + 400
         logcat("-T", "1", "-s", *LOG_FILTER) { line ->
             val live = SystemClock.uptimeMillis() >= from
-            if (!readPlace(line, live) && live) onEvent(line)
+            if (!contents.read(line) && !readPlace(line, live) && live) onEvent(line)
         }
     }
 
@@ -176,7 +183,7 @@ object IslandLightMain {
     private fun shrink() {
         val circle = small() ?: return
         // Colours first, as the light itself comes later here
-        useCoverColors()
+        useIslandColors()
         light(from = circle, to = circle, jump = true, delayMs = SHRINK_MS)
     }
 
@@ -185,7 +192,7 @@ object IslandLightMain {
         val island = small() ?: return
         appearsUntil = 0
         light(from = island.hole(), to = island)
-        useCoverColors()
+        useIslandColors()
         appearedAt = SystemClock.uptimeMillis()
     }
 
@@ -224,14 +231,14 @@ object IslandLightMain {
                 val card = openedCard(it)
                 if (card != null) lastCard = card
                 main.post { if (card != null) renderer.correctTarget(card) else renderer.fadeOut() }
-                useCoverColors()
+                useIslandColors()
             }
             CLOSES in line -> small()?.let { main.post { renderer.move(IslandMotion.CLOSE, it, now) } }
             line.startsWith(IslandCommands.RELOAD) -> config = readConfig()
             line.startsWith(IslandCommands.PREVIEW) -> {
                 config = readConfig()
                 (small() ?: placeholder()).let { light(from = it.hole(), to = it) }
-                useCoverColors()
+                useIslandColors()
             }
         }
     }
@@ -249,7 +256,7 @@ object IslandLightMain {
         val metrics = metrics(display)
         // Honor only shows the island like this in portrait
         if (display.state != Display.STATE_ON || metrics.widthPixels > metrics.heightPixels) return
-        val colors = coverColors.takeIf { config.fromCover } ?: config.colors
+        val colors = quickColors() ?: config.colors
         val strength = config.strength / 100f
         val room = if (opening) to.top + CARD_ROOM * metrics.density else to.bottom
         val show = Runnable {
@@ -263,11 +270,24 @@ object IslandLightMain {
         main.postDelayed(show, delayMs)
     }
 
-    /** Reading the cover takes a moment; the light is already on by then and changes over. */
-    private fun useCoverColors() {
+    /** What is known at once of the colours of the island in front. */
+    private fun quickColors(): List<Long>? = when {
+        !config.fromCover -> null
+        !isMedia() && contents.color != null -> contents.color?.let(IslandPalette::fromBrand)
+        else -> islandColors.takeIf { colorsOf == contents.front }
+    }
+
+    /** Also when no island is known, as the helper may have started after it appeared. */
+    private fun isMedia(): Boolean = contents.front.let { it == null || it == IslandContents.MEDIA }
+
+    /** Reading a cover or an icon takes a moment; the light is already on by then and changes over. */
+    private fun useIslandColors() {
         if (!config.fromCover) return
-        coverColors = runCatching { readCoverColors() }.onFailure { trace("cover colours: $it") }.getOrNull()
-        val colors = coverColors ?: config.colors
+        islandColors = runCatching {
+            if (isMedia()) readCoverColors() else contents.color?.let(IslandPalette::fromBrand) ?: readIconColors()
+        }.onFailure { trace("island colours: $it") }.getOrNull()
+        colorsOf = contents.front
+        val colors = islandColors ?: config.colors
         main.post { renderer.setColors(colors) }
     }
 
@@ -332,6 +352,17 @@ object IslandLightMain {
         val pixels = IntArray(64 * 64)
         little.getPixels(pixels, 0, 64, 0, 0, 64, 64)
         return IslandPalette.fromPixels(pixels)
+    }
+
+    /** From the icon of the app the island belongs to; null when that has no colour either. */
+    private fun readIconColors(): List<Long>? {
+        val icon = context.packageManager.getApplicationIcon(contents.app ?: return null)
+        val little = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 64, 64)
+        icon.draw(Canvas(little))
+        val pixels = IntArray(64 * 64)
+        little.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+        return IslandPalette.strongest(pixels)
     }
 
     private fun display(): Display =

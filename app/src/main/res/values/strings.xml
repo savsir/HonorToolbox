@@ -773,8 +773,8 @@
     <string name="island_state_waiting">Waiting for Shizuku…</string>
     <string name="island_unsupported">Needs Android 13 or newer.</string>
     <string name="island_bank">Some banking apps object to Shizuku or USB debugging itself, whatever this app does. If yours shows a warning, turn the light off and stop Shizuku.</string>
-    <string name="island_color_cover">Cover</string>
-    <string name="island_color_cover_note">While music plays, the colours come from its cover, otherwise from the system theme.</string>
+    <string name="island_color_cover">Auto</string>
+    <string name="island_color_cover_note">The light takes the island\'s own colours: the cover while music plays, otherwise the colour Honor gives the island (charging, call, timer…) or the app icon. Without any of these, the system theme is used.</string>
     <string name="island_toggle">Light up the island</string>
     <string name="island_state_off">Off</string>
     <string name="island_color">Colour</string>

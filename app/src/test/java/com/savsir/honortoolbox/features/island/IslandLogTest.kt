@@ -59,4 +59,39 @@ class IslandLogTest {
         assertEquals(config, IslandLightConfig.parse(config.format()))
         assertEquals(IslandLightConfig(), IslandLightConfig.parse(""))
     }
+
+    private val timer = "0|com.hihonor.deskclock|2147483645|null|10038"
+
+    @Test
+    fun `the island in front gives the colour`() {
+        val contents = IslandContents()
+        assertNull(contents.front)
+        assertTrue(contents.read("runInUI key: $timer"))
+        assertTrue(contents.read("setBoundaryColor: 1301236537"))
+        // Not on the screen yet, its app may be open
+        assertNull(contents.color)
+        contents.read("add capsuleList size=1 key=$timer ")
+        assertEquals(0x8F4B39L, contents.color)
+        assertEquals("com.hihonor.deskclock", contents.app)
+
+        contents.read("add capsuleList size=2 key=${IslandContents.MEDIA} ")
+        assertEquals(IslandContents.MEDIA, contents.front)
+        assertNull(contents.color)
+        assertNull(contents.app)
+        contents.read("removeCapsule: key=${IslandContents.MEDIA},isShowAnim=true,capsuleSize=1")
+        assertEquals(timer, contents.front)
+        contents.read("removeCapsule: key=$timer,isShowAnim=true,capsuleSize=0")
+        assertNull(contents.front)
+    }
+
+    @Test
+    fun `Honor's grey for islands without a colour doesn't count`() {
+        val contents = IslandContents()
+        contents.read("runInUI key: 0|com.example|1|null|10001")
+        contents.read("setBoundaryColor: ${0x4D9E9FA2}")
+        contents.read("add capsuleList size=1 key=0|com.example|1|null|10001 ")
+        assertNull(contents.color)
+        assertEquals("com.example", contents.app)
+        assertFalse(contents.read("content: runInUI key: 0|com.other|1|null|10001, textColor: -1"))
+    }
 }

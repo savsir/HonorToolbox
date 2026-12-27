@@ -34,7 +34,7 @@ import java.io.File
 object IslandLight {
 
     enum class ColorMode(@StringRes val labelRes: Int) {
-        /** From the cover of the playing music, otherwise as [THEME]. */
+        /** From the island itself: cover, Honor's colour or app icon; without any of them as [THEME]. */
         COVER(R.string.island_color_cover),
         THEME(R.string.island_color_theme),
         RAINBOW(R.string.island_color_rainbow),

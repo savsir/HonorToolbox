@@ -26,8 +26,21 @@ internal object IslandPalette {
         return listOf(shifted(0f), shifted(28f), shifted(0f, saturation = 0.65f), shifted(-28f))
     }
 
+    /** Whether [argb] has a hue to speak of. */
+    fun isColored(argb: Long): Boolean =
+        HsvColor.fromArgb(0xFF000000L or (argb and 0xFFFFFFL)).let { it.saturation >= 0.22f && it.value >= 0.2f }
+
+    /** As [around], for one of Honor's colours: those are made for a thin line and too dull as light. */
+    fun fromBrand(argb: Long): List<Long> {
+        val c = HsvColor.fromArgb(0xFF000000L or (argb and 0xFFFFFFL))
+        return around(c.copy(saturation = c.saturation.coerceIn(0.7f, 0.9f), value = 1f).toArgb())
+    }
+
+    /** As [strongest], with a pale light for pictures without any colour. */
+    fun fromPixels(pixels: IntArray): List<Long> = strongest(pixels) ?: PALE
+
     /** The strongest hues among [pixels]. Dark and grey ones (the island itself, text) don't count. */
-    fun fromPixels(pixels: IntArray): List<Long> {
+    fun strongest(pixels: IntArray): List<Long>? {
         val weight = FloatArray(BINS)
         val hue = FloatArray(BINS)
         val saturation = FloatArray(BINS)
@@ -41,13 +54,13 @@ internal object IslandPalette {
             saturation[bin] += c.saturation * w
         }
         val order = weight.indices.sortedByDescending { weight[it] }
-        val strongest = weight[order.first()]
+        val most = weight[order.first()]
         // Less than about one coloured pixel in a hundred is noise
-        if (strongest < pixels.size * 0.005f) return PALE
+        if (most < pixels.size * 0.005f) return null
 
         val chosen = mutableListOf<Int>()
         for (bin in order) {
-            if (chosen.size == 3 || weight[bin] < strongest * 0.15f) break
+            if (chosen.size == 3 || weight[bin] < most * 0.15f) break
             if (chosen.all { distance(it, bin) >= 2 }) chosen += bin
         }
         val colors = chosen.map { bin ->
