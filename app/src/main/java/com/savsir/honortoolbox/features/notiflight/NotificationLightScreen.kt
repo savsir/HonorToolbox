@@ -93,7 +93,7 @@ fun NotificationLightScreen(nav: Navigator) {
     ) {
         if (!NotificationLight.supported) item(key = "unsupported") { InfoText(stringResource(R.string.island_unsupported)) }
         item(key = "toggle") {
-            SegmentCard(shape = segmentShape(0, 5)) {
+            SegmentCard(shape = segmentShape(0, if (on) 5 else 1)) {
                 SwitchRow(
                     title = stringResource(R.string.notif_light_toggle),
                     note = stringResource(
@@ -115,6 +115,8 @@ fun NotificationLightScreen(nav: Navigator) {
                 }
             }
         }
+        // Nothing below matters while the light is off
+        if (!on) return@ToolScaffold
         item(key = "place") {
             SegmentCard(shape = segmentShape(1, 5)) {
                 Text(stringResource(R.string.notif_light_place), style = MaterialTheme.typography.titleSmall)
@@ -191,7 +193,7 @@ fun NotificationLightScreen(nav: Navigator) {
                 )
                 FilledTonalButton(
                     onClick = { NotificationLight.preview(context) },
-                    enabled = on && state == NotificationLight.State.WATCHING,
+                    enabled = state == NotificationLight.State.WATCHING,
                 ) { Text(stringResource(R.string.island_try)) }
             }
         }
