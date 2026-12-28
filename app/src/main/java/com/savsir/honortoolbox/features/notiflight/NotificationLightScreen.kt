@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -38,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -55,8 +53,9 @@ import com.savsir.honortoolbox.ui.components.ShapedIcon
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentColors
+import com.savsir.honortoolbox.ui.components.segmentShape
 
-/** Turns [NotificationLight] on or off; below that the chosen apps and, in one line, how the light looks. */
+/** Turns [NotificationLight] on or off; below that, in one line, how the light looks, and the chosen apps. */
 @SuppressLint("InlinedApi")
 @Composable
 fun NotificationLightScreen(nav: Navigator) {
@@ -92,7 +91,7 @@ fun NotificationLightScreen(nav: Navigator) {
             }
             item(key = "toggle") {
                 val silenced = on && look.quiet && doNotDisturb
-                SegmentCard {
+                SegmentCard(shape = segmentShape(0, if (on) 2 else 1)) {
                     SwitchRow(
                         title = stringResource(R.string.notif_light_toggle),
                         note = stringResource(
@@ -118,6 +117,26 @@ fun NotificationLightScreen(nav: Navigator) {
             }
             // Nothing below matters while the light is off
             if (!on) return@ToolScaffold
+
+            item(key = "look") {
+                SegmentedListItem(
+                    onClick = { editingLook = true },
+                    shapes = ListItemDefaults.segmentedShapes(1, 2),
+                    colors = segmentColors(),
+                    leadingContent = { ShapedIcon(Icons.Rounded.Palette) },
+                    supportingContent = {
+                        Text(
+                            stringResource(
+                                R.string.notif_light_look_summary,
+                                stringResource(look.place.labelRes), stringResource(look.mode.labelRes), look.seconds,
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+                ) { Text(stringResource(R.string.notif_light_look)) }
+            }
 
             item(key = "apps") { SectionHeader(stringResource(R.string.notif_light_section_chosen)) }
             when {
@@ -150,27 +169,6 @@ fun NotificationLightScreen(nav: Navigator) {
                 }
                 shizuku.isReady -> item(key = "loading") { LoadingBlock() }
                 else -> item(key = "not-ready") { InfoText(stringResource(R.string.shizuku_not_ready)) }
-            }
-
-            item(key = "look") {
-                SegmentedListItem(
-                    onClick = { editingLook = true },
-                    shapes = ListItemDefaults.segmentedShapes(0, 1),
-                    colors = segmentColors(),
-                    modifier = Modifier.padding(top = 20.dp),
-                    leadingContent = { ShapedIcon(Icons.Rounded.Palette) },
-                    supportingContent = {
-                        Text(
-                            stringResource(
-                                R.string.notif_light_look_summary,
-                                stringResource(look.place.labelRes), stringResource(look.mode.labelRes), look.seconds,
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
-                ) { Text(stringResource(R.string.notif_light_look)) }
             }
         }
     }
