@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -70,7 +71,9 @@ private class Palette(private val theme: ThemeSpec, private val variant: Variant
     val slider = r(ThemeRegion.QS_SLIDERS)
     val onSlider = Color(HonorColorPack.sliderGlyphColor(theme).toInt())
     private val iconColor = ThemeRegion.SETTINGS_ICONS.color(theme, variant)
-    val icon = Color(iconColor.toInt())
+    val icon = HonorColorPack.iconPlateColors(iconColor, theme.iconPlate).let { (top, bottom) ->
+        Brush.verticalGradient(listOf(Color(top.toInt()), Color(bottom.toInt())))
+    }
     val onIcon = Color(HonorColorPack.qsContentColor(iconColor).toInt())
     val onPage = contentColorOn(page)
     val onCard = contentColorOn(card)

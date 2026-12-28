@@ -414,6 +414,8 @@
     <string name="cc_tone_dark">Dark</string>
     <string name="cc_tone_light">Light</string>
     <string name="cc_tone_vivid_body">Bolder tones that match the vivid themed icons</string>
+    <string name="icon_plate_gradient">Gradient icon plate</string>
+    <string name="icon_plate_gradient_body">Lighter at the top, like Honor’s own Settings icons. Off: one flat colour</string>
     <string name="region_light_hint">The dark mode colour is derived from this one.</string>
     <string name="region_dark_hint">Changes only the dark mode colour.</string>
     <string name="region_contrast_note">Darkened if needed so the white thumb or icon on it stays readable.</string>

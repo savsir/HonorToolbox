@@ -252,6 +252,7 @@ fun ThemeEditorScreen(nav: Navigator, name: String?) {
                     included = honor.groups,
                     onIncluded = honor::setIncluded,
                     onControlCenterTone = { theme = t.copy(controlCenterTone = it) },
+                    onIconPlate = { theme = t.copy(iconPlate = it) },
                 )
             }
         }

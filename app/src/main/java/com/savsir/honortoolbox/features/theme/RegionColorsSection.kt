@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,7 +54,8 @@ import com.savsir.honortoolbox.ui.components.ToolSwitch
  * only the dark colour. [onClear] hands a region back to the suggestion or the main colour.
  * With [included], each region also gets a switch that puts it in the Honor theme or leaves it
  * on the phone's own colour. With [onControlCenterTone], the Control Center category also offers
- * the dark or light tone, each also vivid, for its "on" colours.
+ * the dark or light tone, each also vivid, for its "on" colours. With [onIconPlate], the Settings
+ * category offers a gradient or flat icon plate.
  */
 @Composable
 fun ColumnScope.RegionColorsContent(
@@ -66,6 +68,7 @@ fun ColumnScope.RegionColorsContent(
     included: Set<ThemeRegion>? = null,
     onIncluded: ((ThemeRegion, Boolean) -> Unit)? = null,
     onControlCenterTone: ((ControlCenterTone) -> Unit)? = null,
+    onIconPlate: ((IconPlate) -> Unit)? = null,
 ) {
     var editing by rememberSaveable { mutableStateOf<ThemeRegion?>(null) }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -100,19 +103,13 @@ fun ColumnScope.RegionColorsContent(
                         tone.light,
                         { onControlCenterTone(ControlCenterTone.of(light = it, vivid = tone.vivid)) },
                     ) { stringResource(if (it) R.string.cc_tone_light else R.string.cc_tone_dark) }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.icons_vivid), style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                stringResource(R.string.cc_tone_vivid_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        ToolSwitch(tone.vivid) { onControlCenterTone(ControlCenterTone.of(tone.light, vivid = it)) }
+                    OptionRow(R.string.icons_vivid, R.string.cc_tone_vivid_body, tone.vivid) {
+                        onControlCenterTone(ControlCenterTone.of(tone.light, vivid = it))
+                    }
+                }
+                if (category == RegionCategory.SETTINGS && onIconPlate != null) {
+                    OptionRow(R.string.icon_plate_gradient, R.string.icon_plate_gradient_body, theme.iconPlate == IconPlate.GRADIENT) {
+                        onIconPlate(if (it) IconPlate.GRADIENT else IconPlate.FLAT)
                     }
                 }
                 regions.forEach { region ->
@@ -144,6 +141,25 @@ fun ColumnScope.RegionColorsContent(
             },
             onDismiss = { editing = null },
         )
+    }
+}
+
+/** A category-wide option: title and explanation with a switch. */
+@Composable
+private fun OptionRow(@StringRes title: Int, @StringRes body: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ToolSwitch(checked, onCheckedChange = onChange)
     }
 }
 

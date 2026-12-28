@@ -69,6 +69,8 @@ data class ThemeSpec(
     val regions: Map<ThemeRegion, RegionColor> = emptyMap(),
     /** Tone of the Control Center's "on" colours: dark or light, each also vivid. */
     val controlCenterTone: ControlCenterTone = ControlCenterTone.DARK,
+    /** Plate fill of the Settings list icons. */
+    val iconPlate: IconPlate = IconPlate.FLAT,
 ) {
     fun color(role: ThemeRole, variant: Variant): Long =
         (if (variant == Variant.DARK) dark else light)[role] ?: DEFAULT_LIGHT.getValue(role)
@@ -115,6 +117,7 @@ data class ThemeSpec(
         .put("targets", JSONArray(targets.map { it.toJson() }))
         .apply { if (regions.isNotEmpty()) put("regions", ThemeRegion.toJson(regions)) }
         .apply { if (controlCenterTone != ControlCenterTone.DARK) put("controlCenterTone", controlCenterTone.id) }
+        .apply { if (iconPlate != IconPlate.FLAT) put("iconPlate", iconPlate.id) }
         .toString(2)
 
     companion object {
@@ -175,6 +178,7 @@ data class ThemeSpec(
                 style = MonetTheme.Style.of(o.optString("style")) ?: MonetTheme.Style.TONAL_SPOT,
                 regions = ThemeRegion.fromJson(o.optJSONObject("regions")),
                 controlCenterTone = ControlCenterTone.of(o.optString("controlCenterTone")) ?: ControlCenterTone.DARK,
+                iconPlate = IconPlate.of(o.optString("iconPlate")) ?: IconPlate.FLAT,
             )
         }
 

@@ -305,6 +305,7 @@ fun LazyListScope.honorSectionContent(
                     included = honor.groups,
                     onIncluded = honor::setIncluded,
                     onControlCenterTone = controller::setControlCenterTone,
+                    onIconPlate = controller::setIconPlate,
                 )
             }
         }

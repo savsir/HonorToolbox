@@ -35,10 +35,11 @@ import java.util.zip.ZipOutputStream
  *   `theme.xml`, `night/theme.xml` and, for MagicUI kit colours inside that app,
  *   `framework-res-hnext/theme.xml` and its `night/` twin: `<resources><color name=…>`, by
  *   resource name. Files under `night/` get the dark variant.
- * - Settings icons: the list icons as images, plate in the theme colour with a white glyph,
- *   painted from the masks in `assets/hnt_icons/` (made by `tools/extract_hnt_icons.py` from
- *   Dark_Olive) and written under every drawable name and folder `hnt_icons.json` lists. Icons
- *   it does not name still follow: their plate colours are set by name in [SETTINGS_ICON_COLORS].
+ * - Settings icons: the list icons as images, plate in the theme colour (a gradient or flat, see
+ *   [IconPlate]) with a pale or deep glyph, painted from the masks in `assets/hnt_icons/` (made by
+ *   `tools/extract_hnt_icons.py` from the stock apps' own icons) and written under every drawable
+ *   name and folder `hnt_icons.json` lists. Icons it does not name still follow: their plate
+ *   colours are set by name in [SETTINGS_ICON_COLORS].
  * - Blue the template theme missed: colours in [EXTRA_COLORS], tab animations in [BLANK_TAB_ANIMS].
  * - Each colour goes to a [ThemeRegion] ([classify]) and takes that region's colour.
  * - `wallpaper/` with the user's current wallpaper as [WALLPAPER_FILES]. Applied as a whole theme,
@@ -343,6 +344,25 @@ object HonorColorPack {
         return Hct.from(hct.hue, chroma.coerceAtMost(8.0), 99.0).toInt().toLong() and 0xFFFFFFFFL
     }
 
+    /** How far the top of a gradient icon plate goes towards white, about as far as stock's. */
+    private const val PLATE_LIGHTEN = 0.3
+
+    /**
+     * Top and bottom colour of a Settings icon plate: [plate] at the bottom and, on
+     * [IconPlate.GRADIENT], a lighter one at the top, held back where the glyph would drop below 3:1.
+     */
+    internal fun iconPlateColors(plate: Long, style: IconPlate): Pair<Long, Long> {
+        if (style == IconPlate.FLAT) return plate to plate
+        val glyphLum = luminance(qsContentColor(plate))
+        val top = generateSequence(PLATE_LIGHTEN) { it - 0.05 }.takeWhile { it > 0.01 }
+            .map { blend(plate, 0xFFFFFFFF, it) }
+            .firstOrNull {
+                val lum = luminance(it)
+                (maxOf(lum, glyphLum) + 0.05) / (minOf(lum, glyphLum) + 0.05) >= 3.0
+            }
+        return (top ?: plate) to plate
+    }
+
     private enum class Shade { LIGHTER, BASE }
 
     /**
@@ -479,10 +499,10 @@ object HonorColorPack {
     }
 
     /**
-     * A mask from `assets/hnt_icons/` as a PNG: grey 0 is the plate painted [base], grey 255 is
-     * the glyph painted [glyph]; alpha kept.
+     * A mask from `assets/hnt_icons/` as a PNG: grey 0 is the plate, painted from [plate]'s first
+     * colour at the top to its second at the bottom, grey 255 the glyph painted [glyph]; alpha kept.
      */
-    private fun paintIcon(context: Context, key: String, base: Long, glyph: Long): ByteArray {
+    private fun paintIcon(context: Context, key: String, plate: Pair<Long, Long>, glyph: Long): ByteArray {
         val options = BitmapFactory.Options().apply { inPremultiplied = false }
         val mask = context.assets.open("hnt_icons/$key.png").use { BitmapFactory.decodeStream(it, null, options) }
             ?: error("hnt_icons/$key.png")
@@ -491,21 +511,21 @@ object HonorColorPack {
         val px = IntArray(w * h)
         mask.getPixels(px, 0, w, 0, 0, w, h)
         mask.recycle()
-        val br = (base shr 16 and 0xFF).toInt()
-        val bg = (base shr 8 and 0xFF).toInt()
-        val bb = (base and 0xFF).toInt()
+        val rows = IntArray(h) { y -> blend(plate.first, plate.second, y / (h - 1.0).coerceAtLeast(1.0)).toInt() }
         val gr = (glyph shr 16 and 0xFF).toInt()
         val gg = (glyph shr 8 and 0xFF).toInt()
         val gb = (glyph and 0xFF).toInt()
         for (i in px.indices) {
             val p = px[i]
             val t = p and 0xFF
+            val base = rows[i / w]
             fun ch(b: Int, g: Int): Int {
                 val delta = (g - b) * t
                 val rounded = (delta + if (delta >= 0) 127 else -127) / 255
                 return (b + rounded).coerceIn(0, 255)
             }
-            px[i] = (p and -0x1000000) or (ch(br, gr) shl 16) or (ch(bg, gg) shl 8) or ch(bb, gb)
+            px[i] = (p and -0x1000000) or (ch(base shr 16 and 0xFF, gr) shl 16) or
+                (ch(base shr 8 and 0xFF, gg) shl 8) or ch(base and 0xFF, gb)
         }
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         out.setPixels(px, 0, w, 0, 0, w, h)
@@ -520,14 +540,16 @@ object HonorColorPack {
         val lightGlyph = qsContentColor(lightPlate)
         val darkPlate = ThemeRegion.SETTINGS_ICONS.color(theme, Variant.DARK)
         val darkGlyph = qsContentColor(darkPlate)
+        val lightColors = iconPlateColors(lightPlate, theme.iconPlate)
+        val darkColors = iconPlateColors(darkPlate, theme.iconPlate)
         val dayDirs = icons.dirs.filter { !it.contains("-night") }
         val nightDirs = (icons.dirs.filter { it.contains("-night") } + dayDirs.map { "night/$it" }).distinct()
         val paintedLight = HashMap<String, ByteArray>()
         val paintedDark = HashMap<String, ByteArray>()
         return icons.modules.mapValues { (_, masks) ->
             masks.flatMap { (key, names) ->
-                val lightPng = paintedLight.getOrPut(key) { paintIcon(context, key, lightPlate, lightGlyph) }
-                val darkPng = paintedDark.getOrPut(key) { paintIcon(context, key, darkPlate, darkGlyph) }
+                val lightPng = paintedLight.getOrPut(key) { paintIcon(context, key, lightColors, lightGlyph) }
+                val darkPng = paintedDark.getOrPut(key) { paintIcon(context, key, darkColors, darkGlyph) }
                 // A .webp name gets PNG data too: the theme engine decodes whatever is there
                 dayDirs.flatMap { dir -> names.map { "$dir/$it" to lightPng } } +
                     nightDirs.flatMap { dir -> names.map { "$dir/$it" to darkPng } }
@@ -745,7 +767,8 @@ object HonorColorPack {
                 val base = darkForWhite(ThemeRegion.SETTINGS_ICONS.color(theme, variant), 3.0)
                 iconColors.forEach { (name, shade) ->
                     if (emitted.add(name)) {
-                        lines += colorLine(name, "", if (shade == Shade.LIGHTER) blend(base, 0xFFFFFFFF, 0.3) else base)
+                        val lighter = shade == Shade.LIGHTER && theme.iconPlate == IconPlate.GRADIENT
+                        lines += colorLine(name, "", if (lighter) blend(base, 0xFFFFFFFF, PLATE_LIGHTEN) else base)
                     }
                 }
             }

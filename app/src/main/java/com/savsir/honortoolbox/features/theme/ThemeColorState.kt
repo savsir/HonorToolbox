@@ -30,6 +30,8 @@ data class ActiveColor(
     val harmony: RegionHarmony? = null,
     /** Tone of the Control Center's "on" colours: dark or light, each also vivid. */
     val controlCenterTone: ControlCenterTone = ControlCenterTone.DARK,
+    /** Plate fill of the Settings list icons. */
+    val iconPlate: IconPlate = IconPlate.FLAT,
 ) {
     fun effectiveSeed(): Int = seed ?: light.toInt()
 
@@ -70,6 +72,8 @@ data class ActiveColor(
 
     fun withControlCenterTone(tone: ControlCenterTone): ActiveColor = copy(controlCenterTone = tone)
 
+    fun withIconPlate(plate: IconPlate): ActiveColor = copy(iconPlate = plate)
+
     /** Every region back on the main colour, suggestions off. */
     fun withoutRegions(): ActiveColor = copy(regions = emptyMap(), harmony = null)
 
@@ -94,7 +98,7 @@ data class ActiveColor(
             ThemeRole.FLOATING,
         ).fold(base) { t, role ->
             t.with(role, Variant.LIGHT, light).with(role, Variant.DARK, dark)
-        }.copy(regions = regions, controlCenterTone = controlCenterTone)
+        }.copy(regions = regions, controlCenterTone = controlCenterTone, iconPlate = iconPlate)
     }
 }
 
@@ -109,6 +113,7 @@ private object ThemeColorPrefs {
     private const val KEY_REGIONS = "regions"
     private const val KEY_HARMONY = "harmony"
     private const val KEY_CC_TONE = "control_center_tone"
+    private const val KEY_ICON_PLATE = "icon_plate"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -128,6 +133,7 @@ private object ThemeColorPrefs {
                 .orEmpty(),
             harmony = RegionHarmony.of(p.getString(KEY_HARMONY, null)),
             controlCenterTone = ControlCenterTone.of(p.getString(KEY_CC_TONE, null)) ?: defaults.controlCenterTone,
+            iconPlate = IconPlate.of(p.getString(KEY_ICON_PLATE, null)) ?: defaults.iconPlate,
         )
     }
 
@@ -140,6 +146,7 @@ private object ThemeColorPrefs {
             putString(KEY_REGIONS, ThemeRegion.toJson(value.regions).toString())
             if (value.harmony != null) putString(KEY_HARMONY, value.harmony.id) else remove(KEY_HARMONY)
             putString(KEY_CC_TONE, value.controlCenterTone.id)
+            putString(KEY_ICON_PLATE, value.iconPlate.id)
             if (value.seed != null) {
                 putBoolean(KEY_HAS_SEED, true)
                 putInt(KEY_SEED, value.seed)
@@ -182,6 +189,8 @@ class ActiveColorController internal constructor(
         update(state.withRegionColor(region, argb, editingDark, exact))
 
     fun setControlCenterTone(tone: ControlCenterTone) = update(state.withControlCenterTone(tone))
+
+    fun setIconPlate(plate: IconPlate) = update(state.withIconPlate(plate))
 
     fun clearRegion(region: ThemeRegion) = update(state.withoutRegion(region))
 

@@ -47,6 +47,16 @@ enum class ControlCenterTone(
     }
 }
 
+/** How the plate of a Settings list icon is filled: lighter at the top like Honor's own icons, or one colour. */
+enum class IconPlate(val id: String) {
+    GRADIENT("gradient"),
+    FLAT("flat");
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id }
+    }
+}
+
 /**
  * A part of the system UI that can take its own colour in the Honor colour theme
  * ([HonorColorPack]), like Theme Park's per-area colours. Without an entry in

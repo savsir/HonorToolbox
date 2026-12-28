@@ -115,7 +115,7 @@ device info* and, if a command failed, the report shared from the command log.
 
 The scripts in `tools/` generate the Honor theme's files in `app/src/main/assets`:
 - `extract_hnt_colors.py`: colour names (`hnt_colors.json`), from a known-good theme
-- `extract_hnt_icons.py`: Settings icon masks (`hnt_icons/`, `hnt_icons.json`), from a known-good theme
+- `extract_hnt_icons.py`: Settings icon masks (`hnt_icons/`, `hnt_icons.json`), from the phone's own apps
 - `build_metro_font.py` and `build_metro_clock_json.py`: the Metro clock's font and layouts
 
 ## Building

@@ -190,6 +190,29 @@ class ThemeColorStateTest {
     }
 
     @Test
+    fun `icon plate style survives the theme file and defaults to flat`() {
+        val gradient = ActiveColor().withIconPlate(IconPlate.GRADIENT).toThemeSpec("t")
+        assertEquals(IconPlate.GRADIENT, ThemeSpec.fromJson(gradient.toJson()).iconPlate)
+
+        val flat = ActiveColor().toThemeSpec("t")
+        assertTrue("iconPlate" !in flat.toJson())
+        assertEquals(IconPlate.FLAT, ThemeSpec.fromJson(flat.toJson()).iconPlate)
+    }
+
+    @Test
+    fun `gradient icon plate is lighter at the top and keeps the glyph readable`() {
+        for (plate in listOf(0xFF2B4BC8, 0xFFB7C4FF, 0xFF904B3C, 0xFF2E7D32, 0xFF7A7A7A, 0xFF000000)) {
+            assertEquals(plate to plate, HonorColorPack.iconPlateColors(plate, IconPlate.FLAT))
+            val (top, bottom) = HonorColorPack.iconPlateColors(plate, IconPlate.GRADIENT)
+            assertEquals(plate, bottom)
+            assertTrue(wcagLum(top) >= wcagLum(bottom))
+            val glyph = wcagLum(HonorColorPack.qsContentColor(plate))
+            val contrast = (maxOf(glyph, wcagLum(top)) + 0.05) / (minOf(glyph, wcagLum(top)) + 0.05)
+            assertTrue("%08X: %.2f".format(plate, contrast), contrast >= 3.0)
+        }
+    }
+
+    @Test
     fun `monetIconTones provides distinct vivid backgrounds for both light and dark`() {
         val tones = WallpaperPalette.monetIconTones(0xFF2B4BC8.toInt())
         assertNotEquals(tones.lightBg, tones.lightVividBg)
