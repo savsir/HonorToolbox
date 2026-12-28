@@ -31,6 +31,34 @@ class NotificationEventsTest {
     }
 
     @Test
+    fun `an event broken up by its tag, as WhatsApp's are`() {
+        val lines = EventLines()
+        assertNull(lines.add("[10279,17955,com.whatsapp,1,1g7051tR/wzQ="))
+        val whole = lines.add(
+            ",0,Notification(channel=*** shortcut=1@lid defaults=0 flags=0 color=0xff21c063 groupKey=group_key_messages " +
+                "vis=PRIVATE publicVersion=Notification(channel=*** defaults=0 flags=0 color=0xff21c063 vis=PRIVATE)) " +
+                "contentViewSize = 0 bigContentViewSize = 0 N = 6,1,1]",
+        )!!
+        val posted = PostedNotification.parse(whole)!!
+        assertEquals("0|com.whatsapp|1|1g7051tR/wzQ=\n|", posted.keyPrefix)
+        assertEquals(0x21c063L, posted.color)
+        assertTrue(posted.isUpdate)
+        assertTrue(posted.isNews)
+    }
+
+    @Test
+    fun `whole events and other lines pass through`() {
+        val lines = EventLines()
+        assertEquals(event(), lines.add(event()))
+        assertEquals("other", lines.add("other"))
+        // Cut off, and never continued
+        assertNull(lines.add("[10279,17955,com.whatsapp,1,abc"))
+        assertEquals(NotificationLightCommands.RELOAD, lines.add(NotificationLightCommands.RELOAD))
+        assertNull(lines.add("[10279,17955,com.whatsapp,1,abc"))
+        assertEquals(event(), lines.add(event()))
+    }
+
+    @Test
     fun `an update is news unless it only shows progress`() {
         assertTrue(PostedNotification.parse(event(end = "N = 3,1,1]"))!!.isNews)
         val playing = PostedNotification.parse(event(flags = "ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE", end = "N = 3,1,1]"))!!

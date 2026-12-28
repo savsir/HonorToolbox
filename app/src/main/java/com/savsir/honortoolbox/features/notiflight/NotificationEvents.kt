@@ -22,13 +22,19 @@ internal data class PostedNotification(
         const val EVENT = "notification_enqueue"
 
         // [uid,pid,package,id,tag,user,Notification(… flags=A|B …) …,status,app_provided]
-        private val LINE = Regex("""^\[-?\d+,-?\d+,([^,]+),(-?\d+),(.*?),(-?\d+),Notification\(""")
+        private val LINE = Regex("""^\[-?\d+,-?\d+,([^,]+),(-?\d+),(.*?),(-?\d+),Notification\(""", RegexOption.DOT_MATCHES_ALL)
         private val FLAGS = Regex("""\bflags=(\S+)""")
 
         private val COLOR = Regex("""\bcolor=0x([0-9a-fA-F]+)""")
 
         /** Older versions of Android end the line with the status. */
         private val STATUS = Regex(""",(\d+)(?:,\d+)?\]\s*$""")
+
+        private val START = Regex("""^\[-?\d+,-?\d+,[^,]+,-?\d+,""")
+
+        fun starts(line: String): Boolean = START.containsMatchIn(line)
+
+        fun ends(line: String): Boolean = STATUS.containsMatchIn(line)
 
         /** [line] is as `logcat -v raw` prints the event; null when it is something else. */
         fun parse(line: String): PostedNotification? {
@@ -50,6 +56,35 @@ internal data class PostedNotification(
                 color = (COLOR.find(line, match.range.last)?.groupValues?.get(1)?.toLongOrNull(16) ?: 0L) and 0xFFFFFFL,
             )
         }
+    }
+}
+
+/**
+ * Puts events back together that logcat prints on several lines, because a tag may have line breaks:
+ * WhatsApp's tags of single chats end with one.
+ */
+internal class EventLines {
+
+    private val parts = mutableListOf<String>()
+
+    /** The whole event once [line] ends it, any other line as it is, or null while more is to come. */
+    fun add(line: String): String? {
+        when {
+            PostedNotification.starts(line) -> parts.clear()
+            parts.isEmpty() -> return line
+            // The rest of an event that was cut off never comes
+            line.startsWith(NotificationLightCommands.PREFIX) || parts.size == MAX_LINES -> {
+                parts.clear()
+                return line
+            }
+        }
+        parts += line
+        if (!PostedNotification.ends(line)) return null
+        return parts.joinToString("\n").also { parts.clear() }
+    }
+
+    private companion object {
+        const val MAX_LINES = 8
     }
 }
 
@@ -163,12 +198,13 @@ internal object LightApps {
 /** Lines the app writes with the shell's `log` command for [NotificationLightMain]. */
 internal object NotificationLightCommands {
     const val TAG = "HtbNotifLight"
+    const val PREFIX = "notification-light:"
 
     /** The settings file changed. */
-    const val RELOAD = "notification-light:reload"
+    const val RELOAD = "${PREFIX}reload"
 
     /** Show the light once. */
-    const val PREVIEW = "notification-light:preview"
+    const val PREVIEW = "${PREFIX}preview"
 }
 
 /** The settings file between the app and [NotificationLightMain]. */

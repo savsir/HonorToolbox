@@ -105,13 +105,14 @@ object NotificationLightMain {
 
     private fun follow() {
         logcat("-d", "-s", *PLACE_FILTER) { readPlace(it) }
+        val events = EventLines()
         // logcat starts with the last line from before, which may be an old event
         val from = SystemClock.uptimeMillis() + 400
         logcat(
             "-b", "main,system,events", "-T", "1", "-s",
             *PLACE_FILTER, "${PostedNotification.EVENT}:I", "${NotificationLightCommands.TAG}:I",
         ) { line ->
-            if (!readPlace(line) && SystemClock.uptimeMillis() >= from) onEvent(line)
+            if (!readPlace(line) && SystemClock.uptimeMillis() >= from) events.add(line)?.let(::onEvent)
         }
     }
 
