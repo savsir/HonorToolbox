@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -55,13 +56,16 @@ import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ShapedIcon
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
+import com.savsir.honortoolbox.ui.components.rememberLauncher
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
+import com.savsir.honortoolbox.ui.components.urlIntent
 
 /** The app's own preferences: language, look, automatic re-apply and app updates. */
 @Composable
 fun SettingsScreen(nav: Navigator) {
     val context = LocalContext.current
+    val launch = rememberLauncher()
     val themeMode by AppSettings.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by AppSettings.dynamicColor.collectAsStateWithLifecycle()
     val language = remember { AppSettings.language(context) }
@@ -177,7 +181,7 @@ fun SettingsScreen(nav: Navigator) {
         item(key = "app-header") { SectionHeader(stringResource(R.string.settings_app)) }
         item(key = "update") {
             LinkRow(
-                0, 3, Icons.Rounded.SystemUpdate,
+                0, 4, Icons.Rounded.SystemUpdate,
                 MaterialShapes.Cookie6Sided, cs.primaryContainer, cs.onPrimaryContainer,
                 stringResource(R.string.app_update_title),
                 stringResource(R.string.app_update_version, BuildConfig.VERSION_NAME),
@@ -185,14 +189,22 @@ fun SettingsScreen(nav: Navigator) {
         }
         item(key = "setup") {
             LinkRow(
-                1, 3, Icons.Rounded.Build,
+                1, 4, Icons.Rounded.Build,
                 MaterialShapes.Cookie9Sided, cs.secondaryContainer, cs.onSecondaryContainer,
                 stringResource(R.string.setup_assistant), null,
             ) { nav.go(Screen.SHIZUKU_SETUP) }
         }
+        item(key = "support") {
+            LinkRow(
+                2, 4, Icons.Rounded.Forum,
+                MaterialShapes.Clover4Leaf, cs.tertiaryContainer, cs.onTertiaryContainer,
+                stringResource(R.string.support_title),
+                stringResource(R.string.support_sub),
+            ) { launch(urlIntent(BuildConfig.SUPPORT_URL)) }
+        }
         item(key = "about") {
             LinkRow(
-                2, 3, Icons.Rounded.Info,
+                3, 4, Icons.Rounded.Info,
                 MaterialShapes.Sunny, cs.secondaryContainer, cs.onSecondaryContainer,
                 stringResource(R.string.home_about), null,
             ) { showAbout = true }

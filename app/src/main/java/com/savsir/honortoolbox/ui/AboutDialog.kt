@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,12 +40,15 @@ import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ExpressiveSheet
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.ShapedIcon
+import com.savsir.honortoolbox.ui.components.rememberLauncher
+import com.savsir.honortoolbox.ui.components.urlIntent
 
 /** App version and what is known about this phone, for bug reports and key contributions. */
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val messenger = LocalMessenger.current
+    val launch = rememberLauncher()
     val d = context.app.device
     val cs = MaterialTheme.colorScheme
     val osLine = d.magicOs?.let { "MagicOS $it" } ?: d.emui?.let { "EMUI $it" } ?: "—"
@@ -114,6 +119,15 @@ fun AboutDialog(onDismiss: () -> Unit) {
             Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.about_copy_info))
+        }
+        OutlinedButton(
+            onClick = { launch(urlIntent(BuildConfig.SUPPORT_URL)) },
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.support_title))
         }
     }
 }

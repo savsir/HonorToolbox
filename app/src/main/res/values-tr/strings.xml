@@ -709,6 +709,8 @@
     <string name="wallpaper_watch_setting">Yeni duvar kağıdı için tema öner</string>
     <string name="wallpaper_watch_setting_sub">Burada bir renk uyguladıktan sonra duvar kağıdı değişirse bildirimle yenilemeyi önerir.</string>
     <string name="settings_app">Uygulama</string>
+    <string name="support_title">Destek ve hata bildirimi</string>
+    <string name="support_sub">Telegram: t.me/honortoolbox</string>
     <string name="home_settings_sub">Dil, tema, otomatik yeniden uygulama ve güncellemeler</string>
     <string name="debloat_list_menu">Liste dışa/içe aktar</string>
     <string name="debloat_export_list">Kapattıklarımı dışa aktar</string>

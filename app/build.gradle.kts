@@ -47,6 +47,7 @@ android {
 
         // In-app updater reads releases of this GitHub repository
         buildConfigField("String", "GITHUB_REPO", "\"savsir/HonorToolbox\"")
+        buildConfigField("String", "SUPPORT_URL", "\"https://t.me/honortoolbox\"")
     }
 
     androidResources {
