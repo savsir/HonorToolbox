@@ -813,12 +813,11 @@
     <string name="home_profile_sub">Play\'den olsun olmasın, uygulamaların ayrı kopyalarını kullanın</string>
     <string name="profile_title">İş profili</string>
     <string name="profile_subtitle">Uygulamalarınızın ayrı kopyaları</string>
-    <string name="profile_help">İş profili, telefonda ayrı bir alandır. Eklenen uygulamalar kendi verileri ve oturumlarıyla sıfırdan başlar; kişisel kopyanıza dokunulmaz.\n\nİki taraf aynı uygulama dosyasını kullanır, bu yüzden bir tarafta yapılan güncelleme diğerini de günceller.\n\nProfildeki uygulamalar dışarıdaki uygulamaları görmez, ancak USB hata ayıklamanın açık olup olmadığı gibi bazı telefon ayarlarını okuyabilir.</string>
+    <string name="profile_help">İş profilindeki uygulamalar, kendi verileri ve oturumları olan ayrı kopyalardır. Açmak için üzerine dokunun; yanındaki menü düğmesi ayrıntılarını gösterir ve kaldırmanızı sağlar.\n\nİki kopya aynı uygulama dosyasını kullanır, bu yüzden bir tarafta yapılan güncelleme diğerini de günceller.\n\nProfildeki uygulamalar dışarıdaki uygulamaları görmez, ancak USB hata ayıklamanın açık olup olmadığı gibi bazı telefon ayarlarını okuyabilir.</string>
     <string name="profile_missing_title">Henüz iş profili yok</string>
     <string name="profile_missing_body">Android telefon başına bir iş profiline izin verir. Yeni profil, ana ekranda da görünen bazı sistem uygulamalarıyla gelir.</string>
     <string name="profile_create">Profil oluştur</string>
-    <string name="profile_ready">Çalışıyor (kullanıcı %1$d)</string>
-    <string name="profile_not_ready">Durdurulmuş veya kurulumu tamamlanmamış (kullanıcı %1$d). Uygulamalarını kullanmak için başlatın.</string>
+    <string name="profile_not_ready">Profil durdurulmuş veya kurulumu tamamlanmamış. Uygulamalarını kullanmak için başlatın.</string>
     <string name="profile_start">Başlat</string>
     <string name="profile_delete">Profili sil</string>
     <string name="profile_created">İş profili oluşturuldu</string>
@@ -827,10 +826,8 @@
     <string name="profile_app_added">%1$s profile eklendi</string>
     <string name="profile_app_removed">%1$s profilden kaldırıldı</string>
     <string name="profile_filter_not_play">Play dışı</string>
-    <string name="profile_filter_inside">Profilde</string>
     <string name="profile_no_match">Gösterilecek uygulama yok.</string>
-    <string name="profile_badge_sensitive">Algılanabilir</string>
-    <string name="profile_badge_only_inside">Yalnızca profilde</string>
+    <string name="profile_badge_sensitive">Bankalar fark edebilir</string>
     <string name="profile_sensitive_title">%1$s eklensin mi?</string>
     <string name="profile_sensitive_body">Bu bir root, Shizuku veya yama aracı ya da böyle bir araçla kurulmuş. Profile eklenirse oradaki banka uygulamaları ve diğerleri bunu görebilir ve çalışmayı reddedebilir.</string>
     <string name="profile_remove_title">%1$s profilden kaldırılsın mı?</string>
@@ -838,8 +835,14 @@
     <string name="profile_remove_last_body">Bu uygulama yalnızca profilde olduğu için verileriyle birlikte telefondan tamamen kaldırılır.</string>
     <string name="profile_delete_title">\"%1$s\" silinsin mi?</string>
     <string name="profile_delete_body">İş profilindeki tüm uygulamalar, dosyalar ve oturumlar silinir. Bu geri alınamaz. Profili şirketiniz veya Shelter gibi bir uygulama kurduysa o da silinir.</string>
-    <plurals name="profile_app_count">
-        <item quantity="one">%1$d uygulama</item>
-        <item quantity="other">%1$d uygulama</item>
-    </plurals>
+    <string name="profile_status_running">%1$s · Çalışıyor</string>
+    <string name="profile_status_stopped">%1$s · Durduruldu</string>
+    <string name="profile_menu">Profil seçenekleri</string>
+    <string name="profile_app_details">%1$s: ayrıntılar</string>
+    <string name="profile_section_inside">Profilde (%1$d)</string>
+    <string name="profile_section_available">Eklenebilir (%1$d)</string>
+    <string name="profile_empty">Burada henüz uygulama yok. Aşağıdaki listeden ekleyin.</string>
+    <string name="profile_open">Aç</string>
+    <string name="profile_open_failed">Uygulama açılamadı. Profilin çalıştığından emin olun.</string>
+    <string name="profile_user_number">Kullanıcı numarası: %1$d</string>
 </resources>

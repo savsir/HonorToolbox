@@ -814,12 +814,11 @@
     <string name="home_profile_sub">Run separate copies of apps, from Google Play or not</string>
     <string name="profile_title">Work profile</string>
     <string name="profile_subtitle">Separate copies of your apps</string>
-    <string name="profile_help">The work profile is a separate space on the phone. Apps added to it start fresh, with their own data and sign-ins; your personal copy is not touched.\n\nBoth sides share the same app file, so an update on one side updates the other too.\n\nApps in the profile do not see the apps outside it, but they can still read some phone settings, such as whether USB debugging is on.</string>
+    <string name="profile_help">Apps in the work profile are separate copies with their own data and sign-ins. Tap one to open it; the menu button next to it shows its details and removes it.\n\nBoth copies share the same app file, so an update on one side updates the other too.\n\nApps in the profile do not see the apps outside it, but they can still read some phone settings, such as whether USB debugging is on.</string>
     <string name="profile_missing_title">No work profile yet</string>
     <string name="profile_missing_body">Android allows one work profile per phone. A new one comes with some system apps, which also appear on the home screen.</string>
     <string name="profile_create">Create profile</string>
-    <string name="profile_ready">Running (user %1$d)</string>
-    <string name="profile_not_ready">Stopped or not fully set up (user %1$d). Start it to use its apps.</string>
+    <string name="profile_not_ready">The profile is stopped or its setup was not finished. Start it to use its apps.</string>
     <string name="profile_start">Start</string>
     <string name="profile_delete">Delete profile</string>
     <string name="profile_created">Work profile created</string>
@@ -828,10 +827,8 @@
     <string name="profile_app_added">%1$s added to the profile</string>
     <string name="profile_app_removed">%1$s removed from the profile</string>
     <string name="profile_filter_not_play">Not from Play</string>
-    <string name="profile_filter_inside">In profile</string>
     <string name="profile_no_match">No apps to show.</string>
-    <string name="profile_badge_sensitive">Detectable</string>
-    <string name="profile_badge_only_inside">Only in profile</string>
+    <string name="profile_badge_sensitive">Banking apps may detect it</string>
     <string name="profile_sensitive_title">Add %1$s?</string>
     <string name="profile_sensitive_body">This is a root, Shizuku or patching tool, or was installed by one. Once it is in the profile, banking and other apps there can see it and may refuse to work.</string>
     <string name="profile_remove_title">Remove %1$s from the profile?</string>
@@ -839,8 +836,14 @@
     <string name="profile_remove_last_body">This app is only in the profile, so it is removed from the phone completely, with its data.</string>
     <string name="profile_delete_title">Delete \"%1$s\"?</string>
     <string name="profile_delete_body">All apps, files and sign-ins in the work profile are deleted. This cannot be undone. If your company or another app such as Shelter set it up, that is deleted too.</string>
-    <plurals name="profile_app_count">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
-    </plurals>
+    <string name="profile_status_running">%1$s · Running</string>
+    <string name="profile_status_stopped">%1$s · Stopped</string>
+    <string name="profile_menu">Profile options</string>
+    <string name="profile_app_details">%1$s: details</string>
+    <string name="profile_section_inside">In the profile (%1$d)</string>
+    <string name="profile_section_available">Can be added (%1$d)</string>
+    <string name="profile_empty">No apps here yet. Add one from the list below.</string>
+    <string name="profile_open">Open</string>
+    <string name="profile_open_failed">Could not open the app. Check that the profile is running.</string>
+    <string name="profile_user_number">User number: %1$d</string>
 </resources>

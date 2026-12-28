@@ -1,7 +1,13 @@
 package com.savsir.honortoolbox.features.profile
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.os.UserHandle
+import androidx.core.graphics.drawable.toBitmap
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Packages
 import com.savsir.honortoolbox.core.Shell
@@ -22,6 +28,8 @@ data class ProfileApp(
     val fromPlay: Boolean,
     /** A root, Shizuku or patching tool, or an app such a tool installed: other apps can detect it. */
     val sensitive: Boolean,
+    /** The screen that opens the profile's copy; null when it is not there or has no launcher icon. */
+    val launch: ComponentName? = null,
 )
 
 /**
@@ -33,6 +41,10 @@ object WorkProfiles {
     private const val NAME = "Container"
     private const val PLAY_STORE = "com.android.vending"
     private const val SHIZUKU_PERMISSION = "moe.shizuku.manager.permission.API_V23"
+
+    /** UserHandle.PER_USER_RANGE */
+    private const val UIDS_PER_USER = 100_000
+    private const val ICON_PX = 128
 
     /** UserInfo.FLAG_MANAGED_PROFILE */
     private const val FLAG_MANAGED_PROFILE = 0x20
@@ -91,17 +103,41 @@ object WorkProfiles {
         return withContext(Dispatchers.IO) {
             (personal.keys + inside.keys).map { pkg ->
                 val installer = personal[pkg] ?: inside[pkg]
+                val launcher = if (pkg in inside) launcherActivity(context, profile.id, pkg) else null
                 ProfileApp(
                     packageName = pkg,
-                    label = Packages.label(context, pkg) ?: pkg,
+                    label = Packages.label(context, pkg) ?: launcher?.label?.toString() ?: pkg,
                     inPersonal = pkg in personal,
                     inProfile = pkg in inside,
                     fromPlay = installer == PLAY_STORE,
                     sensitive = pkg == context.packageName || pkg in sensitiveTools ||
                         installer in sensitiveTools || usesShizuku(context, pkg),
+                    launch = launcher?.componentName,
                 )
             }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         }
+    }
+
+    private fun handle(id: Int): UserHandle = UserHandle.getUserHandleForUid(id * UIDS_PER_USER)
+
+    private fun launcherActivity(context: Context, id: Int, pkg: String): LauncherActivityInfo? = runCatching {
+        context.getSystemService(LauncherApps::class.java).getActivityList(pkg, handle(id)).firstOrNull()
+    }.getOrNull()
+
+    suspend fun launchComponent(context: Context, id: Int, pkg: String): ComponentName? =
+        withContext(Dispatchers.IO) { launcherActivity(context, id, pkg)?.componentName }
+
+    /** Opens the profile's copy of an app; false when Android refuses, e.g. while the profile is stopped. */
+    fun open(context: Context, id: Int, component: ComponentName): Boolean = runCatching {
+        context.getSystemService(LauncherApps::class.java).startMainActivity(component, handle(id), null, null)
+    }.isSuccess
+
+    suspend fun icon(context: Context, id: Int, app: ProfileApp): Bitmap? = withContext(Dispatchers.IO) {
+        runCatching {
+            val drawable = if (app.inPersonal) context.packageManager.getApplicationIcon(app.packageName)
+            else launcherActivity(context, id, app.packageName)?.getIcon(0)
+            drawable?.toBitmap(ICON_PX, ICON_PX)
+        }.getOrNull()
     }
 
     private fun usesShizuku(context: Context, pkg: String): Boolean = runCatching {
