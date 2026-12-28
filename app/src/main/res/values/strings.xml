@@ -806,6 +806,12 @@
     <string name="notif_light_effect_sparkle">Sparkle</string>
     <string name="notif_light_effect_fireworks">Fireworks</string>
     <string name="notif_light_camera_note">While Honor\'s live island is shown, the effect goes around the island.</string>
+    <string name="notif_light_corners">Corner radius</string>
+    <string name="notif_light_corners_auto">Automatic</string>
+    <string name="notif_light_corners_manual">Manual</string>
+    <string name="notif_light_corner_top">Top corners: %1$d px</string>
+    <string name="notif_light_corner_bottom">Bottom corners: %1$d px</string>
+    <string name="notif_light_corners_note">If the glass cuts the light off in the corners, raise the value; if the light looks too thick there, lower it.</string>
     <string name="notif_light_color_app">App</string>
     <string name="notif_light_color_app_note">The effect takes the colour of each app, such as green for WhatsApp and blue for Telegram.</string>
     <string name="notif_light_seconds">Duration: %1$.1f s</string>

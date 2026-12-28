@@ -805,6 +805,12 @@
     <string name="notif_light_effect_sparkle">Parıltı</string>
     <string name="notif_light_effect_fireworks">Havai fişek</string>
     <string name="notif_light_camera_note">Honor\'un canlı adası görünürken efekt adanın çevresinde oynar.</string>
+    <string name="notif_light_corners">Köşe yarıçapı</string>
+    <string name="notif_light_corners_auto">Otomatik</string>
+    <string name="notif_light_corners_manual">Manuel</string>
+    <string name="notif_light_corner_top">Üst köşeler: %1$d px</string>
+    <string name="notif_light_corner_bottom">Alt köşeler: %1$d px</string>
+    <string name="notif_light_corners_note">Işık köşelerde kesiliyorsa değeri artır, fazla kalın görünüyorsa azalt.</string>
     <string name="notif_light_color_app">Uygulama</string>
     <string name="notif_light_color_app_note">Efekt her uygulamanın kendi rengini alır; örneğin WhatsApp yeşil, Telegram mavi.</string>
     <string name="notif_light_seconds">Süre: %1$.1f sn</string>

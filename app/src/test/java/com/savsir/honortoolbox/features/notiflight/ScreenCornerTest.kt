@@ -42,6 +42,17 @@ class ScreenCornerTest {
     }
 
     @Test
+    fun `corners set by hand turn with the screen`() {
+        val radii = CornerRadii(top = 144, bottom = 149)
+        val found = List(4) { ScreenCorner(100f, 2.6f) }
+        assertEquals(listOf(144f, 144f, 149f, 149f), radii.on(found, 0).map { it.radius })
+        // The phone's top is on the left
+        assertEquals(listOf(144f, 149f, 149f, 144f), radii.on(found, 1).map { it.radius })
+        assertEquals(2.6f, radii.on(found, 1).first().power, 0f)
+        for (rotation in 0..3) assertEquals(radii, CornerRadii.from(radii.on(found, rotation), rotation))
+    }
+
+    @Test
     fun `distance from the edge`() {
         val corner = ScreenCorner(100f)
         assertEquals(30f, corner.inside(30f, 500f), 0.01f)

@@ -1,13 +1,18 @@
 package com.savsir.honortoolbox.features.notiflight
 
+import android.graphics.Matrix
+import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
 import android.view.Display
 import android.view.RoundedCorner
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.PathParser
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * One corner of the screen: how far from the corner the rounding begins (px), and how it bends. A
@@ -66,39 +71,91 @@ internal data class ScreenCorner(val radius: Float, val power: Float = 2f) {
     }
 }
 
+/** The corners as set by hand: px on the upright screen. */
+internal data class CornerRadii(val top: Int, val bottom: Int) {
+
+    /** These radii on [corners], which are in the order of [ScreenCorners.of]; the bend stays. */
+    fun on(corners: List<ScreenCorner>, rotation: Int): List<ScreenCorner> = corners.mapIndexed { i, corner ->
+        // Turned by one, the screen's top left is the phone's top right
+        corner.copy(radius = (if ((i + rotation) % 4 < 2) top else bottom).toFloat())
+    }
+
+    companion object {
+        /** The other way round: what [corners] have on the upright screen. */
+        fun from(corners: List<ScreenCorner>, rotation: Int) = CornerRadii(
+            top = corners[(4 - rotation) % 4].radius.roundToInt(),
+            bottom = corners[(6 - rotation) % 4].radius.roundToInt(),
+        )
+    }
+}
+
 internal object ScreenCorners {
 
     /**
      * Top left, top right, bottom right and bottom left as the screen is turned now, for a screen of
-     * [width] × [height] px. Android 14 and newer know the outline of the panel. The plain radius is
-     * only the second choice: some phones give it in dp, so that it changes with the display size
-     * setting (153 and 128 px instead of 144 on a BKQ-N49), and it can't tell a circle from other bends.
+     * [width] × [height] px. Android 14 and newer know the outline of the panel, but on Honor phones
+     * the display itself only gives a plain rectangle and the rounded outline is left in the system's
+     * resources. The plain radius is the last choice: some phones give it in dp, so that it changes
+     * with the display size setting (153 and 128 px instead of 144 on a BKQ-N49), and it can't tell a
+     * circle from other bends. [startShell] runs a command with the shell identity.
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun of(display: Display, width: Int, height: Int, onError: (Throwable) -> Unit): List<ScreenCorner> {
-        val outline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            runCatching { outline(display, width, height) }.onFailure(onError).getOrNull()
-        } else {
-            null
+    fun of(
+        display: Display, width: Int, height: Int,
+        startShell: (String) -> Process, onError: (Throwable) -> Unit,
+    ): List<ScreenCorner> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val sources = listOf<() -> Path?>({ display.shape?.path }, { resourceOutline(display.rotation, startShell) })
+            for (source in sources) {
+                runCatching { source()?.let { corners(it, width, height) } }
+                    .onFailure(onError).getOrNull()?.let { return it }
+            }
         }
-        return POSITIONS.mapIndexed { i, position ->
+        return POSITIONS.map { ScreenCorner((display.getRoundedCorner(it)?.radius ?: 0).toFloat()) }
+    }
+
+    /** Null when the outline has no rounded corner at all; a single square one is taken as it is. */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun corners(path: Path, width: Int, height: Int): List<ScreenCorner>? {
+        val points = points(path, width, height) ?: return null
+        val corners = POSITIONS.indices.map { i ->
             val right = i == 1 || i == 2
             val bottom = i >= 2
-            outline?.let { points ->
-                ScreenCorner.fit(
-                    FloatArray(points.size) { k ->
-                        if (k % 2 == 0) (if (right) width - points[k] else points[k])
-                        else (if (bottom) height - points[k] else points[k])
-                    },
-                )
-            } ?: ScreenCorner((display.getRoundedCorner(position)?.radius ?: 0).toFloat())
+            ScreenCorner.fit(
+                FloatArray(points.size) { k ->
+                    if (k % 2 == 0) (if (right) width - points[k] else points[k])
+                    else (if (bottom) height - points[k] else points[k])
+                },
+            )
         }
+        return if (corners.all { it == null }) null else corners.map { it ?: ScreenCorner(0f) }
+    }
+
+    /**
+     * The outline as path data, empty when there is none. Asked from the overlay service, which only
+     * the shell may do: Honor sets it in an overlay that this process's own resources don't have.
+     */
+    private fun outlineData(startShell: (String) -> Process): String = outlineData ?: run {
+        val process = startShell("cmd overlay lookup android android:string/config_mainDisplayShape 2>/dev/null")
+        process.inputStream.bufferedReader().use { it.readText() }.trim()
+            .takeIf { it.startsWith("M", ignoreCase = true) }.orEmpty()
+    }.also { outlineData = it }
+
+    /** Doesn't change while the phone runs. */
+    @Volatile private var outlineData: String? = null
+
+    /** That outline is for the upright screen, so it is turned with it. */
+    private fun resourceOutline(rotation: Int, startShell: (String) -> Process): Path? {
+        val data = outlineData(startShell).ifEmpty { return null }
+        val path = PathParser().parsePathString(data).toPath().asAndroidPath()
+        // Where it ends up doesn't matter, it is moved to the screen by its bounds
+        path.transform(Matrix().apply { setRotate(-90f * rotation) })
+        return path
     }
 
     /** Points x, y, x, y… in px, stretched to the screen should the panel's own resolution be another. */
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun outline(display: Display, width: Int, height: Int): FloatArray? {
-        val path = display.shape?.path ?: return null
+    private fun points(path: Path, width: Int, height: Int): FloatArray? {
         val bounds = RectF().also { path.computeBounds(it, true) }
         if (bounds.isEmpty) return null
         // Three values for each point: its share of the way, x and y

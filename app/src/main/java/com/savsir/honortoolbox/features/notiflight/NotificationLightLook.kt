@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +32,7 @@ import com.savsir.honortoolbox.features.theme.ColorPicker
 import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ExpressiveSheet
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** How the light looks, as the screen shows it; [NotificationLight] keeps the settings. */
@@ -38,6 +40,8 @@ internal data class LightLook(
     val place: NotificationLight.Place,
     val cameraEffect: CameraEffect,
     val edgeEffect: EdgeEffect,
+    /** Null while the phone's own are taken. */
+    val corners: CornerRadii?,
     val mode: NotificationLight.ColorMode,
     val color: Long,
     val strength: Int,
@@ -57,6 +61,7 @@ internal data class LightLook(
             place = NotificationLight.place(context),
             cameraEffect = NotificationLight.cameraEffect(context),
             edgeEffect = NotificationLight.edgeEffect(context),
+            corners = NotificationLight.corners(context),
             mode = NotificationLight.colorMode(context),
             color = NotificationLight.color(context),
             strength = NotificationLight.strength(context),
@@ -74,6 +79,7 @@ internal data class LightLook(
 internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismiss: () -> Unit) {
     var look by state
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     fun show() = NotificationLight.preview(context, waitMs = 300)
 
     ExpressiveSheet(onDismiss = onDismiss, title = stringResource(R.string.notif_light_look)) {
@@ -112,6 +118,39 @@ internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismis
             }
             if (look.place == NotificationLight.Place.CAMERA) {
                 CardNote(stringResource(R.string.notif_light_camera_note))
+            } else {
+                Label(stringResource(R.string.notif_light_corners))
+                ConnectedChoiceRow(
+                    options = listOf(false, true),
+                    selected = look.corners != null,
+                    onSelect = { manual ->
+                        scope.launch {
+                            val corners = if (manual) NotificationLight.cornersToEdit(context) else null
+                            NotificationLight.setCorners(context, corners)
+                            look = look.copy(corners = corners)
+                            show()
+                        }
+                    },
+                ) { stringResource(if (it) R.string.notif_light_corners_manual else R.string.notif_light_corners_auto) }
+                look.corners?.let { corners ->
+                    CardNote(stringResource(R.string.notif_light_corners_note))
+                    CornerSlider(
+                        R.string.notif_light_corner_top, corners.top,
+                        onChange = { look = look.copy(corners = look.corners?.copy(top = it)) },
+                        onDone = {
+                            NotificationLight.setCorners(context, look.corners)
+                            show()
+                        },
+                    )
+                    CornerSlider(
+                        R.string.notif_light_corner_bottom, corners.bottom,
+                        onChange = { look = look.copy(corners = look.corners?.copy(bottom = it)) },
+                        onDone = {
+                            NotificationLight.setCorners(context, look.corners)
+                            show()
+                        },
+                    )
+                }
             }
 
             Label(stringResource(R.string.island_color))
@@ -171,6 +210,18 @@ internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismis
             }
         }
     }
+}
+
+@Composable
+private fun CornerSlider(@StringRes labelRes: Int, value: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+    val range = NotificationLight.CORNER_RANGE
+    Label(stringResource(labelRes, value))
+    Slider(
+        value = value.toFloat(),
+        onValueChange = { onChange(it.roundToInt()) },
+        onValueChangeFinished = onDone,
+        valueRange = range.first.toFloat()..range.last.toFloat(),
+    )
 }
 
 @Composable

@@ -4,8 +4,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.hardware.display.DisplayManager
 import android.os.Build
+import android.util.DisplayMetrics
 import android.util.Log
+import android.view.Display
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -13,6 +16,7 @@ import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.app
 import com.savsir.honortoolbox.core.DetachedHelper
 import com.savsir.honortoolbox.core.HelperStartService
+import com.savsir.honortoolbox.core.Shell
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.features.island.IslandLight
 import com.savsir.honortoolbox.features.island.IslandPalette
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -56,6 +61,9 @@ object NotificationLight {
     private const val PREF_PLACE = "notif_light_place"
     private const val PREF_CAMERA_EFFECT = "notif_light_camera_effect"
     private const val PREF_EDGE_EFFECT = "notif_light_edge_effect"
+    private const val PREF_CORNERS_MANUAL = "notif_light_corners_manual"
+    private const val PREF_CORNER_TOP = "notif_light_corner_top"
+    private const val PREF_CORNER_BOTTOM = "notif_light_corner_bottom"
     private const val PREF_MODE = "notif_light_color_mode"
     private const val PREF_COLOR = "notif_light_color"
     private const val PREF_STRENGTH = "notif_light_strength"
@@ -68,6 +76,9 @@ object NotificationLight {
 
     /** Percent. */
     val STRENGTH_RANGE = 40..160
+
+    /** px. */
+    val CORNER_RANGE = 0..300
 
     const val MIN_SECONDS = 1f
     private const val MAX_SECONDS = 5f
@@ -139,6 +150,41 @@ object NotificationLight {
 
     internal fun setEdgeEffect(context: Context, effect: EdgeEffect) =
         change(context) { putString(PREF_EDGE_EFFECT, effect.name) }
+
+    /** The corners set by hand; null while the phone's own are taken. */
+    internal fun corners(context: Context): CornerRadii? =
+        if (context.app.prefs.getBoolean(PREF_CORNERS_MANUAL, false)) storedCorners(context) else null
+
+    /** Those last set by hand, also while they aren't used. */
+    private fun storedCorners(context: Context): CornerRadii? {
+        val prefs = context.app.prefs
+        if (!prefs.contains(PREF_CORNER_TOP) || !prefs.contains(PREF_CORNER_BOTTOM)) return null
+        return CornerRadii(prefs.getInt(PREF_CORNER_TOP, 0), prefs.getInt(PREF_CORNER_BOTTOM, 0))
+    }
+
+    /** Null goes back to the phone's own and keeps those set by hand for later. */
+    internal fun setCorners(context: Context, corners: CornerRadii?) = change(context) {
+        putBoolean(PREF_CORNERS_MANUAL, corners != null)
+        if (corners != null) {
+            putInt(PREF_CORNER_TOP, corners.top)
+            putInt(PREF_CORNER_BOTTOM, corners.bottom)
+        }
+    }
+
+    /** What setting them by hand begins with: the last ones, or else the phone's own. */
+    @SuppressLint("NewApi") // The settings are only shown where the light is supported
+    internal suspend fun cornersToEdit(context: Context): CornerRadii = storedCorners(context) ?: withContext(Dispatchers.IO) {
+        val display = context.app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        @Suppress("DEPRECATION")
+        val metrics = DisplayMetrics().also(display::getRealMetrics)
+        val found = ScreenCorners.of(
+            display, metrics.widthPixels, metrics.heightPixels,
+            startShell = Shell::startProcess,
+            onError = { Log.w(TAG, "could not read the screen's outline", it) },
+        )
+        CornerRadii.from(found, display.rotation)
+            .let { CornerRadii(it.top.coerceIn(CORNER_RANGE), it.bottom.coerceIn(CORNER_RANGE)) }
+    }
 
     fun colorMode(context: Context): ColorMode {
         val stored = context.app.prefs.getString(PREF_MODE, null)
@@ -224,6 +270,7 @@ object NotificationLight {
             camera = place(context) == Place.CAMERA,
             cameraEffect = cameraEffect(context),
             edgeEffect = edgeEffect(context),
+            corners = corners(context),
             strength = strength(context),
             seconds = seconds(context),
             quiet = quiet(context),

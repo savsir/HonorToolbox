@@ -198,7 +198,12 @@ object NotificationLightMain {
         // A short light goes out faster, too
         val release = min(RELEASE, seconds * 0.5f)
         val hold = seconds - release
-        val corners = ScreenCorners.of(display, metrics.widthPixels, metrics.heightPixels) { trace("screen outline: $it") }
+        val found = ScreenCorners.of(
+            display, metrics.widthPixels, metrics.heightPixels,
+            startShell = { ProcessBuilder("sh", "-c", it).start() },
+            onError = { trace("screen outline: $it") },
+        )
+        val corners = config.corners?.on(found, display.rotation) ?: found
         val effects = config
         main.post {
             if (camera != null) {

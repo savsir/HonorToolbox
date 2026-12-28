@@ -214,6 +214,8 @@ internal data class NotificationLightConfig(
     val cameraEffect: CameraEffect = CameraEffect.WAVE,
     /** Also for [camera] while the screen is turned. */
     val edgeEffect: EdgeEffect = EdgeEffect.FLOW,
+    /** Null to take what the phone says. */
+    val corners: CornerRadii? = null,
     /** Percent. */
     val strength: Int = 100,
     /** From the first glimpse until it is out again. */
@@ -227,6 +229,7 @@ internal data class NotificationLightConfig(
     val apps: Map<String, Set<String>> = emptyMap(),
 ) {
     fun format(): String = "camera=$camera\ncamera_effect=${cameraEffect.name}\nedge_effect=${edgeEffect.name}\n" +
+        corners?.let { "corner_top=${it.top}\ncorner_bottom=${it.bottom}\n" }.orEmpty() +
         "strength=$strength\nseconds=$seconds\nquiet=$quiet\napp_color=$fromApp\n" +
         "colors=${colors.joinToString(",") { it.toString(16) }}\n" + LightApps.format(apps)
 
@@ -239,6 +242,9 @@ internal data class NotificationLightConfig(
                 camera = values["camera"]?.toBoolean() ?: default.camera,
                 cameraEffect = CameraEffect.of(values["camera_effect"]),
                 edgeEffect = EdgeEffect.of(values["edge_effect"]),
+                corners = values["corner_top"]?.toIntOrNull()?.let { top ->
+                    values["corner_bottom"]?.toIntOrNull()?.let { bottom -> CornerRadii(top, bottom) }
+                },
                 strength = values["strength"]?.toIntOrNull() ?: default.strength,
                 seconds = values["seconds"]?.toFloatOrNull() ?: default.seconds,
                 quiet = values["quiet"]?.toBoolean() ?: default.quiet,
