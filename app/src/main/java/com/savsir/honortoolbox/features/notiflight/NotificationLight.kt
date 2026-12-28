@@ -54,7 +54,8 @@ object NotificationLight {
     private const val TAG = "HtbNotifLightApp"
     private const val PREF_ENABLED = "notif_light_enabled"
     private const val PREF_PLACE = "notif_light_place"
-    private const val PREF_GAP = "notif_light_gap"
+    private const val PREF_CAMERA_EFFECT = "notif_light_camera_effect"
+    private const val PREF_EDGE_EFFECT = "notif_light_edge_effect"
     private const val PREF_MODE = "notif_light_color_mode"
     private const val PREF_COLOR = "notif_light_color"
     private const val PREF_STRENGTH = "notif_light_strength"
@@ -68,11 +69,8 @@ object NotificationLight {
     /** Percent. */
     val STRENGTH_RANGE = 40..160
 
-    /** In steps of half a second. */
-    val SECONDS_RANGE = 0.5f..5f
-
-    /** dp */
-    val GAP_RANGE = -8..12
+    const val MIN_SECONDS = 1f
+    private const val MAX_SECONDS = 5f
 
     /** The light is a runtime shader. */
     val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -130,9 +128,17 @@ object NotificationLight {
 
     fun setPlace(context: Context, place: Place) = change(context) { putString(PREF_PLACE, place.name) }
 
-    fun gap(context: Context): Int = context.app.prefs.getInt(PREF_GAP, 0).coerceIn(GAP_RANGE)
+    internal fun cameraEffect(context: Context): CameraEffect =
+        CameraEffect.of(context.app.prefs.getString(PREF_CAMERA_EFFECT, null))
 
-    fun setGap(context: Context, dp: Int) = change(context) { putInt(PREF_GAP, dp) }
+    internal fun setCameraEffect(context: Context, effect: CameraEffect) =
+        change(context) { putString(PREF_CAMERA_EFFECT, effect.name) }
+
+    internal fun edgeEffect(context: Context): EdgeEffect =
+        EdgeEffect.of(context.app.prefs.getString(PREF_EDGE_EFFECT, null))
+
+    internal fun setEdgeEffect(context: Context, effect: EdgeEffect) =
+        change(context) { putString(PREF_EDGE_EFFECT, effect.name) }
 
     fun colorMode(context: Context): ColorMode {
         val stored = context.app.prefs.getString(PREF_MODE, null)
@@ -149,8 +155,13 @@ object NotificationLight {
 
     fun setStrength(context: Context, percent: Int) = change(context) { putInt(PREF_STRENGTH, percent) }
 
+    /** In steps of half a second; some animations need longer than others. */
+    fun secondsRange(context: Context): ClosedFloatingPointRange<Float> =
+        (if (place(context) == Place.EDGES) edgeEffect(context).minSeconds else MIN_SECONDS)..MAX_SECONDS
+
+    /** At least what the chosen animation needs; the stored value stays for the others. */
     fun seconds(context: Context): Float =
-        (context.app.prefs.getInt(PREF_DURATION, 4000) / 1000f).coerceIn(SECONDS_RANGE)
+        (context.app.prefs.getInt(PREF_DURATION, 4000) / 1000f).coerceIn(secondsRange(context))
 
     fun setSeconds(context: Context, seconds: Float) =
         change(context) { putInt(PREF_DURATION, (seconds * 1000).roundToInt()) }
@@ -211,7 +222,8 @@ object NotificationLight {
         val mode = colorMode(context)
         val config = NotificationLightConfig(
             camera = place(context) == Place.CAMERA,
-            gap = gap(context),
+            cameraEffect = cameraEffect(context),
+            edgeEffect = edgeEffect(context),
             strength = strength(context),
             seconds = seconds(context),
             quiet = quiet(context),

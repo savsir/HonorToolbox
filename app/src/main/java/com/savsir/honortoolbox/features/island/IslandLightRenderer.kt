@@ -56,12 +56,13 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
      * it first. Bounds are in screen pixels, [room] is the lowest edge the island may reach during this burst. A light that is
      * still on goes to [to] from where it is, unless [jump] is set because the island jumps too. It stays
      * for [hold] seconds, sends out new waves meanwhile and takes [release] seconds to go out.
+     * [source] is the effect to draw, see [IslandShader].
      */
     fun burst(
         from: RectF, to: RectF, room: Float, jump: Boolean,
         screenWidth: Int, screenHeight: Int, density: Float,
         colors: List<List<Long>>, strength: Float,
-        hold: Float = HOLD, release: Float = RELEASE,
+        hold: Float = HOLD, release: Float = RELEASE, source: String = IslandShader.SOURCE,
     ) = guarded {
         val running = canvas != null
         dp = density
@@ -80,6 +81,7 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
         for (i in colors.indices) {
             val light = lights[i]
             val on = i < count
+            light.use(source)
             colors[i].write(light.colorsTo)
             if (!on) {
                 light.colorsTo.copyInto(light.colorsNow)
@@ -215,7 +217,8 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
 
     /** The light around the island, or around one of the cards it opened into. */
     private inner class Light {
-        private val shader = RuntimeShader(IslandShader.SOURCE)
+        private var source = IslandShader.SOURCE
+        private var shader = RuntimeShader(source)
         val paint = Paint().also { it.shader = shader }
 
         val current = RectF()
@@ -232,6 +235,13 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
 
         val colorsNow = FloatArray(12)
         val colorsTo = FloatArray(12)
+
+        fun use(source: String) {
+            if (source == this.source) return
+            shader = RuntimeShader(source)
+            paint.shader = shader
+            this.source = source
+        }
 
         fun move(w: Float, h: Float) {
             current.left = origin.left + (target.left - origin.left) * w

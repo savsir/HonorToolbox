@@ -11,7 +11,6 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Display
-import android.view.RoundedCorner
 import androidx.annotation.RequiresApi
 import com.savsir.honortoolbox.core.createShellContext
 import com.savsir.honortoolbox.features.island.IslandLightRenderer
@@ -23,6 +22,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.concurrent.thread
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -192,24 +192,27 @@ object NotificationLightMain {
         val metrics = metrics(display)
         val colors = pkg?.let(::colorsOf) ?: config.colors
         val strength = config.strength / 100f
-        val seconds = config.seconds
+        val camera = if (config.camera) cameraPlace(display, metrics) else null
+        // The edges also stand in for the camera, whose animations may be shorter
+        val seconds = if (camera != null) config.seconds else max(config.seconds, config.edgeEffect.minSeconds)
         // A short light goes out faster, too
         val release = min(RELEASE, seconds * 0.5f)
         val hold = seconds - release
-        val camera = if (config.camera) cameraPlace(display, metrics) else null
-        val corners = CORNERS.map { (display.getRoundedCorner(it)?.radius ?: 0).toFloat() }.toFloatArray()
+        val corners = ScreenCorners.of(display, metrics.widthPixels, metrics.heightPixels) { trace("screen outline: $it") }
+        val effects = config
         main.post {
             if (camera != null) {
                 edgeLight.stop()
                 cameraLight.burst(
                     from = camera, to = camera, room = camera.bottom, jump = true,
                     metrics.widthPixels, metrics.heightPixels, metrics.density, listOf(colors), strength,
-                    hold = hold, release = release,
+                    hold = hold, release = release, source = effects.cameraEffect.source,
                 )
             } else {
                 cameraLight.fadeOut()
                 edgeLight.show(
-                    metrics.widthPixels, metrics.heightPixels, metrics.density, corners, colors, strength, hold, release,
+                    metrics.widthPixels, metrics.heightPixels, metrics.density, corners, colors, strength,
+                    hold, release, effects.edgeEffect,
                 )
             }
             litWidth = metrics.widthPixels
@@ -248,14 +251,10 @@ object NotificationLightMain {
      */
     private fun cameraPlace(display: Display, metrics: DisplayMetrics): RectF? {
         if (metrics.widthPixels > metrics.heightPixels) return null
-        val gap = config.gap * metrics.density
         island(metrics.density)?.let { return it }
         val cutout = display.cutout?.boundingRectTop?.takeIf { !it.isEmpty } ?: return null
-        return CameraHole.inside(cutout.left, cutout.top, cutout.right, cutout.bottom).let { (l, t, r, b) ->
-            // However it is set, something has to be left to draw around
-            val most = min(r - l, b - t) / 2f - 1f
-            RectF(l, t, r, b).apply { inset(-gap.coerceAtLeast(-most), -gap.coerceAtLeast(-most)) }
-        }
+        return CameraHole.inside(cutout.left, cutout.top, cutout.right, cutout.bottom)
+            .let { (l, t, r, b) -> RectF(l, t, r, b) }
     }
 
     /** The full island only; its circle is beside the camera. */
@@ -286,11 +285,6 @@ object NotificationLightMain {
             logFile.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())} $message\n")
         }
     }
-
-    private val CORNERS = listOf(
-        RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT,
-        RoundedCorner.POSITION_BOTTOM_RIGHT, RoundedCorner.POSITION_BOTTOM_LEFT,
-    )
 
     /** An app lights up at most this often. */
     private const val REPEAT_MS = 3000L

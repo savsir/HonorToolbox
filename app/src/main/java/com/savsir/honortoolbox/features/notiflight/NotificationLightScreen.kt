@@ -128,7 +128,8 @@ fun NotificationLightScreen(nav: Navigator) {
                         Text(
                             stringResource(
                                 R.string.notif_light_look_summary,
-                                stringResource(look.place.labelRes), stringResource(look.mode.labelRes), look.seconds,
+                                stringResource(look.place.labelRes), stringResource(look.effectRes),
+                                stringResource(look.mode.labelRes), look.seconds,
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,

@@ -1,13 +1,17 @@
 package com.savsir.honortoolbox.features.notiflight
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -18,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.features.theme.ColorPicker
@@ -29,17 +36,27 @@ import kotlin.math.roundToInt
 /** How the light looks, as the screen shows it; [NotificationLight] keeps the settings. */
 internal data class LightLook(
     val place: NotificationLight.Place,
-    val gap: Int,
+    val cameraEffect: CameraEffect,
+    val edgeEffect: EdgeEffect,
     val mode: NotificationLight.ColorMode,
     val color: Long,
     val strength: Int,
     val seconds: Float,
     val quiet: Boolean,
 ) {
+    /** The name of the animation at the chosen place. */
+    @get:StringRes
+    val effectRes: Int
+        get() = when (place) {
+            NotificationLight.Place.CAMERA -> cameraEffect.labelRes
+            NotificationLight.Place.EDGES -> edgeEffect.labelRes
+        }
+
     companion object {
         fun current(context: Context) = LightLook(
             place = NotificationLight.place(context),
-            gap = NotificationLight.gap(context),
+            cameraEffect = NotificationLight.cameraEffect(context),
+            edgeEffect = NotificationLight.edgeEffect(context),
             mode = NotificationLight.colorMode(context),
             color = NotificationLight.color(context),
             strength = NotificationLight.strength(context),
@@ -76,21 +93,24 @@ internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismis
                 selected = look.place,
                 onSelect = {
                     NotificationLight.setPlace(context, it)
-                    look = look.copy(place = it)
+                    look = look.copy(place = it, seconds = NotificationLight.seconds(context))
                     show()
                 },
             ) { stringResource(it.labelRes) }
+            Label(stringResource(R.string.notif_light_effect))
+            when (look.place) {
+                NotificationLight.Place.CAMERA -> EffectChips(CameraEffect.entries, look.cameraEffect, { it.labelRes }) {
+                    NotificationLight.setCameraEffect(context, it)
+                    look = look.copy(cameraEffect = it)
+                    show()
+                }
+                NotificationLight.Place.EDGES -> EffectChips(EdgeEffect.entries, look.edgeEffect, { it.labelRes }) {
+                    NotificationLight.setEdgeEffect(context, it)
+                    look = look.copy(edgeEffect = it, seconds = NotificationLight.seconds(context))
+                    show()
+                }
+            }
             if (look.place == NotificationLight.Place.CAMERA) {
-                Label(stringResource(R.string.notif_light_gap, look.gap))
-                Slider(
-                    value = look.gap.toFloat(),
-                    onValueChange = { look = look.copy(gap = it.roundToInt()) },
-                    onValueChangeFinished = {
-                        NotificationLight.setGap(context, look.gap)
-                        show()
-                    },
-                    valueRange = NotificationLight.GAP_RANGE.first.toFloat()..NotificationLight.GAP_RANGE.last.toFloat(),
-                )
                 CardNote(stringResource(R.string.notif_light_camera_note))
             }
 
@@ -128,6 +148,7 @@ internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismis
                 valueRange = NotificationLight.STRENGTH_RANGE.first.toFloat()..NotificationLight.STRENGTH_RANGE.last.toFloat(),
             )
             Label(stringResource(R.string.notif_light_seconds, look.seconds))
+            val secondsRange = NotificationLight.secondsRange(context)
             Slider(
                 value = look.seconds,
                 onValueChange = { look = look.copy(seconds = (it * 2).roundToInt() / 2f) },
@@ -135,8 +156,9 @@ internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismis
                     NotificationLight.setSeconds(context, look.seconds)
                     show()
                 },
-                valueRange = NotificationLight.SECONDS_RANGE,
-                steps = 8,
+                valueRange = secondsRange,
+                // Half a second each, the ends not counted
+                steps = ((secondsRange.endInclusive - secondsRange.start) * 2).roundToInt() - 1,
             )
 
             SwitchRow(
@@ -147,6 +169,23 @@ internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismis
                 NotificationLight.setQuiet(context, it)
                 look = look.copy(quiet = it)
             }
+        }
+    }
+}
+
+@Composable
+private fun <T> EffectChips(options: List<T>, selected: T, labelRes: (T) -> Int, onSelect: (T) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+    ) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                label = { Text(stringResource(labelRes(option))) },
+                modifier = Modifier.semantics { role = Role.RadioButton },
+            )
         }
     }
 }

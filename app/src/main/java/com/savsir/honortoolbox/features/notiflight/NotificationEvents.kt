@@ -211,8 +211,9 @@ internal object NotificationLightCommands {
 internal data class NotificationLightConfig(
     /** Around the front camera; otherwise along the screen's edges. */
     val camera: Boolean = true,
-    /** dp between the camera hole and the light. */
-    val gap: Int = 0,
+    val cameraEffect: CameraEffect = CameraEffect.WAVE,
+    /** Also for [camera] while the screen is turned. */
+    val edgeEffect: EdgeEffect = EdgeEffect.FLOW,
     /** Percent. */
     val strength: Int = 100,
     /** From the first glimpse until it is out again. */
@@ -225,7 +226,8 @@ internal data class NotificationLightConfig(
     val colors: List<Long> = listOf(0xFF4C8DFFL),
     val apps: Map<String, Set<String>> = emptyMap(),
 ) {
-    fun format(): String = "camera=$camera\ngap=$gap\nstrength=$strength\nseconds=$seconds\nquiet=$quiet\napp_color=$fromApp\n" +
+    fun format(): String = "camera=$camera\ncamera_effect=${cameraEffect.name}\nedge_effect=${edgeEffect.name}\n" +
+        "strength=$strength\nseconds=$seconds\nquiet=$quiet\napp_color=$fromApp\n" +
         "colors=${colors.joinToString(",") { it.toString(16) }}\n" + LightApps.format(apps)
 
     companion object {
@@ -235,7 +237,8 @@ internal data class NotificationLightConfig(
             val default = NotificationLightConfig()
             return NotificationLightConfig(
                 camera = values["camera"]?.toBoolean() ?: default.camera,
-                gap = values["gap"]?.toIntOrNull() ?: default.gap,
+                cameraEffect = CameraEffect.of(values["camera_effect"]),
+                edgeEffect = EdgeEffect.of(values["edge_effect"]),
                 strength = values["strength"]?.toIntOrNull() ?: default.strength,
                 seconds = values["seconds"]?.toFloatOrNull() ?: default.seconds,
                 quiet = values["quiet"]?.toBoolean() ?: default.quiet,

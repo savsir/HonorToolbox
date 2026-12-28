@@ -7,8 +7,7 @@ internal object CameraHole {
     /**
      * The camera hole inside of the cutout Android knows, as left, top, right and bottom. That one is
      * a box from the screen's edge down to the end of the status bar. The shares are estimated on a
-     * BKQ-N49, from where Honor puts its small round island beside the camera; the gap in the
-     * settings makes up for other phones.
+     * BKQ-N49, from where Honor puts its small round island beside the camera.
      */
     fun inside(left: Int, top: Int, right: Int, bottom: Int): List<Float> {
         val width = (right - left).toFloat()
