@@ -1,19 +1,25 @@
 # Honor Toolbox
 
-Tweaks for Honor phones running MagicOS (and older Magic UI / EMUI builds), in one Material 3
-Expressive app. Everything runs through [Shizuku](https://shizuku.rikka.app/): no PC, and no root
-except for a few extras, marked below.
+Tweaks for Honor phones running MagicOS 10 and 11, in one Material 3 Expressive app. Everything runs
+through [Shizuku](https://shizuku.rikka.app/): no PC, and no root except for a few extras, marked
+below.
 
 The app is in English and Turkish; it follows the phone's language, or the per-app language
-in Android 13+ settings. Strings live in `app/src/main/res/values*/strings.xml`.
+in the system settings. Strings live in `app/src/main/res/values*/strings.xml`.
 
 Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Telegram.
+
+## Tested device
+
+- Phone: Honor Magic 8 Pro
+- System: MagicOS 11
+- Security patch: November 2026
 
 ## Features
 
 **Theme and look**
 - Live wallpaper on the lock screen, the home screen or both (from LockLive)
-- System colour (Monet, Android 12+): a seed colour from the wallpaper or your own, in five palette
+- System colour (Monet): a seed colour from the wallpaper or your own, in five palette
   styles, for Google and Material You apps. Without root it goes through Android's own theme setting;
   exact colours as runtime overlays need Shizuku running as root
 - Honor theme (.hnt) for Honor's own apps, which ignore Monet. The app builds it with live previews and
@@ -42,7 +48,7 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
   volume down for the previous one; a short press still changes the volume. A helper run with
   `app_process` reads the volume keys, and the long-press time is adjustable
 - Glass transparency (`system/transparency_value`) from 0 to 127; the system's own slider stops at 100
-- Island light (Android 13+): a coloured wave around Honor's own live island when it appears and when
+- Island light: a coloured wave around Honor's own live island when it appears and when
   it opens. A helper run with `app_process` follows the island through a few SystemUI log tags and draws
   an AGSL light on a surface of its own; the colours can come from the island itself (music cover,
   Honor's colour for it or the app icon). No accessibility service, overlay permission or screenshot
@@ -50,8 +56,8 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
 - Hide the HD+ (VoLTE / Wi-Fi calling) status bar icon. Needs root, but only while
   changing it: a helper run as the system user stores a carrier config override that survives a reboot
-- System update blocker: `pm disable-user` on `com.hihonor.ouc` (new Honor) or
-  `com.huawei.android.hwouc` (older Honor/Huawei), undone with `pm enable`
+- System update blocker: `pm disable-user` on `com.hihonor.ouc`, undone with
+  `pm enable`
 
 **Privacy and apps**
 - Privacy and ads on one screen: ads and recommendation switches, telemetry and log upload
@@ -83,36 +89,11 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
 - In-app update (in Settings) from GitHub releases; the APK is installed only if its SHA-256 and
   signing certificate match
 
-## Confidence of keys
-
-Many MagicOS keys are undocumented and change between versions. Each database entry is marked
-**verified**, **community**, **unverified** (known from Huawei/EMUI or by name) or **mine** (found
-with the setting hunter). Unverified entries are shown only when the key or package exists on the
-phone. Every settings write is read back, and the command log (terminal icon) shows each command
-and its output. The last 200 commands are kept across restarts and can be shared as a report with
-the phone model and system version.
-
-Commands run in a Shizuku user service that stays bound while the app runs; on Shizuku older than
-API 10 the app falls back to `Shizuku.newProcess`.
-
 ## Support and bug reports
 
 Ask for help or report a bug in the Telegram channel [t.me/honortoolbox](https://t.me/honortoolbox);
 the app links to it in *Settings* and *About*. For a bug, add the phone details from *About > Copy
 device info* and, if a command failed, the report shared from the command log.
-
-## Contributing keys
-
-Find a key with the setting hunter and add it to your database. Then, in *Advanced tools >
-Settings list*, tap *Propose what I found on GitHub* (or the link icon on one key): it opens a new
-issue with the keys and the phone filled in, for you to check and send. You can also export them
-with *Share what I found* and open a pull request that adds them to `database/keys-community.json`.
-
-## Releases
-
-The updater reads `releases/latest` of `savsir/HonorToolbox` (see `GITHUB_REPO` in
-`app/build.gradle.kts`). It takes the expected hash from the asset digest GitHub computes on
-upload, from a `<apk>.sha256` asset, or from a `SHA-256: <hex>` line in the release notes.
 
 ## Theme assets
 
@@ -132,6 +113,3 @@ Open the project in Android Studio, or:
 Release builds are signed with the keystore described in `keystore.properties` (see
 `keystore.properties.example`) or the `SIGNING_*` environment variables, and fall back to the debug
 key otherwise.
-
-Requirements: Android 8.0 (API 26) or newer; the system colour needs Android 12 and the
-island light Android 13.
