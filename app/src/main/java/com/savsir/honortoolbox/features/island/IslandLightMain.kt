@@ -1,9 +1,7 @@
 package com.savsir.honortoolbox.features.island
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.media.MediaMetadata
@@ -17,6 +15,7 @@ import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Display
 import androidx.annotation.RequiresApi
+import com.savsir.honortoolbox.core.createShellContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -109,7 +108,7 @@ object IslandLightMain {
             configFile = File(args[0])
             logFile = File(args[1])
             Looper.prepareMainLooper()
-            context = createContext()
+            context = createShellContext()
             renderer = IslandLightRenderer(onError = { trace("drawing failed: $it") })
             config = readConfig()
             endOldLogReaders()
@@ -127,23 +126,6 @@ object IslandLightMain {
         } catch (t: Throwable) {
             if (::logFile.isInitialized) trace("helper failed: $t @ ${t.stackTrace.take(4).joinToString(" < ")}")
         }
-    }
-
-    /** What an app's start does and a bare app_process lacks, then a context as the shell's package. */
-    @SuppressLint("PrivateApi", "BlockedPrivateApi", "DiscouragedPrivateApi")
-    private fun createContext(): Context {
-        // Newer Android versions only; without it system services can't be reached there
-        runCatching {
-            val memory = Class.forName("com.android.internal.os.ApplicationSharedMemory")
-            memory.getMethod("setInstance", memory).invoke(null, memory.getMethod("create").invoke(null))
-        }
-        val activityThread = Class.forName("android.app.ActivityThread")
-        val instance = activityThread.getMethod("systemMain").invoke(null)
-        runCatching {
-            activityThread.getDeclaredMethod("initializeMainlineModules").apply { isAccessible = true }.invoke(null)
-        }
-        val system = activityThread.getMethod("getSystemContext").invoke(instance) as Context
-        return system.createPackageContext("com.android.shell", 0)
     }
 
     /** An ended helper leaves its log reader behind; the bracket keeps pkill from matching itself. */
@@ -439,15 +421,7 @@ object IslandLightMain {
     }
 
     /** From the icon of the app the island belongs to; null when that has no colour either. */
-    private fun readIconColors(key: String): List<Long>? {
-        val icon = context.packageManager.getApplicationIcon(contents.app(key) ?: return null)
-        val little = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
-        icon.setBounds(0, 0, 64, 64)
-        icon.draw(Canvas(little))
-        val pixels = IntArray(64 * 64)
-        little.getPixels(pixels, 0, 64, 0, 0, 64, 64)
-        return IslandPalette.strongest(pixels)
-    }
+    private fun readIconColors(key: String): List<Long>? = contents.app(key)?.let { iconColors(context, it) }
 
     private fun display(): Display =
         context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)

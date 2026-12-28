@@ -1,0 +1,239 @@
+package com.savsir.honortoolbox.features.notiflight
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Build
+import android.util.Log
+import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import com.savsir.honortoolbox.R
+import com.savsir.honortoolbox.app
+import com.savsir.honortoolbox.core.DetachedHelper
+import com.savsir.honortoolbox.core.HelperStartService
+import com.savsir.honortoolbox.core.ShizukuManager
+import com.savsir.honortoolbox.features.island.IslandLight
+import com.savsir.honortoolbox.features.island.IslandPalette
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import kotlin.math.roundToInt
+
+/**
+ * A light around the front camera or along the screen's edges when chosen apps post a notification.
+ * Shizuku runs [NotificationLightMain], which notices them and draws the light. On purpose without
+ * notification access, which would let the app read every notification.
+ */
+object NotificationLight {
+
+    enum class Place(@StringRes val labelRes: Int) {
+        CAMERA(R.string.notif_light_place_camera),
+        EDGES(R.string.notif_light_place_edges),
+    }
+
+    enum class ColorMode(@StringRes val labelRes: Int) {
+        /** The one colour the app is known by. */
+        APP(R.string.notif_light_color_app),
+        ICON(R.string.notif_light_color_icon),
+        THEME(R.string.island_color_theme),
+        RAINBOW(R.string.island_color_rainbow),
+        CUSTOM(R.string.island_color_custom),
+    }
+
+    /** What the helper is doing, for the settings screen. */
+    enum class State { STOPPED, WAITING_FOR_SHIZUKU, WATCHING }
+
+    private const val TAG = "HtbNotifLightApp"
+    private const val PREF_ENABLED = "notif_light_enabled"
+    private const val PREF_PLACE = "notif_light_place"
+    private const val PREF_GAP = "notif_light_gap"
+    private const val PREF_MODE = "notif_light_color_mode"
+    private const val PREF_COLOR = "notif_light_color"
+    private const val PREF_STRENGTH = "notif_light_strength"
+    private const val PREF_DURATION = "notif_light_duration_ms"
+    private const val PREF_QUIET = "notif_light_quiet"
+    private const val PREF_APPS = "notif_light_apps"
+
+    private const val DEFAULT_COLOR = 0xFF4C8DFFL
+    private const val CONFIG_FILE = "notification_light.conf"
+
+    /** Percent. */
+    val STRENGTH_RANGE = 40..160
+
+    /** In steps of half a second. */
+    val SECONDS_RANGE = 0.5f..5f
+
+    /** dp */
+    val GAP_RANGE = -8..12
+
+    /** The light is a runtime shader. */
+    val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    private val _state = MutableStateFlow(State.STOPPED)
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    internal fun setState(s: State) { _state.value = s }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var pending: Job? = null
+    private val helperLock = Any()
+
+    @get:SuppressLint("NewApi")
+    private val helper by lazy { DetachedHelper(NotificationLightMain::class.java) }
+
+    fun isEnabled(context: Context): Boolean = supported && context.app.prefs.getBoolean(PREF_ENABLED, false)
+
+    fun setEnabled(context: Context, enabled: Boolean) {
+        context.app.prefs.edit { putBoolean(PREF_ENABLED, enabled) }
+        if (enabled) {
+            startIfEnabled(context)
+            return
+        }
+        val app = context.app
+        app.stopService(Intent(app, NotificationLightService::class.java))
+        setState(State.STOPPED)
+        scope.launch {
+            synchronized(helperLock) {
+                // Turned on again since
+                if (isEnabled(app)) return@launch
+                // Without its settings the helper ends itself, should Shizuku not be running now
+                File(app.getExternalFilesDir(null), CONFIG_FILE).delete()
+                if (ShizukuManager.status.value.isReady) helper.end()
+                setState(State.STOPPED)
+            }
+        }
+    }
+
+    /**
+     * Starts the helper when the light is turned on, in place of one already running, which may be
+     * from an older version of the app. Safe to call at any time (app start, boot).
+     */
+    fun startIfEnabled(context: Context) {
+        if (!isEnabled(context)) return
+        runCatching {
+            ContextCompat.startForegroundService(context, Intent(context, NotificationLightService::class.java))
+        }.onFailure { Log.w(TAG, "could not start the notification light", it) }
+    }
+
+    fun place(context: Context): Place {
+        val stored = context.app.prefs.getString(PREF_PLACE, null)
+        return Place.entries.firstOrNull { it.name == stored } ?: Place.CAMERA
+    }
+
+    fun setPlace(context: Context, place: Place) = change(context) { putString(PREF_PLACE, place.name) }
+
+    fun gap(context: Context): Int = context.app.prefs.getInt(PREF_GAP, 0).coerceIn(GAP_RANGE)
+
+    fun setGap(context: Context, dp: Int) = change(context) { putInt(PREF_GAP, dp) }
+
+    fun colorMode(context: Context): ColorMode {
+        val stored = context.app.prefs.getString(PREF_MODE, null)
+        return ColorMode.entries.firstOrNull { it.name == stored } ?: ColorMode.APP
+    }
+
+    fun setColorMode(context: Context, mode: ColorMode) = change(context) { putString(PREF_MODE, mode.name) }
+
+    fun color(context: Context): Long = context.app.prefs.getLong(PREF_COLOR, DEFAULT_COLOR)
+
+    fun setColor(context: Context, argb: Long) = change(context) { putLong(PREF_COLOR, argb) }
+
+    fun strength(context: Context): Int = context.app.prefs.getInt(PREF_STRENGTH, 100).coerceIn(STRENGTH_RANGE)
+
+    fun setStrength(context: Context, percent: Int) = change(context) { putInt(PREF_STRENGTH, percent) }
+
+    fun seconds(context: Context): Float =
+        (context.app.prefs.getInt(PREF_DURATION, 4000) / 1000f).coerceIn(SECONDS_RANGE)
+
+    fun setSeconds(context: Context, seconds: Float) =
+        change(context) { putInt(PREF_DURATION, (seconds * 1000).roundToInt()) }
+
+    /** Whether the light stays off during do not disturb. */
+    fun quiet(context: Context): Boolean = context.app.prefs.getBoolean(PREF_QUIET, true)
+
+    fun setQuiet(context: Context, quiet: Boolean) = change(context) { putBoolean(PREF_QUIET, quiet) }
+
+    /** The chosen channel ids by package; see [LightApps] for an empty set. */
+    fun apps(context: Context): Map<String, Set<String>> =
+        LightApps.parse(context.app.prefs.getString(PREF_APPS, null).orEmpty())
+
+    fun setApps(context: Context, apps: Map<String, Set<String>>) =
+        change(context) { putString(PREF_APPS, LightApps.format(apps)) }
+
+    /** Shows the light once, with the current settings. */
+    fun preview(context: Context) = tell(context, NotificationLightCommands.PREVIEW)
+
+    /** Also called when the system's colours may have changed. */
+    internal fun settingsChanged(context: Context) {
+        if (isEnabled(context)) tell(context, NotificationLightCommands.RELOAD, waitMs = 300)
+    }
+
+    private fun change(context: Context, write: SharedPreferences.Editor.() -> Unit) {
+        context.app.prefs.edit { write() }
+        settingsChanged(context)
+    }
+
+    /** Called by the service; false when the helper didn't come up. */
+    @SuppressLint("NewApi") // isEnabled is only true where the light is supported
+    internal fun launchHelper(context: Context): Boolean = synchronized(helperLock) {
+        if (!isEnabled(context)) return true
+        val config = writeConfig(context)
+        val started = helper.start(config, config.replaceAfterLast('.', "log"))
+        if (started) setState(State.WATCHING) else Log.w(TAG, "the helper did not start")
+        started
+    }
+
+    /** Writes the settings and points the helper to them; the colour picker changes them many times a second. */
+    private fun tell(context: Context, command: String, waitMs: Long = 0) {
+        val app = context.app
+        pending?.cancel()
+        pending = scope.launch {
+            delay(waitMs)
+            // Turned off in the meantime: a new settings file would keep the helper alive
+            if (!isEnabled(app)) return@launch
+            writeConfig(app)
+            if (state.value != State.WATCHING) return@launch
+            DetachedHelper.run("log -t ${NotificationLightCommands.TAG} $command")
+        }
+    }
+
+    /** Returns the file as the shell sees it. */
+    private fun writeConfig(context: Context): String {
+        val mode = colorMode(context)
+        val config = NotificationLightConfig(
+            camera = place(context) == Place.CAMERA,
+            gap = gap(context),
+            strength = strength(context),
+            seconds = seconds(context),
+            quiet = quiet(context),
+            source = when (mode) {
+                ColorMode.APP -> NotificationLightConfig.Source.APP
+                ColorMode.ICON -> NotificationLightConfig.Source.ICON
+                else -> NotificationLightConfig.Source.SETTINGS
+            },
+            colors = when (mode) {
+                ColorMode.APP, ColorMode.ICON, ColorMode.THEME -> IslandLight.themeColors(context)
+                ColorMode.RAINBOW -> IslandPalette.RAINBOW
+                ColorMode.CUSTOM -> IslandPalette.around(color(context))
+            },
+            apps = apps(context),
+        )
+        runCatching { File(context.getExternalFilesDir(null), CONFIG_FILE).writeText(config.format()) }
+            .onFailure { Log.w(TAG, "could not write $CONFIG_FILE", it) }
+        return "/sdcard/Android/data/${context.packageName}/files/$CONFIG_FILE"
+    }
+}
+
+/** Starts [NotificationLightMain]; the helper lives on without the app. */
+class NotificationLightService : HelperStartService("notification_light", 42, R.string.notif_light_title) {
+    override fun launchHelper() = NotificationLight.launchHelper(this)
+    override fun onWaiting() = NotificationLight.setState(NotificationLight.State.WAITING_FOR_SHIZUKU)
+}

@@ -1,0 +1,223 @@
+package com.savsir.honortoolbox.features.notiflight
+
+import java.net.URLDecoder
+import java.net.URLEncoder
+
+/** A notification an app has just posted or updated, from Android's event log. It holds no text. */
+internal data class PostedNotification(
+    val packageName: String,
+    /** The notification's key up to and without the uid, which may be another app's here. */
+    val keyPrefix: String,
+    val isUpdate: Boolean,
+    val flags: Set<Flag>,
+    /** The colour the app gave it, 0xRRGGBB; 0 for none. */
+    val color: Long,
+) {
+    enum class Flag(val bit: Int) { ONGOING_EVENT(0x2), ONLY_ALERT_ONCE(0x8), FOREGROUND_SERVICE(0x40), GROUP_SUMMARY(0x200) }
+
+    /** Progress and playback update themselves all the time; a new message in a chat is an update, too. */
+    val isNews: Boolean get() = !isUpdate || flags.isEmpty()
+
+    companion object {
+        const val EVENT = "notification_enqueue"
+
+        // [uid,pid,package,id,tag,user,Notification(… flags=A|B …) …,status,app_provided]
+        private val LINE = Regex("""^\[-?\d+,-?\d+,([^,]+),(-?\d+),(.*?),(-?\d+),Notification\(""")
+        private val FLAGS = Regex("""\bflags=(\S+)""")
+
+        private val COLOR = Regex("""\bcolor=0x([0-9a-fA-F]+)""")
+
+        /** Older versions of Android end the line with the status. */
+        private val STATUS = Regex(""",(\d+)(?:,\d+)?\]\s*$""")
+
+        /** [line] is as `logcat -v raw` prints the event; null when it is something else. */
+        fun parse(line: String): PostedNotification? {
+            val match = LINE.find(line) ?: return null
+            val (packageName, id, tag, user) = match.destructured
+            // 0 is a new one, 1 an update, anything else is not shown
+            val status = STATUS.find(line)?.groupValues?.get(1)?.toInt() ?: return null
+            if (status > 1) return null
+            val written = FLAGS.find(line, match.range.last)?.groupValues?.get(1)?.trimEnd(')').orEmpty()
+            val bits = if (written.startsWith("0x")) written.drop(2).toLongOrNull(16) ?: 0L else null
+            val names = written.split('|')
+            return PostedNotification(
+                packageName = packageName,
+                keyPrefix = "$user|$packageName|$id|${if (tag == "NULL") "null" else tag}|",
+                isUpdate = status == 1,
+                flags = Flag.entries.filterTo(mutableSetOf()) {
+                    if (bits != null) bits and it.bit.toLong() != 0L else it.name in names
+                },
+                color = (COLOR.find(line, match.range.last)?.groupValues?.get(1)?.toLongOrNull(16) ?: 0L) and 0xFFFFFFL,
+            )
+        }
+    }
+}
+
+/**
+ * The notification's category and importance, from `dumpsys notification --proto`. MagicOS hides the
+ * category in the event log and in the readable dump, but not there. Field numbers are those of
+ * AOSP's NotificationServiceDumpProto and NotificationRecordProto.
+ */
+internal data class NotificationRecord(val key: String, val channelId: String, val importance: Int) {
+
+    companion object {
+        /** The record of [keyPrefix]; one still waiting to be shown goes before its older version. */
+        fun find(dump: ByteArray, keyPrefix: String): NotificationRecord? {
+            var found: NotificationRecord? = null
+            ProtoReader(dump).forEachField { field, _, record ->
+                if (field != 1 || record == null) return@forEachField
+                var key = ""
+                var state = 0L
+                var channel = ""
+                var importance = 0L
+                record.forEachField { inner, number, bytes ->
+                    when (inner) {
+                        1 -> key = bytes?.text().orEmpty()
+                        2 -> state = number
+                        4 -> channel = bytes?.text().orEmpty()
+                        // sint32
+                        10 -> importance = (number ushr 1) xor -(number and 1)
+                    }
+                }
+                if (key.startsWith(keyPrefix) && (found == null || state == 0L)) {
+                    found = NotificationRecord(key, channel, importance.toInt())
+                }
+            }
+            return found
+        }
+    }
+}
+
+/** Just enough of protobuf's wire format to walk through a message. */
+internal class ProtoReader(private val data: ByteArray, private var at: Int = 0, private val end: Int = data.size) {
+
+    fun text(): String = String(data, at, end - at, Charsets.UTF_8)
+
+    /** Calls [onField] with the field's number and either its value or, with a length, its content. */
+    fun forEachField(onField: (field: Int, number: Long, content: ProtoReader?) -> Unit) {
+        while (at < end) {
+            val tag = varint()
+            val field = (tag ushr 3).toInt()
+            when (val type = (tag and 7).toInt()) {
+                0 -> onField(field, varint(), null)
+                1 -> skip(8)
+                2 -> {
+                    val length = varint()
+                    require(length in 0..(end - at).toLong()) { "field $field is cut off" }
+                    val from = at
+                    at += length.toInt()
+                    onField(field, 0, ProtoReader(data, from, at))
+                }
+                5 -> skip(4)
+                else -> error("wire type $type")
+            }
+        }
+    }
+
+    private fun skip(bytes: Int) {
+        require(end - at >= bytes) { "message is cut off" }
+        at += bytes
+    }
+
+    private fun varint(): Long {
+        var value = 0L
+        var shift = 0
+        while (true) {
+            require(at < end && shift < 64) { "bad number" }
+            val byte = data[at++].toInt()
+            value = value or ((byte and 0x7F).toLong() shl shift)
+            if (byte and 0x80 == 0) return value
+            shift += 7
+        }
+    }
+}
+
+/**
+ * The apps and categories to light up for: channel ids by package. No ids mean every category that
+ * makes a sound ([SOUNDING] and up), also ones the app adds later.
+ */
+internal object LightApps {
+
+    /** NotificationManager.IMPORTANCE_DEFAULT */
+    const val SOUNDING = 3
+
+    fun wants(channels: Set<String>, record: NotificationRecord): Boolean = when {
+        record.importance <= 0 -> false
+        channels.isEmpty() -> record.importance >= SOUNDING
+        else -> record.channelId in channels
+    }
+
+    fun format(apps: Map<String, Set<String>>): String = apps.entries.joinToString("") { (pkg, channels) ->
+        "$PREFIX$pkg=${channels.joinToString(",") { URLEncoder.encode(it, "UTF-8") }}\n"
+    }
+
+    fun parse(text: String): Map<String, Set<String>> = text.lines().filter { it.startsWith(PREFIX) && '=' in it }
+        .associate { line ->
+            line.substringBefore('=').removePrefix(PREFIX) to line.substringAfter('=').trim().split(',')
+                .filter { it.isNotEmpty() }.mapTo(linkedSetOf()) { URLDecoder.decode(it, "UTF-8") }
+        }
+
+    private const val PREFIX = "app."
+}
+
+/** Lines the app writes with the shell's `log` command for [NotificationLightMain]. */
+internal object NotificationLightCommands {
+    const val TAG = "HtbNotifLight"
+
+    /** The settings file changed. */
+    const val RELOAD = "notification-light:reload"
+
+    /** Show the light once. */
+    const val PREVIEW = "notification-light:preview"
+}
+
+/** The settings file between the app and [NotificationLightMain]. */
+internal data class NotificationLightConfig(
+    /** Around the front camera; otherwise along the screen's edges. */
+    val camera: Boolean = true,
+    /** dp between the camera hole and the light. */
+    val gap: Int = 0,
+    /** Percent. */
+    val strength: Int = 100,
+    /** From the first glimpse until it is out again. */
+    val seconds: Float = 4f,
+    /** Stay dark while do not disturb is on. */
+    val quiet: Boolean = true,
+    val source: Source = Source.APP,
+    /** 0xFFRRGGBB; also when the app has no colour. */
+    val colors: List<Long> = listOf(0xFF4C8DFFL),
+    val apps: Map<String, Set<String>> = emptyMap(),
+) {
+    enum class Source {
+        /** The one colour the app is known by. */
+        APP,
+
+        /** All colours of the app's icon. */
+        ICON,
+
+        /** [colors], for every app. */
+        SETTINGS,
+    }
+
+    fun format(): String = "camera=$camera\ngap=$gap\nstrength=$strength\nseconds=$seconds\nquiet=$quiet\nsource=${source.name}\n" +
+        "colors=${colors.joinToString(",") { it.toString(16) }}\n" + LightApps.format(apps)
+
+    companion object {
+        fun parse(text: String): NotificationLightConfig {
+            val values = text.lines().filter { '=' in it }
+                .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+            val default = NotificationLightConfig()
+            return NotificationLightConfig(
+                camera = values["camera"]?.toBoolean() ?: default.camera,
+                gap = values["gap"]?.toIntOrNull() ?: default.gap,
+                strength = values["strength"]?.toIntOrNull() ?: default.strength,
+                seconds = values["seconds"]?.toFloatOrNull() ?: default.seconds,
+                quiet = values["quiet"]?.toBoolean() ?: default.quiet,
+                source = Source.entries.firstOrNull { it.name == values["source"] } ?: default.source,
+                colors = values["colors"]?.split(',')?.mapNotNull { it.toLongOrNull(16) }
+                    ?.takeIf { it.isNotEmpty() } ?: default.colors,
+                apps = LightApps.parse(text),
+            )
+        }
+    }
+}

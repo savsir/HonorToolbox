@@ -61,6 +61,10 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
   an AGSL light on a surface of its own; the colours can come from the island itself (music cover,
   Honor's colour for it or the app icon). No accessibility service, overlay permission or screenshot
   (measured on MagicOS 11)
+- Notification light: a light around the front camera or along the screen's edges when chosen apps post a
+  notification, for all of an app's categories with a sound or only for chosen ones. A helper run with
+  `app_process` reads which app posted one from the event log and the category from
+  `dumpsys notification --proto`, neither of which holds the text; no notification access. The screen has to be on
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
 - Hide the HD+ (VoLTE / Wi-Fi calling) status bar icon. Needs root, but only while
   changing it: a helper run as the system user stores a carrier config override that survives a reboot

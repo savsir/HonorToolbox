@@ -2,6 +2,7 @@ package com.savsir.honortoolbox
 
 import com.savsir.honortoolbox.features.island.IslandLight
 import com.savsir.honortoolbox.features.media.VolumeSkip
+import com.savsir.honortoolbox.features.notiflight.NotificationLight
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -54,6 +55,7 @@ class HonorToolboxApp : Application() {
         WallpaperWatch.init(this)
         VolumeSkip.startIfEnabled(this)
         IslandLight.startIfEnabled(this)
+        NotificationLight.startIfEnabled(this)
         ThemeSchedule.init(this)
     }
 
@@ -62,6 +64,7 @@ class HonorToolboxApp : Application() {
         AppSettings.applyToApp(this)
         // The system theme's colours may be the light's
         IslandLight.settingsChanged(this)
+        NotificationLight.settingsChanged(this)
         ThemeSchedule.onConfigurationChanged(this)
     }
 }

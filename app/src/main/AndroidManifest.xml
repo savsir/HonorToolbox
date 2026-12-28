@@ -109,6 +109,16 @@
                 android:value="Waits for Shizuku to start the helper that lights up the live island" />
         </service>
 
+        <!-- Light around the camera or along the edges for chosen notifications -->
+        <service
+            android:name=".features.notiflight.NotificationLightService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits for Shizuku to start the helper that lights up for chosen notifications" />
+        </service>
+
         <!-- Day/night Honor theme switch: the alarm at a switch time, and the dark mode change job -->
         <receiver
             android:name=".features.theme.schedule.ThemeScheduleReceiver"

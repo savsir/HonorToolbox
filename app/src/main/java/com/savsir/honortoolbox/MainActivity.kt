@@ -59,6 +59,7 @@ import com.savsir.honortoolbox.features.debloat.DebloatScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
 import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
+import com.savsir.honortoolbox.features.notiflight.NotificationLightScreen
 import com.savsir.honortoolbox.features.profile.WorkProfileScreen
 import com.savsir.honortoolbox.features.tiles.QuickTilesScreen
 import com.savsir.honortoolbox.features.transparency.TransparencyScreen
@@ -252,6 +253,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
         Screen.VOLUME_SKIP -> VolumeSkipScreen(nav)
         Screen.ISLAND_LIGHT -> IslandLightScreen(nav)
+        Screen.NOTIFICATION_LIGHT -> NotificationLightScreen(nav)
         Screen.QUICK_TILES -> QuickTilesScreen(nav)
         Screen.THEME_SCHEDULE -> ThemeScheduleScreen(nav)
         Screen.BACKUP -> BackupScreen(nav)

@@ -36,6 +36,14 @@ internal object IslandPalette {
         return around(c.copy(saturation = c.saturation.coerceIn(0.7f, 0.9f), value = 1f).toArgb())
     }
 
+    /** Only [argb] itself in a few tones, so that it stays recognisable. */
+    fun shades(argb: Long): List<Long> {
+        val c = HsvColor.fromArgb(0xFF000000L or (argb and 0xFFFFFFL))
+        val strong = c.copy(saturation = c.saturation.coerceIn(0.7f, 0.95f), value = 1f)
+        val light = strong.copy(saturation = strong.saturation * 0.75f).toArgb()
+        return listOf(strong.toArgb(), light, strong.toArgb(), light)
+    }
+
     /** As [strongest], with a pale light for pictures without any colour. */
     fun fromPixels(pixels: IntArray): List<Long> = strongest(pixels) ?: PALE
 

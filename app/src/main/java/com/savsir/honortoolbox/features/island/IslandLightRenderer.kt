@@ -1,23 +1,16 @@
 package com.savsir.honortoolbox.features.island
 
-import android.annotation.SuppressLint
-import android.graphics.BlendMode
-import android.graphics.Canvas
-import android.graphics.HardwareRenderer
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PixelFormat
 import android.graphics.RectF
-import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.os.Build
 import android.os.SystemClock
 import android.view.Choreographer
-import android.view.Surface
-import android.view.SurfaceControl
 import androidx.annotation.RequiresApi
 import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.min
 
 /**
@@ -61,12 +54,14 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
     /**
      * Sends waves out from [to], one light for each entry of [colors]; the light grows from [from] to
      * it first. Bounds are in screen pixels, [room] is the lowest edge the island may reach during this burst. A light that is
-     * still on goes to [to] from where it is, unless [jump] is set because the island jumps too.
+     * still on goes to [to] from where it is, unless [jump] is set because the island jumps too. It stays
+     * for [hold] seconds, sends out new waves meanwhile and takes [release] seconds to go out.
      */
     fun burst(
         from: RectF, to: RectF, room: Float, jump: Boolean,
         screenWidth: Int, screenHeight: Int, density: Float,
         colors: List<List<Long>>, strength: Float,
+        hold: Float = HOLD, release: Float = RELEASE,
     ) = guarded {
         val running = canvas != null
         dp = density
@@ -75,7 +70,7 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
         if (old == null || old.width != screenWidth || old.height < height) {
             old?.release()
             canvas = null
-            canvas = LightSurface(screenWidth, height)
+            canvas = LightSurface("island light", screenWidth, height)
         }
         if (!running) {
             glow = 0f
@@ -98,8 +93,8 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
         motion = null
         this.strength = strength
         glowAtStart = glow
-        releaseAt = HOLD
-        releaseTime = RELEASE
+        releaseAt = hold
+        releaseTime = release
         out = 1f
         outFrom = 1f
         start = SystemClock.uptimeMillis()
@@ -260,6 +255,8 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
             val halfW = current.width() / 2f / dp
             val halfH = current.height() / 2f / dp
             val radius = min(min(halfW, halfH), CARD_RADIUS)
+            // No new wave once the light goes out
+            val wave = age - floor(min(age, (releaseAt - 0.01f).coerceAtLeast(0f)) / WAVE_EVERY) * WAVE_EVERY
             outline.rewind()
             outline.addRoundRect(current, radius * dp, radius * dp, Path.Direction.CW)
             shader.setFloatUniform("uCenter", current.centerX(), current.centerY())
@@ -268,76 +265,12 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
             shader.setFloatUniform("uDp", dp)
             shader.setFloatUniform("uTime", age)
             shader.setFloatUniform("uGlow", glow)
-            shader.setFloatUniform("uRingA", easeOut(age / RING_TIME))
-            shader.setFloatUniform("uRingB", easeOut((age - 0.28f) / (RING_TIME * 1.1f)))
+            shader.setFloatUniform("uRingA", easeOut(wave / RING_TIME))
+            shader.setFloatUniform("uRingB", easeOut((wave - 0.28f) / (RING_TIME * 1.1f)))
             val size = smooth((halfH * 2f - SMALL_HEIGHT) / (CARD_HEIGHT - SMALL_HEIGHT))
             shader.setFloatUniform("uReach", SMALL_REACH + (MAX_REACH - SMALL_REACH) * size)
             shader.setFloatUniform("uStrength", strength * out * share)
             shader.setFloatUniform("uColors", colorsNow)
-        }
-    }
-
-    /** A transparent layer above the status bar with a renderer for it. */
-    private class LightSurface(val width: Int, val height: Int) {
-        private val control = SurfaceControl.Builder()
-            .setName("HonorToolbox island light")
-            .setBufferSize(width, height)
-            .setFormat(PixelFormat.TRANSLUCENT)
-            .build()
-        private val surface = Surface(control)
-        // Not apply: width and height would be the node's own there, which are still 0
-        private val node = RenderNode("island-light").also { it.setPosition(0, 0, width, height) }
-        private val renderer = HardwareRenderer()
-
-        init {
-            try {
-                renderer.setOpaque(false)
-                renderer.setSurface(surface)
-                renderer.setContentRoot(node)
-                val show = SurfaceControl.Transaction()
-                setLayerStack.invoke(show, control, 0)
-                setTrustedOverlay.invoke(show, control, true)
-                show.setLayer(control, Int.MAX_VALUE - 10).setVisibility(control, true).apply()
-            } catch (t: Throwable) {
-                release()
-                throw t
-            }
-        }
-
-        fun draw(content: (Canvas) -> Unit) {
-            val canvas = node.beginRecording()
-            canvas.drawColor(0, BlendMode.CLEAR)
-            content(canvas)
-            node.endRecording()
-            renderer.createRenderRequest().syncAndDraw()
-        }
-
-        fun release() {
-            renderer.destroy()
-            surface.release()
-            SurfaceControl.Transaction().reparent(control, null).apply()
-            control.release()
-        }
-
-        private companion object {
-            /** Not in the SDK; puts the layer on the built-in display. */
-            @get:SuppressLint("BlockedPrivateApi", "DiscouragedPrivateApi")
-            val setLayerStack: java.lang.reflect.Method by lazy {
-                SurfaceControl.Transaction::class.java.getMethod(
-                    "setLayerStack", SurfaceControl::class.java, Int::class.javaPrimitiveType,
-                )
-            }
-
-            /**
-             * Not in the SDK. Without it Android takes the layer for a foreign app covering the
-             * screen, however transparent it is, and drops every touch below it.
-             */
-            @get:SuppressLint("BlockedPrivateApi", "DiscouragedPrivateApi")
-            val setTrustedOverlay: java.lang.reflect.Method by lazy {
-                SurfaceControl.Transaction::class.java.getMethod(
-                    "setTrustedOverlay", SurfaceControl::class.java, Boolean::class.javaPrimitiveType,
-                )
-            }
         }
     }
 
@@ -348,6 +281,7 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
         const val RELEASE = 1.2f
         const val QUICK_RELEASE = 0.3f
         const val RING_TIME = 1.1f
+        const val WAVE_EVERY = 2.2f
 
         /** Time constant with which the light grows to an island that just appeared. */
         const val FOLLOW = 0.09f

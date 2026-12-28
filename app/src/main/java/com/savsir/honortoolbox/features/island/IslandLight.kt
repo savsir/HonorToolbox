@@ -176,7 +176,7 @@ object IslandLight {
         return "/sdcard/Android/data/${context.packageName}/files/$CONFIG_FILE"
     }
 
-    private fun themeColors(context: Context): List<Long> {
+    internal fun themeColors(context: Context): List<Long> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return IslandPalette.around(DEFAULT_COLOR)
         return listOf(
             android.R.color.system_accent1_300,

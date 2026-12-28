@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -85,6 +86,7 @@ private val sections = listOf(
         R.string.home_section_system, MaterialShapes.Cookie6Sided, SectionTone.PRIMARY, listOf(
             Entry(Screen.TRANSPARENCY, Icons.Rounded.BlurOn, R.string.glass_title, R.string.home_glass_sub),
             Entry(Screen.ISLAND_LIGHT, Icons.Rounded.AutoAwesome, R.string.island_title, R.string.home_island_sub),
+            Entry(Screen.NOTIFICATION_LIGHT, Icons.Rounded.NotificationsActive, R.string.notif_light_title, R.string.home_notif_light_sub),
             Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, R.string.home_network, R.string.home_network_sub),
             Entry(Screen.THEME_SCHEDULE, Icons.Rounded.Brightness4, R.string.theme_schedule_title, R.string.home_theme_schedule_sub),
             Entry(Screen.VOLUME_SKIP, Icons.Rounded.MusicNote, R.string.volume_skip_title, R.string.home_volume_skip_sub),
