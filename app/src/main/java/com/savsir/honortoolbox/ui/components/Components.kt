@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -194,7 +195,8 @@ fun ToolScaffold(
     ) { padding ->
         val fabBottomPad = if (floatingActionButtonPosition == FabPosition.Center) 108.dp else 96.dp
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            // Ends above the keyboard, so that a short list of search results isn't left below it
+            modifier = Modifier.fillMaxSize().imePadding(),
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
