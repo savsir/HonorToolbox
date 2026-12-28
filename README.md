@@ -9,6 +9,14 @@ in the system settings. Strings live in `app/src/main/res/values*/strings.xml`.
 
 Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Telegram.
 
+## Screenshots
+
+| Home | System colour (Monet) | Honor theme |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.jpg" width="250" alt="Home screen"> | <img src="docs/screenshots/monet.jpg" width="250" alt="System colour (Monet) screen"> | <img src="docs/screenshots/honor-theme.jpg" width="250" alt="Honor theme screen"> |
+| **Island light** | **Day and night theme** | **Volume key track skip** |
+| <img src="docs/screenshots/island-light.jpg" width="250" alt="Island light screen"> | <img src="docs/screenshots/day-night-theme.jpg" width="250" alt="Day and night theme screen"> | <img src="docs/screenshots/volume-key-skip.jpg" width="250" alt="Volume key track skip screen"> |
+
 ## Tested device
 
 - Phone: Honor Magic 8 Pro
