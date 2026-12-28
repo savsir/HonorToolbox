@@ -75,6 +75,10 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
   keyboard are locked. Packages are disabled or removed for user 0 only, so everything can be
   restored. A "China-only" filter (on by default on China ROMs) narrows the list to China-only apps.
   The apps you turned off can be exported as a list and applied on another phone
+- Work profile: creates one if the phone has none (`pm create-user --managed`, tried on MagicOS 11), or
+  uses the existing one, and adds or removes copies of installed apps (`pm install-existing`), whether
+  or not they came from Google Play. Warns before adding root and Shizuku tools, which apps in the
+  profile could then detect
 
 **Advanced**
 - Setting hunter: snapshot the settings tables, change a setting in the system UI, see which key

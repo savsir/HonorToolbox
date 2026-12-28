@@ -59,6 +59,7 @@ import com.savsir.honortoolbox.features.debloat.DebloatScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
 import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
+import com.savsir.honortoolbox.features.profile.WorkProfileScreen
 import com.savsir.honortoolbox.features.tiles.QuickTilesScreen
 import com.savsir.honortoolbox.features.transparency.TransparencyScreen
 import com.savsir.honortoolbox.features.settings.SettingsScreen
@@ -255,6 +256,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.THEME_SCHEDULE -> ThemeScheduleScreen(nav)
         Screen.BACKUP -> BackupScreen(nav)
         Screen.DEBLOAT -> DebloatScreen(nav)
+        Screen.WORK_PROFILE -> WorkProfileScreen(nav)
         Screen.UPDATE_BLOCKER -> UpdateBlockerScreen(nav)
         Screen.NETWORK -> NetworkScreen(nav)
         Screen.SHIZUKU_SETUP -> ShizukuSetupScreen(nav)

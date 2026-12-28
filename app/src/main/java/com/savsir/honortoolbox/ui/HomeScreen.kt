@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SettingsInputAntenna
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -95,6 +96,7 @@ private val sections = listOf(
         R.string.home_section_privacy, MaterialShapes.Clover4Leaf, SectionTone.TERTIARY, listOf(
             Entry(Screen.PRIVACY, Icons.Rounded.Campaign, R.string.home_privacy, R.string.home_privacy_sub),
             Entry(Screen.DEBLOAT, Icons.Rounded.DeleteSweep, R.string.home_debloat, R.string.home_debloat_sub),
+            Entry(Screen.WORK_PROFILE, Icons.Rounded.Work, R.string.profile_title, R.string.home_profile_sub),
         )
     ),
     Section(

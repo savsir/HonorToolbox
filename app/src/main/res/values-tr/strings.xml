@@ -810,4 +810,36 @@
     <string name="theme_schedule_channel">Gündüz ve gece teması</string>
     <string name="theme_schedule_switching">Tema değiştiriliyor…</string>
     <string name="theme_schedule_failed_title">Tema değiştirilemedi</string>
+    <string name="home_profile_sub">Play\'den olsun olmasın, uygulamaların ayrı kopyalarını kullanın</string>
+    <string name="profile_title">İş profili</string>
+    <string name="profile_subtitle">Uygulamalarınızın ayrı kopyaları</string>
+    <string name="profile_help">İş profili, telefonda ayrı bir alandır. Eklenen uygulamalar kendi verileri ve oturumlarıyla sıfırdan başlar; kişisel kopyanıza dokunulmaz.\n\nİki taraf aynı uygulama dosyasını kullanır, bu yüzden bir tarafta yapılan güncelleme diğerini de günceller.\n\nProfildeki uygulamalar dışarıdaki uygulamaları görmez, ancak USB hata ayıklamanın açık olup olmadığı gibi bazı telefon ayarlarını okuyabilir.</string>
+    <string name="profile_missing_title">Henüz iş profili yok</string>
+    <string name="profile_missing_body">Android telefon başına bir iş profiline izin verir. Yeni profil, ana ekranda da görünen bazı sistem uygulamalarıyla gelir.</string>
+    <string name="profile_create">Profil oluştur</string>
+    <string name="profile_ready">Çalışıyor (kullanıcı %1$d)</string>
+    <string name="profile_not_ready">Durdurulmuş veya kurulumu tamamlanmamış (kullanıcı %1$d). Uygulamalarını kullanmak için başlatın.</string>
+    <string name="profile_start">Başlat</string>
+    <string name="profile_delete">Profili sil</string>
+    <string name="profile_created">İş profili oluşturuldu</string>
+    <string name="profile_started">İş profili başlatıldı</string>
+    <string name="profile_deleted">İş profili silindi</string>
+    <string name="profile_app_added">%1$s profile eklendi</string>
+    <string name="profile_app_removed">%1$s profilden kaldırıldı</string>
+    <string name="profile_filter_not_play">Play dışı</string>
+    <string name="profile_filter_inside">Profilde</string>
+    <string name="profile_no_match">Gösterilecek uygulama yok.</string>
+    <string name="profile_badge_sensitive">Algılanabilir</string>
+    <string name="profile_badge_only_inside">Yalnızca profilde</string>
+    <string name="profile_sensitive_title">%1$s eklensin mi?</string>
+    <string name="profile_sensitive_body">Bu bir root, Shizuku veya yama aracı ya da böyle bir araçla kurulmuş. Profile eklenirse oradaki banka uygulamaları ve diğerleri bunu görebilir ve çalışmayı reddedebilir.</string>
+    <string name="profile_remove_title">%1$s profilden kaldırılsın mı?</string>
+    <string name="profile_remove_body">Profildeki verileri ve oturumları silinir. Kişisel kopyanız kalır.</string>
+    <string name="profile_remove_last_body">Bu uygulama yalnızca profilde olduğu için verileriyle birlikte telefondan tamamen kaldırılır.</string>
+    <string name="profile_delete_title">\"%1$s\" silinsin mi?</string>
+    <string name="profile_delete_body">İş profilindeki tüm uygulamalar, dosyalar ve oturumlar silinir. Bu geri alınamaz. Profili şirketiniz veya Shelter gibi bir uygulama kurduysa o da silinir.</string>
+    <plurals name="profile_app_count">
+        <item quantity="one">%1$d uygulama</item>
+        <item quantity="other">%1$d uygulama</item>
+    </plurals>
 </resources>

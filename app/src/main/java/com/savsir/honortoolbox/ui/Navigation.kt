@@ -21,6 +21,7 @@ enum class Screen {
     ADVANCED,
     BACKUP,
     DEBLOAT,
+    WORK_PROFILE,
     UPDATE_BLOCKER,
     NETWORK,
     VOLUME_SKIP,
