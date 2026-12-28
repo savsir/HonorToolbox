@@ -55,10 +55,18 @@ object IconPack {
     /** One launcher entry and its original icon source. */
     data class App(val packageName: String, val className: String, val label: String, val info: LauncherActivityInfo)
 
-    /** Every launcher activity of this user, own app included, sorted by label. */
+    /**
+     * Every launcher activity of this user and its other profiles (work profile), own app included,
+     * sorted by label. Theme icons are looked up by name alone, so an app installed in several
+     * profiles is listed once, this user's copy first.
+     */
     fun apps(context: Context): List<App> {
         val la = context.getSystemService(LauncherApps::class.java)
-        return la.getActivityList(null, Process.myUserHandle())
+        val me = Process.myUserHandle()
+        val otherProfiles = runCatching { la.profiles }.getOrDefault(emptyList()).filter { it != me }
+        return (la.getActivityList(null, me) +
+            otherProfiles.flatMap { runCatching { la.getActivityList(null, it) }.getOrDefault(emptyList()) })
+            .distinctBy { it.componentName }
             .map { App(it.componentName.packageName, it.componentName.className, it.label.toString(), it) }
             .sortedBy { it.label.lowercase() }
     }
