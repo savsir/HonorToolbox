@@ -110,7 +110,7 @@ class NotificationEventsTest {
     fun `settings survive the file`() {
         val config = NotificationLightConfig(
             camera = false, gap = -3, strength = 80, seconds = 0.5f, quiet = false,
-            source = NotificationLightConfig.Source.ICON,
+            fromApp = false,
             colors = listOf(0xFF112233L, 0xFF445566L),
             apps = mapOf("com.example.all" to emptySet(), "com.example.chat" to setOf("a,b=c", "ışık 1@x\n")),
         )

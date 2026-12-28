@@ -230,13 +230,12 @@ object NotificationLightMain {
         }
     }
 
-    /** Null for the colours of the settings, also when the app has none of its own. */
-    private fun colorsOf(pkg: String): List<Long>? = when (config.source) {
-        NotificationLightConfig.Source.SETTINGS -> null
-        NotificationLightConfig.Source.ICON -> iconOf(pkg)
-        // Some apps give none or nearly black; the icon's strongest colour comes first in its list
-        NotificationLightConfig.Source.APP -> (appColors[pkg] ?: iconOf(pkg)?.first())?.let(IslandPalette::shades)
-    }
+    /**
+     * Null for the colours of the settings, also when the app has none of its own. Some apps give their
+     * notifications none or nearly black; the icon's strongest colour comes first in its list.
+     */
+    private fun colorsOf(pkg: String): List<Long>? =
+        if (config.fromApp) (appColors[pkg] ?: iconOf(pkg)?.first())?.let(IslandPalette::shades) else null
 
     /** Kept, as an app update rarely changes the icon. */
     private fun iconOf(pkg: String): List<Long>? = icons.getOrPut(pkg) {

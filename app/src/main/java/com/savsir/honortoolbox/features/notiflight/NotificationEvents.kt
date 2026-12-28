@@ -219,23 +219,13 @@ internal data class NotificationLightConfig(
     val seconds: Float = 4f,
     /** Stay dark while do not disturb is on. */
     val quiet: Boolean = true,
-    val source: Source = Source.APP,
-    /** 0xFFRRGGBB; also when the app has no colour. */
+    /** Take the colour the app is known by. */
+    val fromApp: Boolean = true,
+    /** 0xFFRRGGBB; also for apps without a colour. */
     val colors: List<Long> = listOf(0xFF4C8DFFL),
     val apps: Map<String, Set<String>> = emptyMap(),
 ) {
-    enum class Source {
-        /** The one colour the app is known by. */
-        APP,
-
-        /** All colours of the app's icon. */
-        ICON,
-
-        /** [colors], for every app. */
-        SETTINGS,
-    }
-
-    fun format(): String = "camera=$camera\ngap=$gap\nstrength=$strength\nseconds=$seconds\nquiet=$quiet\nsource=${source.name}\n" +
+    fun format(): String = "camera=$camera\ngap=$gap\nstrength=$strength\nseconds=$seconds\nquiet=$quiet\napp_color=$fromApp\n" +
         "colors=${colors.joinToString(",") { it.toString(16) }}\n" + LightApps.format(apps)
 
     companion object {
@@ -249,7 +239,7 @@ internal data class NotificationLightConfig(
                 strength = values["strength"]?.toIntOrNull() ?: default.strength,
                 seconds = values["seconds"]?.toFloatOrNull() ?: default.seconds,
                 quiet = values["quiet"]?.toBoolean() ?: default.quiet,
-                source = Source.entries.firstOrNull { it.name == values["source"] } ?: default.source,
+                fromApp = values["app_color"]?.toBoolean() ?: default.fromApp,
                 colors = values["colors"]?.split(',')?.mapNotNull { it.toLongOrNull(16) }
                     ?.takeIf { it.isNotEmpty() } ?: default.colors,
                 apps = LightApps.parse(text),

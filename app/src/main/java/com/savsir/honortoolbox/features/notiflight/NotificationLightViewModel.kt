@@ -1,5 +1,6 @@
 package com.savsir.honortoolbox.features.notiflight
 
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +18,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Collator
 
-data class NotifyingApp(val packageName: String, val label: String, val channels: List<AppChannel>)
+data class NotifyingApp(
+    val packageName: String,
+    val label: String,
+    val channels: List<AppChannel>,
+    /** Part of the system and nothing the user opens. */
+    val background: Boolean = false,
+)
 
 /** The apps with their categories, and which of them are chosen. */
 class NotificationLightViewModel : ViewModel() {
@@ -32,6 +39,7 @@ class NotificationLightViewModel : ViewModel() {
     var chosen by mutableStateOf(NotificationLight.apps(app))
         private set
     var query by mutableStateOf("")
+    var showBackground by mutableStateOf(false)
     private var loading = false
     private val icons = mutableMapOf<String, ImageBitmap>()
 
@@ -60,13 +68,30 @@ class NotificationLightViewModel : ViewModel() {
         return withContext(Dispatchers.IO) {
             val order = Collator.getInstance()
             channels.filterKeys { it != app.packageName }.mapNotNull { (pkg, list) ->
-                Packages.label(app, pkg)?.let { label -> NotifyingApp(pkg, label, list) }
+                Packages.label(app, pkg)?.let { label -> NotifyingApp(pkg, label, list, isBackground(pkg)) }
             }.sortedWith { a, b -> order.compare(a.label, b.label) }
         }
     }
 
-    /** Every category with a sound, or the app not at all. */
-    fun setAll(item: NotifyingApp, on: Boolean) = choose(item, if (on) emptySet() else null)
+    private fun isBackground(pkg: String): Boolean = runCatching {
+        val pm = app.packageManager
+        pm.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 && pm.getLaunchIntentForPackage(pkg) == null
+    }.getOrDefault(false)
+
+    /** The chosen ones among [all], and those that have no categories any more, so that they can be removed. */
+    fun chosenApps(all: List<NotifyingApp>): List<NotifyingApp> =
+        all.filter { it.packageName in chosen } +
+            (chosen.keys - all.mapTo(mutableSetOf()) { it.packageName }).map { NotifyingApp(it, it, emptyList()) }
+
+    /** With every category that has a sound. */
+    fun add(item: NotifyingApp) = choose(item, emptySet())
+
+    fun remove(item: NotifyingApp) = choose(item, null)
+
+    /** Turned off, the same categories stay chosen one by one, but none is added later. */
+    fun setAll(item: NotifyingApp, on: Boolean) {
+        if (on) add(item) else choose(item, item.channels.filter { it.sounding }.mapTo(linkedSetOf()) { it.id }.ifEmpty { null })
+    }
 
     fun isChosen(item: NotifyingApp, channel: AppChannel): Boolean {
         val ids = chosen[item.packageName] ?: return false

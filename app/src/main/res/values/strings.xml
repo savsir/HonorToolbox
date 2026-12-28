@@ -790,7 +790,7 @@
     <string name="notif_light_info">When an app you chose posts a notification, a light glows around the front camera or along the edges of the screen. You can choose single notification categories of each app. The screen has to be on; the lock screen counts, the always-on display doesn\'t. With the phone turned sideways, the light always takes the edges.\n\nShizuku tells which app posted a notification and in which category. The title and text are not used, and the app needs no notification access.</string>
     <string name="notif_light_toggle">Light up for notifications</string>
     <string name="notif_light_state_on">Watching the chosen apps</string>
-    <string name="notif_light_state_no_apps">Choose an app below</string>
+    <string name="notif_light_state_no_apps">Add an app for the light to show</string>
     <string name="notif_light_place">Where</string>
     <string name="notif_light_place_camera">Camera</string>
     <string name="notif_light_place_edges">Screen edges</string>
@@ -798,13 +798,10 @@
     <string name="notif_light_camera_note">While Honor\'s live island is shown, the light goes around the island.</string>
     <string name="notif_light_color_app">App</string>
     <string name="notif_light_color_app_note">Each app lights up in its own colour, such as green for WhatsApp and blue for Telegram.</string>
-    <string name="notif_light_color_icon">Icon</string>
-    <string name="notif_light_color_icon_note">All colours of the app icon flow together.</string>
     <string name="notif_light_seconds">Duration: %1$.1f s</string>
     <string name="notif_light_quiet">Respect Do Not Disturb</string>
     <string name="notif_light_quiet_note">No light while Do Not Disturb is on</string>
-    <string name="notif_light_section_chosen">Chosen apps (%1$d)</string>
-    <string name="notif_light_section_others">Other apps (%1$d)</string>
+    <string name="notif_light_section_chosen">Apps</string>
     <string name="notif_light_apps_note">An app is listed once it has set up its notification categories, usually after it was first opened.</string>
     <string name="notif_light_apps_failed">The notification categories could not be read.</string>
     <string name="notif_light_all">All categories with a sound</string>
@@ -812,6 +809,12 @@
     <string name="notif_light_sheet_note">Which notifications should light up?</string>
     <string name="notif_light_channel_silent">Silent</string>
     <string name="notif_light_channel_off">Turned off in the system settings</string>
+    <string name="notif_light_state_dnd">Do Not Disturb is on, so there is no light</string>
+    <string name="notif_light_add">Add an app</string>
+    <string name="notif_light_add_note">Tap an app to add it with all its categories that make a sound</string>
+    <string name="notif_light_show_system">System apps</string>
+    <string name="notif_light_look">Appearance</string>
+    <string name="notif_light_look_summary">%1$s · Colour: %2$s · %3$.1f s</string>
     <plurals name="notif_light_channels">
         <item quantity="one">%1$d category</item>
         <item quantity="other">%1$d categories</item>

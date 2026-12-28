@@ -43,7 +43,6 @@ object NotificationLight {
     enum class ColorMode(@StringRes val labelRes: Int) {
         /** The one colour the app is known by. */
         APP(R.string.notif_light_color_app),
-        ICON(R.string.notif_light_color_icon),
         THEME(R.string.island_color_theme),
         RAINBOW(R.string.island_color_rainbow),
         CUSTOM(R.string.island_color_custom),
@@ -168,8 +167,10 @@ object NotificationLight {
     fun setApps(context: Context, apps: Map<String, Set<String>>) =
         change(context) { putString(PREF_APPS, LightApps.format(apps)) }
 
-    /** Shows the light once, with the current settings. */
-    fun preview(context: Context) = tell(context, NotificationLightCommands.PREVIEW)
+    /** Shows the light once, with the current settings; [waitMs] keeps a moving control from doing so all the time. */
+    fun preview(context: Context, waitMs: Long = 0) {
+        if (isEnabled(context)) tell(context, NotificationLightCommands.PREVIEW, waitMs)
+    }
 
     /** Also called when the system's colours may have changed. */
     internal fun settingsChanged(context: Context) {
@@ -214,13 +215,9 @@ object NotificationLight {
             strength = strength(context),
             seconds = seconds(context),
             quiet = quiet(context),
-            source = when (mode) {
-                ColorMode.APP -> NotificationLightConfig.Source.APP
-                ColorMode.ICON -> NotificationLightConfig.Source.ICON
-                else -> NotificationLightConfig.Source.SETTINGS
-            },
+            fromApp = mode == ColorMode.APP,
             colors = when (mode) {
-                ColorMode.APP, ColorMode.ICON, ColorMode.THEME -> IslandLight.themeColors(context)
+                ColorMode.APP, ColorMode.THEME -> IslandLight.themeColors(context)
                 ColorMode.RAINBOW -> IslandPalette.RAINBOW
                 ColorMode.CUSTOM -> IslandPalette.around(color(context))
             },
