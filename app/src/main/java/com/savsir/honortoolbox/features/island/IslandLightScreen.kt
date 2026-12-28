@@ -52,8 +52,9 @@ fun IslandLightScreen(nav: Navigator) {
         title = stringResource(R.string.island_title),
         subtitle = stringResource(R.string.island_subtitle),
         onBack = nav::back,
+        showCommandLog = true,
+        help = stringResource(R.string.island_info) + "\n\n" + stringResource(R.string.island_bank),
     ) {
-        item { InfoText(stringResource(R.string.island_info)) }
         if (!IslandLight.supported) item { InfoText(stringResource(R.string.island_unsupported)) }
         item {
             SegmentCard(shape = segmentShape(0, 3)) {
@@ -128,6 +129,5 @@ fun IslandLightScreen(nav: Navigator) {
                 ) { Text(stringResource(R.string.island_try)) }
             }
         }
-        item { InfoText(stringResource(R.string.island_bank)) }
     }
 }

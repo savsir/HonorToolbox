@@ -37,6 +37,7 @@
     <string name="about_overlay_unsupported">no (needs Android 12)</string>
     <string name="about_shizuku_not_running">not running</string>
     <string name="common_close">Close</string>
+    <string name="common_help">Help</string>
     <string name="home_section_look">Look</string>
     <string name="home_wallpaper">Live wallpaper</string>
     <string name="home_wallpaper_sub">Put a live wallpaper on the lock screen too</string>
@@ -376,7 +377,6 @@
     <string name="hnt_icons_included">Your icons (%1$s · %2$s) are added to the theme too.</string>
     <string name="theme_color_choice">Colour choice</string>
     <string name="theme_styles">Styles</string>
-    <string name="monet_info_title">Material You (Monet)</string>
     <string name="monet_info_body">Android builds a whole palette from the colour you pick here. Google and Material You apps use it straight away; Honor\'s own apps don\'t, so colour them in the Honor tab.</string>
     <string name="theme_hub_sub_honor">A colour theme for Honor\'s own apps</string>
     <string name="color_source_wallpaper">Wallpaper</string>
@@ -529,7 +529,6 @@
     <string name="hunter_title">Setting hunter</string>
     <string name="write_failed_readback">The setting did not apply (read back %1$s)</string>
     <string name="net_subtitle">4.5G (VoLTE), 5G and location settings</string>
-    <string name="net_carrier_title">Your carrier must support it</string>
     <string name="net_carrier_body">These settings can only turn on features your carrier and phone support. They help most on China ROM phones. If something goes wrong, the same buttons put it back.</string>
     <string name="net_volte_header">4.5G calls (VoLTE)</string>
     <string name="net_volte">Calls over 4.5G (VoLTE)</string>

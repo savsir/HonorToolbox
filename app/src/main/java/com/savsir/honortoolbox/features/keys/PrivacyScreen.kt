@@ -81,12 +81,7 @@ fun PrivacyScreen(nav: Navigator) {
         if (inspected?.tweak?.id == s.tweak.id) inspected = fresh
     }
 
-    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_privacy), subtitle = app.device.summary, onBack = nav::back) {
-        item {
-            InfoText(
-                stringResource(R.string.privacy_info)
-            )
-        }
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_privacy), subtitle = app.device.summary, onBack = nav::back, help = stringResource(R.string.privacy_info)) {
         val list = items
         when {
             !status.isReady -> Unit

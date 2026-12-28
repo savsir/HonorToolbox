@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,6 @@ import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.ActionRow
 import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.LocalMessenger
-import com.savsir.honortoolbox.ui.components.NoticeCard
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.TechDetails
@@ -96,17 +94,7 @@ fun NetworkScreen(nav: Navigator) {
 
     fun runCommands(vararg cmds: String) = scope.launch { show(Shell.runAll(cmds.toList())); reload() }
 
-    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_network), subtitle = stringResource(R.string.net_subtitle), onBack = nav::back) {
-        item {
-            NoticeCard(
-                title = stringResource(R.string.net_carrier_title),
-                text = stringResource(R.string.net_carrier_body),
-                icon = Icons.Rounded.Info,
-                collapsible = true,
-                initiallyExpanded = false,
-            )
-        }
-
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.home_network), subtitle = stringResource(R.string.net_subtitle), onBack = nav::back, help = stringResource(R.string.net_carrier_body)) {
         item { SectionHeader(stringResource(R.string.net_volte_header)) }
         item {
             SegmentCard(shape = segmentShape(0, 2)) {

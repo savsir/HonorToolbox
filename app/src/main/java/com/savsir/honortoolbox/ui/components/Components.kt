@@ -39,11 +39,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -165,6 +168,8 @@ fun ToolScaffold(
     needsShizuku: Boolean = false,
     /** Shows the command log terminal icon in the top app bar; defaults to [needsShizuku]. */
     showCommandLog: Boolean = needsShizuku,
+    /** What the screen does; a question mark button left of the command log opens it in a sheet. */
+    help: String? = null,
     /** Drawn above everything else in the list, e.g. tabs of a screen made of several tools. */
     header: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
@@ -182,7 +187,7 @@ fun ToolScaffold(
         containerColor = pageColor,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
-        topBar = { ToolTopBar(title, subtitle, onBack, actions, scrollBehavior, showCommandLog = showCommandLog) },
+        topBar = { ToolTopBar(title, subtitle, onBack, actions, scrollBehavior, showCommandLog = showCommandLog, help = help) },
     ) { padding ->
         val fabBottomPad = if (floatingActionButtonPosition == FabPosition.Center) 108.dp else 96.dp
         LazyColumn(
@@ -213,8 +218,10 @@ private fun ToolTopBar(
     /** A one-line bar, for pages that need the height for their content. */
     compact: Boolean = false,
     showCommandLog: Boolean = true,
+    help: String? = null,
 ) {
     val openLog = LocalOpenCommandLog.current
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     val navigationIcon: @Composable () -> Unit = {
         if (onBack != null) {
             IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
@@ -224,6 +231,11 @@ private fun ToolTopBar(
     }
     val barActions: @Composable RowScope.() -> Unit = {
         actions()
+        if (help != null) {
+            IconButton(onClick = { showHelp = true }, shapes = IconButtonDefaults.shapes()) {
+                Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = stringResource(R.string.common_help))
+            }
+        }
         if (showCommandLog) {
             IconButton(onClick = openLog, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.Terminal, contentDescription = stringResource(R.string.command_log_title))
@@ -251,6 +263,11 @@ private fun ToolTopBar(
             colors = colors,
             scrollBehavior = scrollBehavior,
         )
+    }
+    if (showHelp && help != null) {
+        ExpressiveSheet(onDismiss = { showHelp = false }, title = title) {
+            CardNote(help, Modifier.verticalScroll(rememberScrollState()))
+        }
     }
 }
 

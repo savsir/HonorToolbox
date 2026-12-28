@@ -59,7 +59,6 @@ import com.savsir.honortoolbox.features.theme.ActiveColor
 import com.savsir.honortoolbox.features.theme.ColorSelector
 import com.savsir.honortoolbox.features.theme.MonetTheme
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
-import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.PlaceholderSwatch
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ToolSwitch
@@ -139,10 +138,6 @@ fun LazyListScope.iconsTabContent(
     sharedColor: ActiveColor,
 ) {
     val style = state.style
-    item(key = "icons-info") {
-        InfoText(stringResource(R.string.icons_info))
-    }
-
     item(key = "icons-preview") {
         val previewShape = segmentShape(0, 4)
         val apps = state.allApps

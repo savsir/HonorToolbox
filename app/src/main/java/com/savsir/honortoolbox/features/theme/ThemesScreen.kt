@@ -3,17 +3,12 @@ package com.savsir.honortoolbox.features.theme
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -147,10 +142,10 @@ fun rememberColorTabState(
 }
 
 /** Exact overlays can be written (root), so light and dark get their own colour. */
-private fun exactColors(shizukuReady: Boolean) = shizukuReady && MonetTheme.overlaysPossible
+internal fun exactColors(shizukuReady: Boolean) = shizukuReady && MonetTheme.overlaysPossible
 
 /**
- * Monet tab: what Material You is, the colour its palette is made from and the palette style,
+ * Monet tab: the colour the Material You palette is made from and the palette style,
  * applied system-wide with the floating button.
  */
 fun LazyListScope.monetTabContent(
@@ -164,14 +159,6 @@ fun LazyListScope.monetTabContent(
         item(key = "monet-compat") {
             InfoText(stringResource(R.string.theme_needs_android12))
         }
-    }
-
-    item(key = "monet-info") {
-        InfoCard(
-            title = stringResource(R.string.monet_info_title),
-            body = stringResource(R.string.monet_info_body) + "\n" +
-                stringResource(if (exact) R.string.theme_system_exact else R.string.theme_system_monet),
-        )
     }
 
     item(key = "monet-color-header") { SectionHeader(stringResource(R.string.theme_color_choice)) }
@@ -191,24 +178,6 @@ fun LazyListScope.monetTabContent(
     item(key = "monet-status-header") { SectionHeader(stringResource(R.string.theme_status_header)) }
     item(key = "monet-status") {
         StatusCard(state, shizukuReady)
-    }
-}
-
-/** A short explanation at the top of a tab: an info icon, a title and a few lines. */
-@Composable
-private fun InfoCard(title: String, body: String) {
-    SegmentCard(modifier = Modifier.padding(top = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
     }
 }
 

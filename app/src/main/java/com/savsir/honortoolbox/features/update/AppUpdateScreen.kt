@@ -22,7 +22,6 @@ import com.savsir.honortoolbox.BuildConfig
 import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.str
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.LoadingBlock
 import com.savsir.honortoolbox.ui.components.LocalMessenger
 import com.savsir.honortoolbox.ui.components.SectionHeader
@@ -57,12 +56,7 @@ fun AppUpdateScreen(nav: Navigator) {
     }
     LaunchedEffect(Unit) { check() }
 
-    ToolScaffold(title = stringResource(R.string.app_update_title), subtitle = stringResource(R.string.app_update_version, BuildConfig.VERSION_NAME), onBack = nav::back) {
-        item {
-            InfoText(
-                stringResource(R.string.app_update_info)
-            )
-        }
+    ToolScaffold(title = stringResource(R.string.app_update_title), subtitle = stringResource(R.string.app_update_version, BuildConfig.VERSION_NAME), onBack = nav::back, help = stringResource(R.string.app_update_info)) {
         if (checking) item { LoadingBlock() }
         error?.let { e ->
             item {

@@ -62,7 +62,6 @@ import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.Badge
 import com.savsir.honortoolbox.ui.components.ConfirmDialog
 import com.savsir.honortoolbox.ui.components.ExpressiveSheet
-import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ShapedIcon
@@ -142,7 +141,7 @@ fun BackupScreen(nav: Navigator) {
         if (uri != null) vm.importFrom(uri)
     }
 
-    ToolScaffold(needsShizuku = true, title = stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_subtitle), onBack = nav::back) {
+    ToolScaffold(needsShizuku = true, title = stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_subtitle), onBack = nav::back, help = stringResource(R.string.backup_footer)) {
         journalProblem?.let { p -> item { JournalProblemCard(p) } }
         item {
             val reset = drifted?.size ?: 0
@@ -281,11 +280,6 @@ fun BackupScreen(nav: Navigator) {
                     },
                 ) { Text(title(c)) }
             }
-        }
-        item {
-            InfoText(
-                stringResource(R.string.backup_footer)
-            )
         }
     }
 

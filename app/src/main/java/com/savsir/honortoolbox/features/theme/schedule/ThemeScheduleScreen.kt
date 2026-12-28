@@ -39,7 +39,6 @@ import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.ui.Navigator
 import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
-import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SectionHeader
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
@@ -76,9 +75,8 @@ fun ThemeScheduleScreen(nav: Navigator) {
         title = stringResource(R.string.theme_schedule_title),
         subtitle = stringResource(R.string.theme_schedule_subtitle),
         onBack = nav::back,
+        help = stringResource(R.string.theme_schedule_info),
     ) {
-        item(key = "info") { InfoText(stringResource(R.string.theme_schedule_info)) }
-
         item(key = "toggle") {
             SegmentCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {

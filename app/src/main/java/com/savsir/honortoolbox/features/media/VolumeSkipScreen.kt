@@ -28,7 +28,6 @@ import com.savsir.honortoolbox.R
 import com.savsir.honortoolbox.core.Notifications
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.ui.Navigator
-import com.savsir.honortoolbox.ui.components.InfoText
 import com.savsir.honortoolbox.ui.components.SegmentCard
 import com.savsir.honortoolbox.ui.components.ToolScaffold
 import com.savsir.honortoolbox.ui.components.ToolSwitch
@@ -53,8 +52,9 @@ fun VolumeSkipScreen(nav: Navigator) {
         title = stringResource(R.string.volume_skip_title),
         subtitle = stringResource(R.string.volume_skip_subtitle),
         onBack = nav::back,
+        showCommandLog = true,
+        help = stringResource(R.string.volume_skip_info),
     ) {
-        item { InfoText(stringResource(R.string.volume_skip_info)) }
         item {
             SegmentCard(shape = segmentShape(0, 2)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

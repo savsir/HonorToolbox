@@ -36,6 +36,7 @@
     <string name="about_overlay_unsupported">yok (Android 12 gerekir)</string>
     <string name="about_shizuku_not_running">çalışmıyor</string>
     <string name="common_close">Kapat</string>
+    <string name="common_help">Yardım</string>
     <string name="home_section_look">Görünüm</string>
     <string name="home_wallpaper">Canlı duvar kağıdı</string>
     <string name="home_wallpaper_sub">Hareketli duvar kağıdını kilit ekranına da koy</string>
@@ -375,7 +376,6 @@
     <string name="hnt_icons_included">İkonlarınız (%1$s · %2$s) da temaya eklenir.</string>
     <string name="theme_color_choice">Renk seçimi</string>
     <string name="theme_styles">Stiller</string>
-    <string name="monet_info_title">Material You (Monet)</string>
     <string name="monet_info_body">Android, burada seçtiğiniz renkten bütün bir palet üretir. Google ve Material You uygulamaları bunu hemen kullanır; Honor\'un kendi uygulamaları kullanmaz, onları Honor sekmesinden renklendirin.</string>
     <string name="theme_hub_sub_honor">Honor uygulamaları için renk teması</string>
     <string name="color_source_wallpaper">Duvar kağıdı</string>
@@ -528,7 +528,6 @@
     <string name="hunter_title">Ayar avcısı</string>
     <string name="write_failed_readback">Ayar uygulanamadı (okunan %1$s)</string>
     <string name="net_subtitle">4.5G (VoLTE), 5G ve konum ayarları</string>
-    <string name="net_carrier_title">Operatörünüz desteklemelidir</string>
     <string name="net_carrier_body">Bu ayarlar yalnızca operatörünüzün ve telefonunuzun desteklediği özellikleri açabilir. Özellikle Çin sürümü telefonlarda işe yarar. Bir şey ters giderse aynı düğmelerle eski hâline döndürebilirsiniz.</string>
     <string name="net_volte_header">4.5G aramalar (VoLTE)</string>
     <string name="net_volte">4.5G ile arama (VoLTE)</string>

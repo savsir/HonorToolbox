@@ -131,6 +131,10 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                         title = stringResource(R.string.home_themes),
                         subtitle = stringResource(tab.subtitle),
                         onBack = nav::back,
+                        help = if (tab == ThemeTab.MONET) {
+                            stringResource(R.string.monet_info_body) + "\n\n" +
+                                stringResource(if (exactColors(shizukuReady)) R.string.theme_system_exact else R.string.theme_system_monet)
+                        } else null,
                         floatingActionButtonPosition = FabPosition.Center,
                         listState = tabsListState,
                         topBarState = tabsTopBarState,
@@ -172,6 +176,7 @@ fun ThemeHubScreen(nav: Navigator, initial: String?) {
                         ToolScaffold(
                             title = stringResource(section.label),
                             onBack = { openSection = null },
+                            help = if (section == HonorSection.ICONS) stringResource(R.string.icons_info) else null,
                         ) {
                             honorSectionContent(
                                 section = section,
