@@ -32,8 +32,8 @@ import kotlin.concurrent.thread
  * Lights up Honor's live island when it appears and when it opens. SystemUI writes both moments
  * and the island's edges to the system log, and also which island it is and its colour; only the
  * tags needed for that are read ([LOG_FILTER]). The opened card's size comes from the touch region
- * of its window, the colours of the media island from the cover of the playing session. Neither the
- * screen nor any notification's text is used.
+ * of its window, the colours of the media island from the cover of the playing or paused session.
+ * Neither the screen nor any notification's text is used.
  *
  * All of this was measured on MagicOS 11. If an update changes the log lines, the island just
  * stays without light. Runs on its own, also after MagicOS ended the app to free memory. The app
@@ -43,7 +43,10 @@ import kotlin.concurrent.thread
 object IslandLightMain {
 
     private val PLACE_FILTER = arrayOf("IconAvoid:I", "BaseCapsuleStatusBH:I")
-    private val CONTENT_FILTER = arrayOf("CapsuleViewFactory:I", "HnDynamicCapsuleSetLyt:I")
+    private val CONTENT_FILTER = arrayOf(
+        "CapsuleViewFactory:I", "HnDynamicCapsuleSetLyt:I", "LivelyCapsuleStatusBH:I",
+        "DynamicCardClusterAnimator:I", "DynamicCardClusterHp:I",
+    )
     private val LOG_FILTER = arrayOf(*PLACE_FILTER, *CONTENT_FILTER, "FluencyDetector:D", "${IslandCommands.TAG}:I")
 
     private const val APPEARS = "Begin fluency detect: HOLE_TO_CAPSULE_ANIM"
@@ -67,9 +70,12 @@ object IslandLightMain {
     private var config = IslandLightConfig()
     private val contents = IslandContents()
 
-    /** The colours found last and the island they belong to. */
-    private var islandColors: List<Long>? = null
-    private var colorsOf: String? = null
+    /** The colours read from covers and icons, by island. */
+    private val foundColors = HashMap<String, List<Long>>()
+
+    /** The lights that are on, one for each open card, and until when (uptime). */
+    private var lights = 1
+    private var litUntil = 0L
 
     /** The small island's place in px; null while it isn't known yet. */
     private var edges: IslandLog.Edges? = null
@@ -82,8 +88,11 @@ object IslandLightMain {
     /** The light posted last, which may still wait for its delay. */
     private var waiting: Runnable? = null
 
-    /** The card that was open last; the next one mostly has the same size. */
-    private var lastCard: RectF? = null
+    /** Heights in px of the cards seen so far, by island. */
+    private val cardHeights = HashMap<String, Float>()
+
+    /** The place of all open cards together, until the first one's height is logged. */
+    private var openCards: RectF? = null
 
     /**
      * The island appeared but its place wasn't logged yet; wait for it until then. Two processes
@@ -145,12 +154,23 @@ object IslandLightMain {
     private fun follow() {
         // An island that is already there: its place may still be in the log
         logcat("-d", "-s", *PLACE_FILTER, *CONTENT_FILTER) { if (!contents.read(it)) readPlace(it, live = false) }
+        contents.takeCards()
         // logcat starts with the last line from before, which may be an old event
         val from = SystemClock.uptimeMillis() + 400
         logcat("-T", "1", "-s", *LOG_FILTER) { line ->
             val live = SystemClock.uptimeMillis() >= from
-            if (!contents.read(line) && !readPlace(line, live) && live) onEvent(line)
+            if (!readContents(line) && !readPlace(line, live) && live) onEvent(line)
         }
+    }
+
+    /** Another island may come to the front just after its light was turned on. */
+    private fun readContents(line: String): Boolean {
+        val front = contents.front
+        val color = contents.color(front)
+        if (!contents.read(line)) return false
+        val changed = contents.front != front || contents.color(front) != color
+        if (changed && contents.front != null && SystemClock.uptimeMillis() < litUntil) useIslandColors()
+        return true
     }
 
     private inline fun logcat(vararg options: String, onLine: (String) -> Unit) {
@@ -183,6 +203,7 @@ object IslandLightMain {
     private fun shrink() {
         val circle = small() ?: return
         // Colours first, as the light itself comes later here
+        lights = 1
         useIslandColors()
         light(from = circle, to = circle, jump = true, delayMs = SHRINK_MS)
     }
@@ -223,25 +244,57 @@ object IslandLightMain {
                 appearedAt = SystemClock.uptimeMillis()
             }
             // The place is unknown when the helper started after the island appeared
-            OPENS in line -> if (edges?.keyguard != true) (openingFrom() ?: placeholder()).let {
-                light(from = it, to = it, opening = true, jump = edges?.let(::isCircle) == true)
-                // The card's size is only known a moment later, when the island hardly moved yet
-                val expected = lastCard ?: usualCard(it)
-                main.post { renderer.move(IslandMotion.OPEN, expected, now) }
-                val card = openedCard(it)
-                if (card != null) lastCard = card
-                main.post { if (card != null) renderer.correctTarget(card) else renderer.fadeOut() }
-                useIslandColors()
+            OPENS in line -> if (edges?.keyguard != true) onOpen(openingFrom() ?: placeholder(), now)
+            CLOSES in line -> {
+                openCards = null
+                small()?.let { main.post { renderer.move(IslandMotion.CLOSE, listOf(it), now) } }
             }
-            CLOSES in line -> small()?.let { main.post { renderer.move(IslandMotion.CLOSE, it, now) } }
             line.startsWith(IslandCommands.RELOAD) -> config = readConfig()
             line.startsWith(IslandCommands.PREVIEW) -> {
                 config = readConfig()
                 (small() ?: placeholder()).let { light(from = it.hole(), to = it) }
                 useIslandColors()
             }
+            else -> IslandCards.topHeight(line)?.let { placeCards(it.toFloat()) }
         }
     }
+
+    /** The island [from] opens since [since] (uptime), into one card for each island there is. */
+    private fun onOpen(from: RectF, since: Long) {
+        val cards = contents.takeCards().coerceAtLeast(1)
+        openCards = null
+        light(from, to = from, cards = cards, opening = true, jump = edges?.let(::isCircle) == true)
+        // The cards' size is only known a moment later, when the island hardly moved yet
+        val expected = expectedCards(from, cards)
+        main.post { renderer.move(IslandMotion.OPEN, expected, since) }
+        val all = openedCards(from)
+        if (all == null) {
+            main.post { renderer.fadeOut() }
+        } else {
+            // With more islands, a single card may also be that of another one
+            if (cards == 1 && contents.order.size == 1) cardHeights[islandKey(0)] = all.height()
+            val places = split(all, cards)
+            main.post { renderer.correctTargets(places) }
+            if (cards > 1) openCards = all
+        }
+        useIslandColors()
+    }
+
+    /** The cards have opened and the first one's height is known now. */
+    private fun placeCards(first: Float) {
+        val all = openCards ?: return
+        openCards = null
+        cardHeights[islandKey(0)] = first
+        // Of two, the second one is known by that as well
+        if (lights == 2) cardHeights.remove(islandKey(1))
+        val places = split(all, lights)
+        if (lights == 2) cardHeights[islandKey(1)] = places[1].height()
+        main.post { renderer.correctTargets(places) }
+    }
+
+    /** Key of the island at [index], counted from the front. No island known: then it's mostly music. */
+    private fun islandKey(index: Int): String =
+        contents.order.getOrNull(index) ?: if (index == 0) IslandContents.MEDIA else ""
 
     /** From the circle, Honor first jumps to the full island and opens the card from there. */
     private fun openingFrom(): RectF? = if (edges?.let(::isCircle) == true) lastPill else small()
@@ -250,15 +303,21 @@ object IslandLightMain {
         e.visible && e.right - e.left < CIRCLE_MAX_WIDTH * metrics(display()).density
 
     private fun light(
-        from: RectF, to: RectF, opening: Boolean = false, jump: Boolean = false, delayMs: Long = 0,
+        from: RectF, to: RectF, cards: Int = 1, opening: Boolean = false, jump: Boolean = false, delayMs: Long = 0,
     ) {
+        lights = cards
+        litUntil = SystemClock.uptimeMillis() + delayMs + LIGHT_MS
         val display = display()
         val metrics = metrics(display)
         // Honor only shows the island like this in portrait
         if (display.state != Display.STATE_ON || metrics.widthPixels > metrics.heightPixels) return
-        val colors = quickColors() ?: config.colors
+        val colors = List(cards) { quickColors(islandKey(it)) ?: config.colors }
         val strength = config.strength / 100f
-        val room = if (opening) to.top + CARD_ROOM * metrics.density else to.bottom
+        val room = when {
+            !opening -> to.bottom
+            cards == 1 -> to.top + CARD_ROOM * metrics.density
+            else -> metrics.heightPixels.toFloat()
+        }
         val show = Runnable {
             renderer.burst(
                 from, to, room, jump, metrics.widthPixels, metrics.heightPixels, metrics.density, colors, strength,
@@ -270,24 +329,26 @@ object IslandLightMain {
         main.postDelayed(show, delayMs)
     }
 
-    /** What is known at once of the colours of the island in front. */
-    private fun quickColors(): List<Long>? = when {
+    /** What is known at once of the colours of the island [key]. */
+    private fun quickColors(key: String): List<Long>? = when {
         !config.fromCover -> null
-        !isMedia() && contents.color != null -> contents.color?.let(IslandPalette::fromBrand)
-        else -> islandColors.takeIf { colorsOf == contents.front }
+        key == IslandContents.MEDIA -> foundColors[key]
+        else -> contents.color(key)?.let(IslandPalette::fromBrand) ?: foundColors[key]
     }
-
-    /** Also when no island is known, as the helper may have started after it appeared. */
-    private fun isMedia(): Boolean = contents.front.let { it == null || it == IslandContents.MEDIA }
 
     /** Reading a cover or an icon takes a moment; the light is already on by then and changes over. */
     private fun useIslandColors() {
         if (!config.fromCover) return
-        islandColors = runCatching {
-            if (isMedia()) readCoverColors() else contents.color?.let(IslandPalette::fromBrand) ?: readIconColors()
-        }.onFailure { trace("island colours: $it") }.getOrNull()
-        colorsOf = contents.front
-        val colors = islandColors ?: config.colors
+        val colors = List(lights) { index ->
+            val key = islandKey(index)
+            // An icon stays the same, a cover doesn't
+            if (key == IslandContents.MEDIA || quickColors(key) == null) {
+                val found = runCatching { if (key == IslandContents.MEDIA) readCoverColors() else readIconColors(key) }
+                    .onFailure { trace("island colours: $it") }.getOrNull()
+                if (found != null) foundColors[key] = found else foundColors.remove(key)
+            }
+            quickColors(key) ?: config.colors
+        }
         main.post { renderer.setColors(colors) }
     }
 
@@ -317,16 +378,36 @@ object IslandLightMain {
     /** The island grows out of the camera hole. */
     private fun RectF.hole(): RectF = RectF(this).apply { inset(width() * 0.3f, height() * 0.1f) }
 
-    /** Size of the media card. */
-    private fun usualCard(small: RectF): RectF {
+    private fun cardHeight(key: String): Float? =
+        cardHeights[key] ?: if (key == IslandContents.MEDIA) USUAL_CARD_HEIGHT * metrics(display()).density else null
+
+    /** Where the cards will be, as far as it can be told before they are there. */
+    private fun expectedCards(small: RectF, cards: Int): List<RectF> {
         val metrics = metrics(display())
         val margin = small.top
-        return RectF(margin, small.top, metrics.widthPixels - margin, small.top + USUAL_CARD_HEIGHT * metrics.density)
+        val gap = CARD_GAP * metrics.density
+        var top = small.top
+        return List(cards) { index ->
+            val height = cardHeight(islandKey(index)) ?: (USUAL_CARD_HEIGHT * metrics.density)
+            RectF(margin, top, metrics.widthPixels - margin, top + height).also { top = it.bottom + gap }
+        }
     }
 
-    /** The card's window gets its touch region with its first layout, a moment after the log line. */
-    private fun openedCard(small: RectF): RectF? {
-        val inset = CARD_INSET * metrics(display()).density
+    /** The places of the single [cards] that take up [all] together. */
+    private fun split(all: RectF, cards: Int): List<RectF> {
+        val gap = CARD_GAP * metrics(display()).density
+        var top = all.top
+        return IslandCards.heights(all.height(), gap, List(cards) { cardHeight(islandKey(it)) }).map { height ->
+            RectF(all.left, top, all.right, top + height).also { top = it.bottom + gap }
+        }
+    }
+
+    /**
+     * The place of all cards together. Their window gets its touch region with its first layout, a
+     * moment after the log line.
+     */
+    private fun openedCards(small: RectF): RectF? {
+        val inset = CARD_GAP * metrics(display()).density
         repeat(8) {
             val dump = ProcessBuilder("dumpsys", "window", "windows").redirectErrorStream(true).start()
             val region = dump.inputStream.bufferedReader().useLines { IslandLog.touchRegion(it, CARD_WINDOW) }
@@ -342,8 +423,11 @@ object IslandLightMain {
 
     private fun readCoverColors(): List<Long>? {
         val sessions = context.getSystemService(MediaSessionManager::class.java).getActiveSessions(null)
-        val playing = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: return null
-        val metadata = playing.metadata ?: return null
+        // Paused music keeps its island. The session used last comes first
+        val session = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: sessions.firstOrNull { it.metadata != null && it.playbackState?.state !in ENDED }
+            ?: return foundColors[IslandContents.MEDIA]
+        val metadata = session.metadata ?: return null
         val cover = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: return null
@@ -355,8 +439,8 @@ object IslandLightMain {
     }
 
     /** From the icon of the app the island belongs to; null when that has no colour either. */
-    private fun readIconColors(): List<Long>? {
-        val icon = context.packageManager.getApplicationIcon(contents.app ?: return null)
+    private fun readIconColors(key: String): List<Long>? {
+        val icon = context.packageManager.getApplicationIcon(contents.app(key) ?: return null)
         val little = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
         icon.setBounds(0, 0, 64, 64)
         icon.draw(Canvas(little))
@@ -383,7 +467,12 @@ object IslandLightMain {
         }
     }
 
+    private val ENDED = setOf(null, PlaybackState.STATE_NONE, PlaybackState.STATE_STOPPED, PlaybackState.STATE_ERROR)
+
     private const val PLACE_WAIT_MS = 400L
+
+    /** How long a light is on at most. */
+    private const val LIGHT_MS = 2800L
     private const val PANEL_CLOSES_MS = 150L
 
     /** How fast the light goes out when the island is hidden, and when a panel covers it. */
@@ -397,13 +486,14 @@ object IslandLightMain {
     private const val DEFAULT_TOP = 7.4f
     private const val DEFAULT_HEIGHT = 38.3f
 
-    /** dp the card's touch region reaches below the card itself. */
-    private const val CARD_INSET = 9.4f
+    /** dp below each card, also below the last one, where the touch region still includes it. */
+    private const val CARD_GAP = 9.4f
 
     /** dp; the circle's logged width is 36, that of a full island 187 and more. */
     private const val CIRCLE_MAX_WIDTH = 60f
     private const val CIRCLE_SIZE = 26.2f
 
+    /** dp; that of the media card. */
     private const val USUAL_CARD_HEIGHT = 201f
 
     /** dp kept free for an opened card. */

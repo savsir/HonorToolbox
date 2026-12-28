@@ -62,6 +62,14 @@ class IslandLogTest {
 
     private val timer = "0|com.hihonor.deskclock|2147483645|null|10038"
 
+    private val media = IslandContents.MEDIA
+
+    /** What SystemUI logs when the islands change, by its code; [size] of them, [key] in front. */
+    private fun IslandContents.change(key: String, size: Int) {
+        assertTrue(read("oldSize=1,capsuleListSize=$size,capsuleInfo:visibleCapsuleKey=x,vis=0,alpha=1.0 CapsuleSet vis=0"))
+        assertTrue(read("setCapsuleList firstKey=x,newFirstKey=$key,displayState=0"))
+    }
+
     @Test
     fun `the island in front gives the colour`() {
         val contents = IslandContents()
@@ -69,29 +77,84 @@ class IslandLogTest {
         assertTrue(contents.read("runInUI key: $timer"))
         assertTrue(contents.read("setBoundaryColor: 1301236537"))
         // Not on the screen yet, its app may be open
-        assertNull(contents.color)
-        contents.read("add capsuleList size=1 key=$timer ")
-        assertEquals(0x8F4B39L, contents.color)
-        assertEquals("com.hihonor.deskclock", contents.app)
-
-        contents.read("add capsuleList size=2 key=${IslandContents.MEDIA} ")
-        assertEquals(IslandContents.MEDIA, contents.front)
-        assertNull(contents.color)
-        assertNull(contents.app)
-        contents.read("removeCapsule: key=${IslandContents.MEDIA},isShowAnim=true,capsuleSize=1")
-        assertEquals(timer, contents.front)
-        contents.read("removeCapsule: key=$timer,isShowAnim=true,capsuleSize=0")
         assertNull(contents.front)
+        contents.read("newFirst key= $timer,capsuleListSize=1 CapsuleSet vis=0,alpha=1.0")
+        assertEquals(timer, contents.front)
+        assertEquals(0x8F4B39L, contents.color(timer))
+        assertEquals("com.hihonor.deskclock", contents.app(timer))
+
+        contents.change(media, size = 2)
+        assertEquals(listOf(media, timer), contents.order)
+        assertNull(contents.color(media))
+        assertNull(contents.app(media))
+        // Swiped to the other one
+        contents.change(timer, size = 2)
+        assertEquals(listOf(timer, media), contents.order)
+        contents.read("capsuleSets remove key = $timer")
+        assertEquals(listOf(media), contents.order)
+        contents.read("capsuleList isEmpty; mCapsuleListSize=1 CapsuleSet vis=0,alpha=1.0")
+        assertNull(contents.front)
+    }
+
+    @Test
+    fun `an island shown again keeps its colour`() {
+        val contents = IslandContents()
+        contents.read("runInUI key: $timer")
+        contents.read("setBoundaryColor: 1301236537")
+        contents.read("newFirst key= $timer,capsuleListSize=1 CapsuleSet vis=0,alpha=1.0")
+        // The lock screen's own island goes, the one in the status bar stays
+        contents.read("removeCapsule: key=$timer,isShowAnim=true,capsuleSize=0")
+        assertEquals(timer, contents.front)
+        contents.read("capsuleNoAnim capsuleList is empty.")
+        contents.read("capsuleNoAnim visibleCapsuleKey=null,newFirstKey=$timer,CapsuleSet vis=0,alpha=1.0")
+        assertEquals(0x8F4B39L, contents.color(contents.front))
+    }
+
+    @Test
+    fun `the number of islands corrects the list`() {
+        val contents = IslandContents()
+        contents.read("runInUI key: $timer")
+        contents.read("setBoundaryColor: 1301236537")
+        // Known by its colour only so far
+        contents.change(media, size = 2)
+        assertEquals(listOf(media, timer), contents.order)
+        // The music app was opened
+        contents.change(timer, size = 1)
+        assertEquals(listOf(timer), contents.order)
+    }
+
+    @Test
+    fun `cards are counted for one opening`() {
+        val contents = IslandContents()
+        contents.read("createSingleCardShowAnim index:0")
+        contents.read("createSingleCardShowAnim index:1")
+        assertEquals(2, contents.takeCards())
+        assertEquals(0, contents.takeCards())
+        contents.read("createSingleCardShowAnim index:0")
+        assertEquals(1, contents.takeCards())
+    }
+
+    @Test
+    fun `heights of cards below each other`() {
+        assertEquals(594, IslandCards.topHeight("topCard vib 0,alp 1.0,w 1212,h 594"))
+        assertNull(IslandCards.topHeight("win vib 0,cardSet vib 0,cardSet alp 1.0"))
+        fun heights(vararg known: Float?) = IslandCards.heights(878f, 28f, known.toList())
+        assertEquals(listOf(878f), heights(null))
+        assertEquals(listOf(594f, 256f), heights(594f, null))
+        assertEquals(listOf(425f, 425f), heights(null, null))
+        assertEquals(listOf(594f, 256f), heights(594f, 200f))
+        // What was known can't be right any more
+        assertEquals(listOf(425f, 425f), heights(900f, null))
     }
 
     @Test
     fun `Honor's grey for islands without a colour doesn't count`() {
         val contents = IslandContents()
-        contents.read("runInUI key: 0|com.example|1|null|10001")
+        val key = "0|com.example|1|null|10001"
+        contents.read("runInUI key: $key")
         contents.read("setBoundaryColor: ${0x4D9E9FA2}")
-        contents.read("add capsuleList size=1 key=0|com.example|1|null|10001 ")
-        assertNull(contents.color)
-        assertEquals("com.example", contents.app)
+        assertNull(contents.color(key))
+        assertEquals("com.example", contents.app(key))
         assertFalse(contents.read("content: runInUI key: 0|com.other|1|null|10001, textColor: -1"))
     }
 }

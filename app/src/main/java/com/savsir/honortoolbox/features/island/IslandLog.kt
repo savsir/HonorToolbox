@@ -43,13 +43,18 @@ internal object IslandLog {
 /**
  * Which islands there are and what colour Honor gives each, from SystemUI's log. An island is known
  * by the key of its notification, `user|package|id|tag|uid`; the media one is called [MEDIA].
+ *
+ * The lock screen has islands of its own and logs "add capsuleList" and "removeCapsule" for them just
+ * as the status bar does, so those lines are of no use here.
  */
 internal class IslandContents {
 
-    /** The islands shown, the newest and thus frontmost one last. */
     private val shown = mutableListOf<String>()
 
-    /** 0xRRGGBB by key, also of islands hidden for now; Honor doesn't always log them again. */
+    /**
+     * 0xRRGGBB by key, the one told last at the end. Also of islands hidden for now; Honor doesn't
+     * always log them again.
+     */
     private val colors = object : LinkedHashMap<String, Long>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>): Boolean = size > 32
     }
@@ -57,31 +62,69 @@ internal class IslandContents {
     /** The island whose colour comes with the next line. */
     private var filling: String? = null
 
+    /** How many islands there are with the next change; null when it wasn't told. */
+    private var nextSize: Int? = null
+
+    /** The islands shown, the frontmost first. Opened, their cards are in the same order. */
+    val order: List<String> get() = shown
+
     /** Key of the island in front; null while none is known. */
-    val front: String? get() = shown.lastOrNull()
+    val front: String? get() = shown.firstOrNull()
 
-    /** Honor's colour for the island in front; null when it only has the grey one for all others. */
-    val color: Long? get() = colors[front]?.takeIf(IslandPalette::isColored)
+    /** How many cards the opening island turns into; 0 when it wasn't told. */
+    var cards = 0
+        private set
 
-    /** The app the island in front belongs to; null for the system itself, whose icon says nothing. */
-    val app: String? get() = front?.split('|')?.getOrNull(1)?.takeIf { it.isNotEmpty() && it !in SYSTEM }
+    /** Honor's colour for the island [key]; null when it only has the grey one for all others. */
+    fun color(key: String?): Long? = colors[key]?.takeIf(IslandPalette::isColored)
+
+    /** The app the island [key] belongs to; null for the system itself, whose icon says nothing. */
+    fun app(key: String?): String? =
+        key?.split('|')?.getOrNull(1)?.takeIf { it.isNotEmpty() && it !in SYSTEM }
+
+    /** [cards] belongs to one opening only. */
+    fun takeCards(): Int = cards.also { cards = 0 }
 
     /** True when [line] told something about the islands. */
     fun read(line: String): Boolean {
         FILLED.find(line)?.let { filling = it.groupValues[1]; return true }
         COLOR.find(line)?.let {
             val key = filling ?: return true
+            colors.remove(key)
             colors[key] = it.groupValues[1].toLong() and 0xFFFFFFL
             filling = null
             return true
         }
-        ADDED.find(line)?.let {
-            shown -= it.groupValues[1]
-            shown += it.groupValues[1]
+        FIRST.find(line)?.let {
+            lead(it.groupValues[1], it.groupValues[2].toIntOrNull())
+            return true
+        }
+        SIZE.find(line)?.let { nextSize = it.groupValues[1].toIntOrNull(); return true }
+        CHANGED.find(line)?.let {
+            lead(it.groupValues[1], nextSize)
+            nextSize = null
             return true
         }
         REMOVED.find(line)?.let { shown -= it.groupValues[1]; return true }
+        CARD.find(line)?.let { cards = it.groupValues[1].toInt() + 1; return true }
+        if (EMPTY.any(line::startsWith)) {
+            shown.clear()
+            return true
+        }
         return false
+    }
+
+    /** [key] is in front now, of [size] islands. Which others there are is not told, only how many. */
+    private fun lead(key: String, size: Int?) {
+        val before = front
+        shown -= key
+        shown.add(0, key)
+        if (size == null) return
+        // Mostly the one that was in front is gone, because its app was opened
+        if (shown.size > size && before != key) shown -= before.orEmpty()
+        while (shown.size > size.coerceAtLeast(1)) shown.removeAt(shown.lastIndex)
+        // Islands from before the helper started, or hidden until now
+        shown += colors.keys.filter { it !in shown }.asReversed().take(size - shown.size.coerceAtMost(size))
     }
 
     companion object {
@@ -92,8 +135,39 @@ internal class IslandContents {
         // A tag inside the key may have spaces; the key is then cut at the same place everywhere
         private val FILLED = Regex("""^runInUI key: ([^\s,]+)""")
         private val COLOR = Regex("""^setBoundaryColor: (-?\d+)""")
-        private val ADDED = Regex("""^add capsuleList size=\d+ key=([^\s,]+)""")
-        private val REMOVED = Regex("""^removeCapsule: key=([^\s,]+)""")
+        private val FIRST = Regex("""^newFirst key= ?([^\s,]+).*?,capsuleListSize=(\d+)""")
+        private val SIZE = Regex("""^oldSize=\d+,capsuleListSize=(\d+)""")
+        private val CHANGED = Regex("""^(?:setCapsuleList firstKey=|capsuleNoAnim ).*,newFirstKey=([^\s,]+)""")
+        private val REMOVED = Regex("""^capsuleSets remove key = ([^\s,]+)""")
+        private val CARD = Regex("""^createSingleCardShowAnim index:(\d+)""")
+        private val EMPTY = listOf("capsuleList isEmpty", "capsuleNoAnim capsuleList is empty")
+    }
+}
+
+/** The cards of several islands opened together, one below the other. */
+internal object IslandCards {
+
+    private val TOP_CARD = Regex("""^topCard vib \d+,alp [\d.]+,w \d+,h (\d+)""")
+
+    /** Height of the first card, logged once the cards are open. */
+    fun topHeight(line: String): Int? = TOP_CARD.find(line)?.groupValues?.get(1)?.toIntOrNull()
+
+    /**
+     * Shares out [total], the height of all cards with a [gap] between each two. [known] are their
+     * heights as far as they are known; the others get equal parts of what is left.
+     */
+    fun heights(total: Float, gap: Float, known: List<Float?>): List<Float> {
+        val room = total - gap * (known.size - 1)
+        val even = room / known.size
+        val left = room - known.sumOf { (it ?: 0f).toDouble() }.toFloat()
+        val open = known.count { it == null }
+        val heights = if (open > 0) {
+            known.map { it ?: (left / open) }
+        } else {
+            // One has changed since. The first is the one that is told exactly in the end
+            known.mapIndexed { i, height -> if (i == known.lastIndex) height!! + left else height!! }
+        }
+        return if (heights.any { it < even * 0.2f }) known.map { even } else heights
     }
 }
 
