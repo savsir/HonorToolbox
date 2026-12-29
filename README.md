@@ -37,7 +37,7 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
     or its own colour, or be left out. The control center has light, dark and vivid tones
   - App icons: every installed app redrawn in one shape and colour, with the app's own monochrome icon
     when it has one. Apps installed later are cut to the same shape
-  - Lock screen clock: Honor's large clock, a compact single line, or one of six Pixel-style clocks
+  - Lock screen clock: Honor's stock clock, a compact single line, or one of six Pixel-style clocks
     (Metro, overlap, bubble, handwritten, serif, stencil) with layout, alignment and size
     options
   - Status bar icons: the phone's own or Pixel's

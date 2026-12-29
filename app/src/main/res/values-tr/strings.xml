@@ -356,7 +356,7 @@
     <string name="theme_status_header">Mevcut durum</string>
     <string name="hnt_wallpaper_colors">Aşağıdaki renkler bu duvar kağıdından alınır.</string>
     <string name="clock_style_header">Kilit ekranı saati</string>
-    <string name="clock_style_large">Büyük</string>
+    <string name="clock_style_large">Stock</string>
     <string name="clock_style_compact">Tek satır</string>
     <string name="clock_style_metro">Metro</string>
     <string name="clock_style_overlap">Üst üste</string>
