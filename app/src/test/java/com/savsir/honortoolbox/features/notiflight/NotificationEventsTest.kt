@@ -111,6 +111,7 @@ class NotificationEventsTest {
         val config = NotificationLightConfig(
             camera = false, cameraEffect = CameraEffect.ORBIT, edgeEffect = EdgeEffect.ECHO,
             corners = CornerRadii(top = 144, bottom = 149), strength = 80, seconds = 0.5f, quiet = false,
+            aod = true, screenOff = true,
             fromApp = false,
             colors = listOf(0xFF112233L, 0xFF445566L),
             apps = mapOf("com.example.all" to emptySet(), "com.example.chat" to setOf("a,b=c", "ışık 1@x\n")),

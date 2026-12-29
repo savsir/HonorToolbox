@@ -11,9 +11,9 @@ import android.view.Surface
 import android.view.SurfaceControl
 import androidx.annotation.RequiresApi
 
-/** A transparent layer above the status bar with a renderer for it. */
+/** A transparent layer above the status bar with a renderer for it. [stack] 0 is what the built-in display shows. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-internal class LightSurface(name: String, val width: Int, val height: Int) {
+internal class LightSurface(name: String, val width: Int, val height: Int, val stack: Int = 0) {
     private val control = SurfaceControl.Builder()
         .setName("HonorToolbox $name")
         .setBufferSize(width, height)
@@ -30,7 +30,7 @@ internal class LightSurface(name: String, val width: Int, val height: Int) {
             renderer.setSurface(surface)
             renderer.setContentRoot(node)
             val show = SurfaceControl.Transaction()
-            setLayerStack.invoke(show, control, 0)
+            setLayerStack.invoke(show, control, stack)
             setTrustedOverlay.invoke(show, control, true)
             show.setLayer(control, Int.MAX_VALUE - 10).setVisibility(control, true).apply()
         } catch (t: Throwable) {
@@ -55,7 +55,7 @@ internal class LightSurface(name: String, val width: Int, val height: Int) {
     }
 
     private companion object {
-        /** Not in the SDK; puts the layer on the built-in display. */
+        /** Not in the SDK; puts the layer on the display that shows this stack. */
         @get:SuppressLint("BlockedPrivateApi", "DiscouragedPrivateApi")
         val setLayerStack: java.lang.reflect.Method by lazy {
             SurfaceControl.Transaction::class.java.getMethod(

@@ -50,6 +50,7 @@ object NotificationLightMain {
     private lateinit var context: Context
     private lateinit var cameraLight: IslandLightRenderer
     private lateinit var edgeLight: EdgeLightRenderer
+    private lateinit var dark: DarkScreen
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
     // Only used by the log reader's thread from here on
@@ -69,6 +70,7 @@ object NotificationLightMain {
     // Only used by the main thread
     private var litWidth = 0
     private var litUntil = 0L
+    private var litMode = ScreenMode.ON
     private val screenWatcher = Runnable { watchScreen() }
 
     @JvmStatic
@@ -80,6 +82,7 @@ object NotificationLightMain {
             context = createShellContext()
             cameraLight = IslandLightRenderer(onError = { trace("drawing failed: $it") })
             edgeLight = EdgeLightRenderer(onError = { trace("drawing failed: $it") })
+            dark = DarkScreen(context, { display().state }, onError = { trace("sleeping screen: $it, ${it.cause}") })
             config = readConfig()
             endOldLogReaders()
             thread(name = "notification-log", isDaemon = true) {
@@ -89,7 +92,7 @@ object NotificationLightMain {
                 } catch (t: Throwable) {
                     trace("helper failed: $t @ ${t.stackTrace.take(4).joinToString(" < ")}")
                 }
-                Process.killProcess(Process.myPid())
+                quit()
             }
             trace("helper started")
             Looper.loop()
@@ -137,11 +140,21 @@ object NotificationLightMain {
         return true
     }
 
+    /** Not without giving the panel back, should the light be on while the phone sleeps. */
+    private fun quit() {
+        main.post {
+            stopLight()
+            Process.killProcess(Process.myPid())
+        }
+        Thread.sleep(3000)
+        Process.killProcess(Process.myPid())
+    }
+
     private fun onEvent(line: String) {
         if (settingsGone()) {
             // Turned off while Shizuku was away, or the app was removed
             trace("no settings file, helper ends")
-            Process.killProcess(Process.myPid())
+            quit()
         }
         when {
             line.startsWith(NotificationLightCommands.RELOAD) -> config = readConfig()
@@ -159,7 +172,12 @@ object NotificationLightMain {
         // A message comes with its group's summary, and several at once are one event
         val now = SystemClock.uptimeMillis()
         if (now - (litAt[posted.packageName] ?: -REPEAT_MS) < REPEAT_MS) return
-        if (!screenOn() || (config.quiet && doNotDisturb())) return
+        val asleep = display().state != Display.STATE_ON
+        if (asleep) {
+            if (!config.aod && !config.screenOff) return
+            dark.stayAwake(DECIDE_MS)
+        }
+        if (config.quiet && doNotDisturb()) return
         val record = findRecord(posted.keyPrefix) ?: return
         if (!LightApps.wants(channels, record)) return
         litAt[posted.packageName] = now
@@ -187,12 +205,12 @@ object NotificationLightMain {
     }.onFailure { trace("do not disturb: $it") }.getOrDefault(false)
 
     private fun light(pkg: String?) {
+        val mode = screenMode() ?: return
         val display = display()
-        if (display.state != Display.STATE_ON) return
         val metrics = metrics(display)
         val colors = pkg?.let(::colorsOf) ?: config.colors
         val strength = config.strength / 100f
-        val camera = if (config.camera) cameraPlace(display, metrics) else null
+        val camera = if (config.camera) cameraPlace(display, metrics, mode) else null
         // The edges also stand in for the camera, whose animations may be shorter
         val seconds = if (camera != null) config.seconds else max(config.seconds, config.edgeEffect.minSeconds)
         // A short light goes out faster, too
@@ -205,7 +223,13 @@ object NotificationLightMain {
         )
         val corners = config.corners?.on(found, display.rotation) ?: found
         val effects = config
+        val duration = (seconds * 1000).toLong() + FADE_MS
         main.post {
+            // Woken or gone to sleep since
+            if (!mode.fits(display().state)) return@post
+            val stack = dark.begin(mode, duration) ?: return@post
+            cameraLight.stack = stack
+            edgeLight.stack = stack
             if (camera != null) {
                 edgeLight.stop()
                 cameraLight.burst(
@@ -221,21 +245,61 @@ object NotificationLightMain {
                 )
             }
             litWidth = metrics.widthPixels
-            litUntil = SystemClock.uptimeMillis() + (seconds * 1000).toLong() + FADE_MS
+            litUntil = SystemClock.uptimeMillis() + duration
+            litMode = mode
             main.removeCallbacks(screenWatcher)
-            main.postDelayed(screenWatcher, WATCH_MS)
+            watchAgain()
         }
+    }
+
+    /**
+     * What to draw on, or null for no light. A sleeping screen is given a moment first: the phone may be
+     * about to show the always-on display, for this very notification too, or to turn it off.
+     */
+    private fun screenMode(): ScreenMode? {
+        var state = display().state
+        if (state == Display.STATE_ON) return ScreenMode.ON
+        val limit = SystemClock.uptimeMillis() + SETTLE_LIMIT_MS
+        var since = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() - since < SETTLE_MS) {
+            if (SystemClock.uptimeMillis() > limit) return null
+            Thread.sleep(50)
+            val now = display().state
+            // Both states of the always-on display are one here
+            if (ScreenMode.of(now) != ScreenMode.of(state)) since = SystemClock.uptimeMillis()
+            state = now
+        }
+        val mode = ScreenMode.of(state)
+        val wanted = when (mode) {
+            ScreenMode.ON -> true
+            ScreenMode.AOD -> config.aod
+            ScreenMode.OFF -> config.screenOff
+            null -> false
+        }
+        return mode.takeIf { wanted && (it == ScreenMode.ON || !dark.isCovered()) }
+    }
+
+    private fun stopLight() {
+        cameraLight.fadeOut(0.01f)
+        edgeLight.stop()
+        dark.finish()
     }
 
     /** The light is in the wrong place once the screen was turned, and out of date once it was off. */
     private fun watchScreen() {
         val display = display()
-        if (display.state != Display.STATE_ON || metrics(display).widthPixels != litWidth) {
-            cameraLight.fadeOut(0.01f)
-            edgeLight.stop()
+        if (!litMode.fits(display.state) || metrics(display).widthPixels != litWidth) {
+            stopLight()
         } else if (SystemClock.uptimeMillis() < litUntil) {
-            main.postDelayed(screenWatcher, WATCH_MS)
+            watchAgain()
+        } else {
+            dark.finish()
         }
+    }
+
+    /** Sooner while the screen is off, as the system must not wait for its panel. */
+    private fun watchAgain() {
+        main.postDelayed(screenWatcher, if (litMode == ScreenMode.OFF) WATCH_OFF_MS else WATCH_MS)
     }
 
     /**
@@ -254,9 +318,9 @@ object NotificationLightMain {
      * The camera hole in upright position, or Honor's island while it covers the hole. Null when the
      * screen is turned or has no hole; the light then takes the edges.
      */
-    private fun cameraPlace(display: Display, metrics: DisplayMetrics): RectF? {
+    private fun cameraPlace(display: Display, metrics: DisplayMetrics, mode: ScreenMode): RectF? {
         if (metrics.widthPixels > metrics.heightPixels) return null
-        island(metrics.density)?.let { return it }
+        if (mode == ScreenMode.ON) island(metrics.density)?.let { return it }
         val cutout = display.cutout?.boundingRectTop?.takeIf { !it.isEmpty } ?: return null
         return CameraHole.inside(cutout.left, cutout.top, cutout.right, cutout.bottom)
             .let { (l, t, r, b) -> RectF(l, t, r, b) }
@@ -270,8 +334,6 @@ object NotificationLightMain {
         val height = islandHeight?.toFloat() ?: (DEFAULT_HEIGHT * density)
         return RectF(e.left.toFloat(), top, e.right.toFloat(), top + height)
     }
-
-    private fun screenOn(): Boolean = display().state == Display.STATE_ON
 
     private fun display(): Display =
         context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -294,6 +356,14 @@ object NotificationLightMain {
     /** An app lights up at most this often. */
     private const val REPEAT_MS = 3000L
     private const val WATCH_MS = 200L
+    private const val WATCH_OFF_MS = 50L
+
+    /** The longest it may take from the notification to the light while the phone sleeps. */
+    private const val DECIDE_MS = 6000L
+
+    /** How long a sleeping screen has to stay as it is, and when to give up on that. */
+    private const val SETTLE_MS = 700L
+    private const val SETTLE_LIMIT_MS = 3000L
     private const val FADE_MS = 300L
 
     /** Seconds the light takes to go out at most. */

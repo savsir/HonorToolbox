@@ -27,6 +27,9 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
 
     private var canvas: LightSurface? = null
 
+    /** The layer stack for the next [burst]. */
+    var stack = 0
+
     private var dp = 1f
 
     /** The first [count] are in use; the first of all is the island in front. */
@@ -68,10 +71,10 @@ internal class IslandLightRenderer(private val onError: (Throwable) -> Unit) {
         dp = density
         val height = min(screenHeight, ceil(room + MAX_REACH * 1.5f * dp).toInt())
         val old = canvas
-        if (old == null || old.width != screenWidth || old.height < height) {
+        if (old == null || old.width != screenWidth || old.height < height || old.stack != stack) {
             old?.release()
             canvas = null
-            canvas = LightSurface("island light", screenWidth, height)
+            canvas = LightSurface("island light", screenWidth, height, stack)
         }
         if (!running) {
             glow = 0f

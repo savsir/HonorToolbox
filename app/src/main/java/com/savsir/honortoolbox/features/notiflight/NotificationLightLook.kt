@@ -3,15 +3,14 @@ package com.savsir.honortoolbox.features.notiflight
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -32,10 +31,13 @@ import com.savsir.honortoolbox.features.theme.ColorPicker
 import com.savsir.honortoolbox.ui.components.CardNote
 import com.savsir.honortoolbox.ui.components.ConnectedChoiceRow
 import com.savsir.honortoolbox.ui.components.ExpressiveSheet
+import com.savsir.honortoolbox.ui.components.SectionHeader
+import com.savsir.honortoolbox.ui.components.SegmentCard
+import com.savsir.honortoolbox.ui.components.ToolScaffold
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** How the light looks, as the screen shows it; [NotificationLight] keeps the settings. */
+/** How the light looks and when it is shown, as the screen has it; [NotificationLight] keeps the settings. */
 internal data class LightLook(
     val place: NotificationLight.Place,
     val cameraEffect: CameraEffect,
@@ -47,6 +49,8 @@ internal data class LightLook(
     val strength: Int,
     val seconds: Float,
     val quiet: Boolean,
+    val aod: Boolean,
+    val screenOff: Boolean,
 ) {
     /** The name of the animation at the chosen place. */
     @get:StringRes
@@ -67,6 +71,8 @@ internal data class LightLook(
             strength = NotificationLight.strength(context),
             seconds = NotificationLight.seconds(context),
             quiet = NotificationLight.quiet(context),
+            aod = NotificationLight.aod(context),
+            screenOff = NotificationLight.screenOff(context),
         )
     }
 }
@@ -76,138 +82,189 @@ internal data class LightLook(
  * a slider changes the value and ends the change before anything is composed again.
  */
 @Composable
-internal fun LookSheet(state: MutableState<LightLook>, canTry: Boolean, onDismiss: () -> Unit) {
+internal fun LookScreen(state: MutableState<LightLook>, canTry: Boolean, onBack: () -> Unit) {
+    val context = LocalContext.current
+    ToolScaffold(
+        title = stringResource(R.string.notif_light_look),
+        onBack = onBack,
+        help = stringResource(R.string.notif_light_look_info),
+        floatingActionButton = {
+            if (canTry) {
+                ExtendedFloatingActionButton(
+                    onClick = { NotificationLight.preview(context) },
+                    icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+                    text = { Text(stringResource(R.string.island_try)) },
+                )
+            }
+        },
+    ) {
+        item(key = "effect-header") { SectionHeader(stringResource(R.string.notif_light_section_effect)) }
+        item(key = "effect") { SegmentCard { EffectSettings(state) } }
+        item(key = "color-header") { SectionHeader(stringResource(R.string.island_color)) }
+        item(key = "color") { SegmentCard { ColorSettings(state) } }
+        item(key = "amount-header") { SectionHeader(stringResource(R.string.notif_light_section_amount)) }
+        item(key = "amount") { SegmentCard { AmountSettings(state) } }
+    }
+}
+
+/** Shows the light once a control has come to rest. */
+private fun showLook(context: Context) = NotificationLight.preview(context, waitMs = 300)
+
+/** Where the light is and how it moves, and the corners it follows along the edges. */
+@Composable
+private fun EffectSettings(state: MutableState<LightLook>) {
+    var look by state
+    val context = LocalContext.current
+    ConnectedChoiceRow(
+        options = NotificationLight.Place.entries,
+        selected = look.place,
+        onSelect = {
+            NotificationLight.setPlace(context, it)
+            look = look.copy(place = it, seconds = NotificationLight.seconds(context))
+            showLook(context)
+        },
+    ) { stringResource(it.labelRes) }
+    when (look.place) {
+        NotificationLight.Place.CAMERA -> EffectChips(CameraEffect.entries, look.cameraEffect, { it.labelRes }) {
+            NotificationLight.setCameraEffect(context, it)
+            look = look.copy(cameraEffect = it)
+            showLook(context)
+        }
+        NotificationLight.Place.EDGES -> {
+            EffectChips(EdgeEffect.entries, look.edgeEffect, { it.labelRes }) {
+                NotificationLight.setEdgeEffect(context, it)
+                look = look.copy(edgeEffect = it, seconds = NotificationLight.seconds(context))
+                showLook(context)
+            }
+            CornerSettings(state)
+        }
+    }
+}
+
+@Composable
+private fun CornerSettings(state: MutableState<LightLook>) {
     var look by state
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    fun show() = NotificationLight.preview(context, waitMs = 300)
+    Label(stringResource(R.string.notif_light_corners))
+    ConnectedChoiceRow(
+        options = listOf(false, true),
+        selected = look.corners != null,
+        onSelect = { manual ->
+            scope.launch {
+                val corners = if (manual) NotificationLight.cornersToEdit(context) else null
+                NotificationLight.setCorners(context, corners)
+                look = look.copy(corners = corners)
+                showLook(context)
+            }
+        },
+    ) { stringResource(if (it) R.string.notif_light_corners_manual else R.string.notif_light_corners_auto) }
+    val corners = look.corners ?: return
+    val save = {
+        NotificationLight.setCorners(context, look.corners)
+        showLook(context)
+    }
+    CardNote(stringResource(R.string.notif_light_corners_note))
+    CornerSlider(
+        R.string.notif_light_corner_top, corners.top,
+        onChange = { look = look.copy(corners = look.corners?.copy(top = it)) }, onDone = save,
+    )
+    CornerSlider(
+        R.string.notif_light_corner_bottom, corners.bottom,
+        onChange = { look = look.copy(corners = look.corners?.copy(bottom = it)) }, onDone = save,
+    )
+}
 
-    ExpressiveSheet(onDismiss = onDismiss, title = stringResource(R.string.notif_light_look)) {
-        FilledTonalButton(
-            onClick = { NotificationLight.preview(context) },
-            enabled = canTry,
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.island_try)) }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+@Composable
+private fun ColorSettings(state: MutableState<LightLook>) {
+    var look by state
+    val context = LocalContext.current
+    ConnectedChoiceRow(
+        options = NotificationLight.ColorMode.entries,
+        selected = look.mode,
+        onSelect = {
+            NotificationLight.setColorMode(context, it)
+            look = look.copy(mode = it)
+            showLook(context)
+        },
+    ) { stringResource(it.labelRes) }
+    when (look.mode) {
+        NotificationLight.ColorMode.APP -> CardNote(stringResource(R.string.notif_light_color_app_note))
+        NotificationLight.ColorMode.CUSTOM -> ColorPicker(
+            argb = look.color,
+            onChange = {
+                NotificationLight.setColor(context, it)
+                look = look.copy(color = it)
+                showLook(context)
+            },
+        )
+        else -> Unit
+    }
+}
+
+/** How long and how strong. */
+@Composable
+private fun AmountSettings(state: MutableState<LightLook>) {
+    var look by state
+    val context = LocalContext.current
+    Label(stringResource(R.string.notif_light_seconds, look.seconds))
+    val secondsRange = NotificationLight.secondsRange(context)
+    Slider(
+        value = look.seconds,
+        onValueChange = { look = look.copy(seconds = (it * 2).roundToInt() / 2f) },
+        onValueChangeFinished = {
+            NotificationLight.setSeconds(context, look.seconds)
+            showLook(context)
+        },
+        valueRange = secondsRange,
+        // Half a second each, the ends not counted
+        steps = ((secondsRange.endInclusive - secondsRange.start) * 2).roundToInt() - 1,
+    )
+    Label(stringResource(R.string.island_strength, look.strength))
+    Slider(
+        value = look.strength.toFloat(),
+        onValueChange = { look = look.copy(strength = it.roundToInt()) },
+        onValueChangeFinished = {
+            NotificationLight.setStrength(context, look.strength)
+            showLook(context)
+        },
+        valueRange = NotificationLight.STRENGTH_RANGE.first.toFloat()..NotificationLight.STRENGTH_RANGE.last.toFloat(),
+    )
+}
+
+/** In which situations the light is shown besides a screen that is on. */
+@Composable
+internal fun WhenSheet(state: MutableState<LightLook>, onDismiss: () -> Unit) {
+    var look by state
+    val context = LocalContext.current
+    ExpressiveSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.notif_light_when),
+        subtitle = stringResource(R.string.notif_light_when_note),
+    ) {
+        SwitchRow(
+            title = stringResource(R.string.notif_light_aod),
+            note = stringResource(R.string.notif_light_aod_note),
+            checked = look.aod,
         ) {
-            Label(stringResource(R.string.notif_light_place))
-            ConnectedChoiceRow(
-                options = NotificationLight.Place.entries,
-                selected = look.place,
-                onSelect = {
-                    NotificationLight.setPlace(context, it)
-                    look = look.copy(place = it, seconds = NotificationLight.seconds(context))
-                    show()
-                },
-            ) { stringResource(it.labelRes) }
-            Label(stringResource(R.string.notif_light_effect))
-            when (look.place) {
-                NotificationLight.Place.CAMERA -> EffectChips(CameraEffect.entries, look.cameraEffect, { it.labelRes }) {
-                    NotificationLight.setCameraEffect(context, it)
-                    look = look.copy(cameraEffect = it)
-                    show()
-                }
-                NotificationLight.Place.EDGES -> EffectChips(EdgeEffect.entries, look.edgeEffect, { it.labelRes }) {
-                    NotificationLight.setEdgeEffect(context, it)
-                    look = look.copy(edgeEffect = it, seconds = NotificationLight.seconds(context))
-                    show()
-                }
-            }
-            if (look.place == NotificationLight.Place.CAMERA) {
-                CardNote(stringResource(R.string.notif_light_camera_note))
-            } else {
-                Label(stringResource(R.string.notif_light_corners))
-                ConnectedChoiceRow(
-                    options = listOf(false, true),
-                    selected = look.corners != null,
-                    onSelect = { manual ->
-                        scope.launch {
-                            val corners = if (manual) NotificationLight.cornersToEdit(context) else null
-                            NotificationLight.setCorners(context, corners)
-                            look = look.copy(corners = corners)
-                            show()
-                        }
-                    },
-                ) { stringResource(if (it) R.string.notif_light_corners_manual else R.string.notif_light_corners_auto) }
-                look.corners?.let { corners ->
-                    CardNote(stringResource(R.string.notif_light_corners_note))
-                    CornerSlider(
-                        R.string.notif_light_corner_top, corners.top,
-                        onChange = { look = look.copy(corners = look.corners?.copy(top = it)) },
-                        onDone = {
-                            NotificationLight.setCorners(context, look.corners)
-                            show()
-                        },
-                    )
-                    CornerSlider(
-                        R.string.notif_light_corner_bottom, corners.bottom,
-                        onChange = { look = look.copy(corners = look.corners?.copy(bottom = it)) },
-                        onDone = {
-                            NotificationLight.setCorners(context, look.corners)
-                            show()
-                        },
-                    )
-                }
-            }
-
-            Label(stringResource(R.string.island_color))
-            ConnectedChoiceRow(
-                options = NotificationLight.ColorMode.entries,
-                selected = look.mode,
-                onSelect = {
-                    NotificationLight.setColorMode(context, it)
-                    look = look.copy(mode = it)
-                    show()
-                },
-            ) { stringResource(it.labelRes) }
-            when (look.mode) {
-                NotificationLight.ColorMode.APP -> CardNote(stringResource(R.string.notif_light_color_app_note))
-                NotificationLight.ColorMode.CUSTOM -> ColorPicker(
-                    argb = look.color,
-                    onChange = {
-                        NotificationLight.setColor(context, it)
-                        look = look.copy(color = it)
-                        show()
-                    },
-                )
-                else -> Unit
-            }
-
-            Label(stringResource(R.string.island_strength, look.strength))
-            Slider(
-                value = look.strength.toFloat(),
-                onValueChange = { look = look.copy(strength = it.roundToInt()) },
-                onValueChangeFinished = {
-                    NotificationLight.setStrength(context, look.strength)
-                    show()
-                },
-                valueRange = NotificationLight.STRENGTH_RANGE.first.toFloat()..NotificationLight.STRENGTH_RANGE.last.toFloat(),
-            )
-            Label(stringResource(R.string.notif_light_seconds, look.seconds))
-            val secondsRange = NotificationLight.secondsRange(context)
-            Slider(
-                value = look.seconds,
-                onValueChange = { look = look.copy(seconds = (it * 2).roundToInt() / 2f) },
-                onValueChangeFinished = {
-                    NotificationLight.setSeconds(context, look.seconds)
-                    show()
-                },
-                valueRange = secondsRange,
-                // Half a second each, the ends not counted
-                steps = ((secondsRange.endInclusive - secondsRange.start) * 2).roundToInt() - 1,
-            )
-
-            SwitchRow(
-                title = stringResource(R.string.notif_light_quiet),
-                note = stringResource(R.string.notif_light_quiet_note),
-                checked = look.quiet,
-            ) {
-                NotificationLight.setQuiet(context, it)
-                look = look.copy(quiet = it)
-            }
+            NotificationLight.setAod(context, it)
+            look = look.copy(aod = it)
+        }
+        SwitchRow(
+            title = stringResource(R.string.notif_light_screen_off),
+            note = stringResource(R.string.notif_light_screen_off_note),
+            checked = look.screenOff,
+        ) {
+            NotificationLight.setScreenOff(context, it)
+            look = look.copy(screenOff = it)
+        }
+        SwitchRow(
+            title = stringResource(R.string.notif_light_quiet),
+            note = stringResource(R.string.notif_light_quiet_note),
+            checked = look.quiet,
+        ) {
+            NotificationLight.setQuiet(context, it)
+            look = look.copy(quiet = it)
         }
     }
 }

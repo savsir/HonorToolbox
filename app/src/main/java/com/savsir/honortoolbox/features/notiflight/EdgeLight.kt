@@ -25,6 +25,9 @@ internal class EdgeLightRenderer(private val onError: (Throwable) -> Unit) {
 
     private var canvas: LightSurface? = null
 
+    /** The layer stack for the next [show]. */
+    var stack = 0
+
     /** Of the effect shown now. */
     private var shader: RuntimeShader? = null
 
@@ -47,10 +50,10 @@ internal class EdgeLightRenderer(private val onError: (Throwable) -> Unit) {
         colors: List<Long>, strength: Float, hold: Float, release: Float, effect: EdgeEffect,
     ) = guarded {
         val old = canvas
-        if (old == null || old.width != width || old.height != height) {
+        if (old == null || old.width != width || old.height != height || old.stack != stack) {
             old?.release()
             canvas = null
-            canvas = LightSurface("edge light", width, height)
+            canvas = LightSurface("edge light", width, height, stack)
             glow = 0f
         }
         val shader = shaders.getOrPut(effect) { RuntimeShader(effect.source) }

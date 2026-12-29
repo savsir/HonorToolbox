@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +57,7 @@ import com.savsir.honortoolbox.ui.components.ToolSwitch
 import com.savsir.honortoolbox.ui.components.segmentColors
 import com.savsir.honortoolbox.ui.components.segmentShape
 
-/** Turns [NotificationLight] on or off; below that, in one line, how the light looks, and the chosen apps. */
+/** Turns [NotificationLight] on or off; below that how the light looks and when it is shown, in one line each, and the chosen apps. */
 @SuppressLint("InlinedApi")
 @Composable
 fun NotificationLightScreen(nav: Navigator) {
@@ -68,6 +70,7 @@ fun NotificationLightScreen(nav: Navigator) {
     val look by lookState
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingLook by rememberSaveable { mutableStateOf(false) }
+    var editingWhen by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf<NotifyingApp?>(null) }
     val doNotDisturb = rememberDoNotDisturb()
     // The switch needs Android 13, which also asks before showing the service's notification
@@ -78,6 +81,13 @@ fun NotificationLightScreen(nav: Navigator) {
     if (adding && apps != null) {
         BackHandler { adding = false }
         AddAppsScreen(vm, apps, onOpen = { open = it }, onBack = { adding = false })
+    } else if (editingLook) {
+        BackHandler { editingLook = false }
+        LookScreen(
+            state = lookState,
+            canTry = state == NotificationLight.State.WATCHING,
+            onBack = { editingLook = false },
+        )
     } else {
         ToolScaffold(
             title = stringResource(R.string.notif_light_title),
@@ -91,7 +101,7 @@ fun NotificationLightScreen(nav: Navigator) {
             }
             item(key = "toggle") {
                 val silenced = on && look.quiet && doNotDisturb
-                SegmentCard(shape = segmentShape(0, if (on) 2 else 1)) {
+                SegmentCard(shape = segmentShape(0, if (on) 3 else 1)) {
                     SwitchRow(
                         title = stringResource(R.string.notif_light_toggle),
                         note = stringResource(
@@ -119,24 +129,28 @@ fun NotificationLightScreen(nav: Navigator) {
             if (!on) return@ToolScaffold
 
             item(key = "look") {
-                SegmentedListItem(
-                    onClick = { editingLook = true },
-                    shapes = ListItemDefaults.segmentedShapes(1, 2),
-                    colors = segmentColors(),
-                    leadingContent = { ShapedIcon(Icons.Rounded.Palette) },
-                    supportingContent = {
-                        Text(
-                            stringResource(
-                                R.string.notif_light_look_summary,
-                                stringResource(look.place.labelRes), stringResource(look.effectRes),
-                                stringResource(look.mode.labelRes), look.seconds,
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
-                ) { Text(stringResource(R.string.notif_light_look)) }
+                SettingsRow(
+                    title = stringResource(R.string.notif_light_look),
+                    summary = stringResource(
+                        R.string.notif_light_look_summary,
+                        stringResource(look.place.labelRes), stringResource(look.effectRes), look.seconds,
+                    ),
+                    icon = Icons.Rounded.Palette,
+                    index = 1,
+                ) { editingLook = true }
+            }
+            item(key = "when") {
+                val times = listOfNotNull(
+                    stringResource(R.string.notif_light_when_on),
+                    if (look.aod) stringResource(R.string.notif_light_when_aod) else null,
+                    if (look.screenOff) stringResource(R.string.notif_light_when_off) else null,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.notif_light_when),
+                    summary = times.joinToString(" · "),
+                    icon = Icons.Rounded.Schedule,
+                    index = 2,
+                ) { editingWhen = true }
             }
 
             item(key = "apps") { SectionHeader(stringResource(R.string.notif_light_section_chosen)) }
@@ -175,13 +189,20 @@ fun NotificationLightScreen(nav: Navigator) {
     }
 
     open?.let { item -> ChannelSheet(item, vm) { open = null } }
-    if (editingLook) {
-        LookSheet(
-            state = lookState,
-            canTry = state == NotificationLight.State.WATCHING,
-            onDismiss = { editingLook = false },
-        )
-    }
+    if (editingWhen) WhenSheet(lookState) { editingWhen = false }
+}
+
+/** Opens settings; [index] is its place in the group of three below the title. */
+@Composable
+private fun SettingsRow(title: String, summary: String, icon: ImageVector, index: Int, onClick: () -> Unit) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, 3),
+        colors = segmentColors(),
+        leadingContent = { ShapedIcon(icon) },
+        supportingContent = { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+    ) { Text(title) }
 }
 
 /** Whether do not disturb is on, also when that changes while the screen is shown. */

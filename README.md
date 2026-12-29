@@ -64,7 +64,8 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
 - Notification effect: an effect around the front camera or along the screen's edges, each with several
   animations to choose from (wave, orbit, breathing, echo, sparkle, fireworks…), when chosen apps post a notification, for all of an app's categories with a sound or only for chosen ones. A helper run with
   `app_process` reads which app posted one from the event log and the category from
-  `dumpsys notification --proto`, neither of which holds the text; no notification access. The screen has to be on
+  `dumpsys notification --proto`, neither of which holds the text; no notification access. Optionally also on the always-on display and, as an experiment, while the
+  screen is off, without waking the phone
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
 - Hide the HD+ (VoLTE / Wi-Fi calling) status bar icon. Needs root, but only while
   changing it: a helper run as the system user stores a carrier config override that survives a reboot

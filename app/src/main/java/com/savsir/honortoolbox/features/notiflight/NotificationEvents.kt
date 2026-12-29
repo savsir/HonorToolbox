@@ -222,6 +222,10 @@ internal data class NotificationLightConfig(
     val seconds: Float = 4f,
     /** Stay dark while do not disturb is on. */
     val quiet: Boolean = true,
+    /** Also on the always-on display. */
+    val aod: Boolean = false,
+    /** Also while the screen is fully off. */
+    val screenOff: Boolean = false,
     /** Take the colour the app is known by. */
     val fromApp: Boolean = true,
     /** 0xFFRRGGBB; also for apps without a colour. */
@@ -230,7 +234,7 @@ internal data class NotificationLightConfig(
 ) {
     fun format(): String = "camera=$camera\ncamera_effect=${cameraEffect.name}\nedge_effect=${edgeEffect.name}\n" +
         corners?.let { "corner_top=${it.top}\ncorner_bottom=${it.bottom}\n" }.orEmpty() +
-        "strength=$strength\nseconds=$seconds\nquiet=$quiet\napp_color=$fromApp\n" +
+        "strength=$strength\nseconds=$seconds\nquiet=$quiet\naod=$aod\nscreen_off=$screenOff\napp_color=$fromApp\n" +
         "colors=${colors.joinToString(",") { it.toString(16) }}\n" + LightApps.format(apps)
 
     companion object {
@@ -248,6 +252,8 @@ internal data class NotificationLightConfig(
                 strength = values["strength"]?.toIntOrNull() ?: default.strength,
                 seconds = values["seconds"]?.toFloatOrNull() ?: default.seconds,
                 quiet = values["quiet"]?.toBoolean() ?: default.quiet,
+                aod = values["aod"]?.toBoolean() ?: default.aod,
+                screenOff = values["screen_off"]?.toBoolean() ?: default.screenOff,
                 fromApp = values["app_color"]?.toBoolean() ?: default.fromApp,
                 colors = values["colors"]?.split(',')?.mapNotNull { it.toLongOrNull(16) }
                     ?.takeIf { it.isNotEmpty() } ?: default.colors,

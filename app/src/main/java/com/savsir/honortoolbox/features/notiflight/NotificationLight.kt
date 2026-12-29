@@ -69,6 +69,8 @@ object NotificationLight {
     private const val PREF_STRENGTH = "notif_light_strength"
     private const val PREF_DURATION = "notif_light_duration_ms"
     private const val PREF_QUIET = "notif_light_quiet"
+    private const val PREF_AOD = "notif_light_aod"
+    private const val PREF_SCREEN_OFF = "notif_light_screen_off"
     private const val PREF_APPS = "notif_light_apps"
 
     private const val DEFAULT_COLOR = 0xFF4C8DFFL
@@ -217,6 +219,16 @@ object NotificationLight {
 
     fun setQuiet(context: Context, quiet: Boolean) = change(context) { putBoolean(PREF_QUIET, quiet) }
 
+    /** Whether the light is shown on the always-on display, too. */
+    fun aod(context: Context): Boolean = context.app.prefs.getBoolean(PREF_AOD, false)
+
+    fun setAod(context: Context, on: Boolean) = change(context) { putBoolean(PREF_AOD, on) }
+
+    /** Whether the light is shown while the screen is fully off, too. */
+    fun screenOff(context: Context): Boolean = context.app.prefs.getBoolean(PREF_SCREEN_OFF, false)
+
+    fun setScreenOff(context: Context, on: Boolean) = change(context) { putBoolean(PREF_SCREEN_OFF, on) }
+
     /** The chosen channel ids by package; see [LightApps] for an empty set. */
     fun apps(context: Context): Map<String, Set<String>> =
         LightApps.parse(context.app.prefs.getString(PREF_APPS, null).orEmpty())
@@ -274,6 +286,8 @@ object NotificationLight {
             strength = strength(context),
             seconds = seconds(context),
             quiet = quiet(context),
+            aod = aod(context),
+            screenOff = screenOff(context),
             fromApp = mode == ColorMode.APP,
             colors = when (mode) {
                 ColorMode.APP, ColorMode.THEME -> IslandLight.themeColors(context)
