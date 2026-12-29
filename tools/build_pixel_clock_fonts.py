@@ -40,7 +40,7 @@ UNION, DIFFERENCE = pathops.PathOp.UNION, pathops.PathOp.DIFFERENCE
 
 # --- centre lines -----------------------------------------------------------------------------
 # Drawn in a w x h box, y up. Each function returns contours: ("M", p), ("L", p), ("C", a, b, p),
-# ("Z",). `ball` lists the open ends that get a ball in the serif styles.
+# ("Z",).
 
 def arc(cx, cy, rx, ry, a0, a1, start="M", k=1.0):
     """An ellipse arc from angle a0 to a1 (degrees); k > 1 makes it squarer."""
@@ -59,41 +59,41 @@ def arc(cx, cy, rx, ry, a0, a1, start="M", k=1.0):
 
 def skeleton(ch, w, h):
     if ch == "0":
-        return arc(w / 2, h / 2, w / 2, h / 2, 90, 450, k=1.06) + [("Z",)], []
+        return arc(w / 2, h / 2, w / 2, h / 2, 90, 450, k=1.06) + [("Z",)]
     if ch == "1":
         x = w * 0.62
-        return [("M", (w * 0.08, h * 0.80)), ("L", (x, h)), ("L", (x, 0))], []
+        return [("M", (w * 0.08, h * 0.80)), ("L", (x, h)), ("L", (x, 0))]
     if ch == "2":
         cy, r = h * 0.715, w * 0.48
         top = arc(w / 2, cy, r, h - cy, 165, 0)
-        return top + [("C", (w / 2 + r, h * 0.50), (w * 0.52, h * 0.28), (0, 0)), ("L", (w, 0))], [top[0][1]]
+        return top + [("C", (w / 2 + r, h * 0.50), (w * 0.52, h * 0.28), (0, 0)), ("L", (w, 0))]
     if ch == "3":
         m = h * 0.54
         a = arc(w / 2, (h + m) / 2, w * 0.45, (h - m) / 2, 160, -90)
         b = arc(w / 2, m / 2, w * 0.5, m / 2, 90, -160)
-        return a + b, [a[0][1], b[-1][-1]]
+        return a + b
     if ch == "4":
         x, y = w * 0.74, h * 0.25
-        return [("M", (x, 0)), ("L", (x, h)), ("L", (0, y)), ("L", (w, y))], []
+        return [("M", (x, 0)), ("L", (x, h)), ("L", (0, y)), ("L", (w, y))]
     if ch == "5":
         cy, ry = h * 0.315, h * 0.315
         a0 = 138
         bowl = arc(w * 0.49, cy, w * 0.51, ry, a0, -158, start="L")
-        return [("M", (w * 0.90, h)), ("L", (w * 0.18, h))] + bowl, [bowl[-1][-1]]
+        return [("M", (w * 0.90, h)), ("L", (w * 0.18, h))] + bowl
     if ch == "6":
         cy = h * 0.31
         return [("M", (w * 0.74, h)), ("C", (w * 0.36, h * 0.80), (0, h * 0.56), (0, cy))] + \
-            arc(w / 2, cy, w / 2, cy, 180, 540, start=None), [(w * 0.74, h)]
+            arc(w / 2, cy, w / 2, cy, 180, 540, start=None)
     if ch == "7":
-        return [("M", (0, h)), ("L", (w, h)), ("L", (w * 0.30, 0))], []
+        return [("M", (0, h)), ("L", (w, h)), ("L", (w * 0.30, 0))]
     if ch == "8":
         m = h * 0.54
         return arc(w / 2, (h + m) / 2, w * 0.44, (h - m) / 2, 90, 450) + [("Z",)] + \
-            arc(w / 2, m / 2, w * 0.5, m / 2, 90, 450) + [("Z",)], []
+            arc(w / 2, m / 2, w * 0.5, m / 2, 90, 450) + [("Z",)]
     # 9 is the 6 turned upside down
     turn = lambda p: (w - p[0], h - p[1])
-    six, ball = skeleton("6", w, h)
-    return [(c[0], *map(turn, c[1:])) for c in six], [turn(p) for p in ball]
+    six = skeleton("6", w, h)
+    return [(c[0], *map(turn, c[1:])) for c in six]
 
 
 # --- pens -------------------------------------------------------------------------------------
@@ -219,7 +219,7 @@ def even(width, pen, round_ends=False, height=HEIGHT, base=0):
     def draw(ch):
         w = (width * (0.80 if ch == "1" else 1)) - pen
         h = height - pen
-        cmds, _ = skeleton(ch, w, h)
+        cmds = skeleton(ch, w, h)
         if ch == "4":
             return fitted(heavy_four(width, pen, round_ends), height, base)
         if round_ends:
@@ -233,13 +233,16 @@ def even(width, pen, round_ends=False, height=HEIGHT, base=0):
 
 
 def brush(ch):
-    cmds, _ = skeleton(ch, 300, 640)
+    cmds = skeleton(ch, 300, 640)
     return fitted(transformed(nib(cmds, 96, 36, 38), (1, 0, 0.30, 1, 0, 0)))
 
 
 def serif(ch):
     major, minor, w, h = 112, 26, 270, HEIGHT - 26
-    cmds, balls = skeleton(ch, w, h)
+    cmds = skeleton(ch, w, h)
+    # A round end: as wide as the pen, on a line that ends upright, so the two run into each other
+    # without a step
+    ball = lambda p: disc(*p, major / 2)
     if ch == "1":
         x = w / 2
         stem = box(x - major / 2, 0, x + major / 2, h)
@@ -258,34 +261,39 @@ def serif(ch):
     if ch == "2":
         foot = box(-major / 2, -minor / 2, w + 34, 60)
         tick = box(w + 34 - minor, 0, w + 34, 150)
-        line = nib(cmds[:-1], major, minor)
-        return fitted(merged(line, foot, tick, *(disc(x + 8, y, 54) for x, y in balls)))
+        cy, rx = h * 0.715, w * 0.48
+        line = arc(w / 2, cy, rx, h - cy, 180, 0) + [cmds[-2]]
+        return fitted(merged(nib(line, major, minor), foot, tick, ball(line[0][1])))
     if ch == "5":
         flag = box(w * 0.18 - 14, h - 74, w * 0.96, h)
         back = box(w * 0.18 - 14, h * 0.60, w * 0.18 + 14, h)
         # The bowl starts where the wide pen just reaches the back's left edge
-        bowl = arc(w * 0.49, h * 0.315, w * 0.51, h * 0.315, 107, -158)
-        line = nib(bowl, major, minor)
-        return fitted(merged(flag, back, line, *(disc(x + 8, y, 54) for x, y in balls)))
+        bowl = arc(w * 0.49, h * 0.315, w * 0.51, h * 0.315, 107, -180)
+        return fitted(merged(flag, back, nib(bowl, major, minor), ball(bowl[-1][-1])))
     if ch in "69":
         cy = h * 0.31
         cmds = [("M", (w * 0.88, h * 0.82)), ("C", (w * 0.88, h * 0.94), (w * 0.74, h), (w * 0.57, h)),
                 ("C", (w * 0.18, h), (0, h * 0.72), (0, cy))] + arc(w / 2, cy, w / 2, cy, 180, 540, start=None)
-        six = merged(nib(cmds, major, minor), disc(w * 0.88, h * 0.82, 54))
+        six = merged(nib(cmds, major, minor), ball(cmds[0][1]))
         return fitted(six if ch == "6" else transformed(six, (-1, 0, 0, -1, 0, 0)))
-    return fitted(merged(nib(cmds, major, minor), *(disc(x + 8, y, 54) for x, y in balls)))
+    if ch == "3":
+        m = h * 0.54
+        top = arc(w / 2, (h + m) / 2, w * 0.45, (h - m) / 2, 180, -90)
+        low = arc(w / 2, m / 2, w * 0.5, m / 2, 90, -180)
+        return fitted(merged(nib(top + low, major, minor), ball(top[0][1]), ball(low[-1][-1])))
+    return fitted(nib(cmds, major, minor))
 
 
 def stencil(ch):
     whole = serif(ch)
     x0, _, x1, _ = whole.bounds
-    mid, gap, lean = (x0 + x1) / 2, 15, 34
+    mid, gap, lean = 191, 17, 10  # 191: where the round digits are thinnest
     if ch in "147":  # straight digits: one slanted cut across the stem
         y = 330 if ch != "4" else 420
         cut = polygon((x0 - 9, y - gap - 40), (x0 - 9, y + gap - 40), (x1 + 9, y + gap + 40), (x1 + 9, y - gap + 40))
     else:  # round digits: a slanted cut through the thin tops and bottoms
         cut = polygon((mid - lean - gap, -9), (mid + lean - gap, 709), (mid + lean + gap, 709), (mid - lean + gap, -9))
-        kept = {"2": (0, 350), "5": (470, 700)}.get(ch)  # the foot of the 2 and the flag of the 5
+        kept = {"2": (0, 350), "3": (320, 430), "5": (470, 700)}.get(ch)  # the 2's foot, 3's middle, 5's flag
         if kept:
             cut = op(cut, box(-99, kept[0] - 9, 999, kept[1] + 9), DIFFERENCE)
     return merged(op(whole, cut, DIFFERENCE))
