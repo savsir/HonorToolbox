@@ -37,8 +37,9 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
     or its own colour, or be left out. The control center has light, dark and vivid tones
   - App icons: every installed app redrawn in one shape and colour, with the app's own monochrome icon
     when it has one. Apps installed later are cut to the same shape
-  - Lock screen clock: Honor's large clock, a compact single line, or a Pixel-style Metro clock with
-    layout, alignment and size options
+  - Lock screen clock: Honor's large clock, a compact single line, or one of six Pixel-style clocks
+    (Metro, overlap, bubble, handwritten, serif, stencil) with layout, alignment and size
+    options
   - Status bar icons: the phone's own or Pixel's
   - Wallpaper: the current one or an image from the gallery
 - Theme refresh suggestion: a notification when the wallpaper's colours change
@@ -117,7 +118,9 @@ device info* and, if a command failed, the report shared from the command log.
 The scripts in `tools/` generate the Honor theme's files in `app/src/main/assets`:
 - `extract_hnt_colors.py`: colour names (`hnt_colors.json`), from a known-good theme
 - `extract_hnt_icons.py`: Settings icon masks (`hnt_icons/`, `hnt_icons.json`), from the phone's own apps
-- `build_metro_font.py` and `build_metro_clock_json.py`: the Metro clock's font and layouts
+- `build_metro_font.py` and `build_metro_clock_json.py`: the Metro clock's font and layouts; the second
+  also makes the layouts the other Pixel-style clocks share
+- `build_pixel_clock_fonts.py`: the digits of those clocks (`clock_*.ttf`), drawn for this project
 
 ## Building
 

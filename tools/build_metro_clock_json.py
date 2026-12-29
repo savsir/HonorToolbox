@@ -26,22 +26,37 @@ AOD so stacked notifications do not push the clock under the camera cutout, and 
 row sits below the date. With --wide, the layout keeps styleGridType "@GRID@,4", wholeGridType
 "@WHOLE_GRID@,4", widget "4", "aodScaleRatio": 0.95, "batteryTopMargin": -8, and "xCoordinate": 0.
 
+With --layers 1 or 2 it builds the layouts the other Pixel-style clocks share
+(keyguard_clock_style_pixel_mono.json and _duo.json, and their _wide variants), for the fonts of
+build_pixel_clock_fonts.py: ss01 (and ss02) are the colour layers, and @STYLE@ in the style name is
+the clock's id. With two layers the hour takes @TONE0@ and @TONE1@, the minute @TONE2@ and @TONE3@.
+
     python3 -I tools/build_metro_clock_json.py app/src/main/assets/keyguard_clock_style_metro.json [copies]
     python3 -I tools/build_metro_clock_json.py --wide app/src/main/assets/keyguard_clock_style_metro_wide.json [copies]
+    python3 -I tools/build_metro_clock_json.py --layers 1 [--wide] app/src/main/assets/keyguard_clock_style_pixel_mono[_wide].json
+    python3 -I tools/build_metro_clock_json.py --layers 2 [--wide] app/src/main/assets/keyguard_clock_style_pixel_duo[_wide].json
 """
 import json, sys
 args = sys.argv[1:]
 WIDE = "--wide" in args
 args = [a for a in args if a != "--wide"]
+PIXEL = "--layers" in args
+LAYERS = 3
+if PIXEL:
+    at = args.index("--layers")
+    LAYERS = int(args[at + 1])
+    del args[at:at + 2]
 COPIES = int(args[1]) if len(args) > 1 else 3  # SystemUI caps clock alpha at 0.75; stacked copies add up
 FN = "@FONT_FILE@"
-NAME = "keyguard_clock_style_metro_wide" if WIDE else "keyguard_clock_style_metro"
+NAME = "keyguard_clock_style_" + ("@STYLE@" if PIXEL else "metro") + ("_wide" if WIDE else "")
 Z = lambda g: {"isSupportOcclusion": False, "zAxisGroup": g, "occlusionRatio": 0.0}
 def layer(cid, wtypes, k, top):
     # k -1: the blank lead layer (ss04); SystemUI draws a row's first layer as white glass
-    c = "@TONE%d@" % max(k, 0)
     texts = []
     for i, wtype in enumerate(wtypes):
+        # A two-colour clock's minute has its own pair of tones
+        second = PIXEL and LAYERS == 2 and "MINUTE" in wtype
+        c = "@TONE%d@" % (max(k, 0) + (2 if second else 0))
         after = {"startToStart": "PARENT"} if i == 0 else {"startToEnd": texts[-1]["idStr"]}
         texts.append({"idStr": cid + str(i + 1), "widgetType": wtype, "widgetHeight": "@ROW@", "layoutGravity": "CENTER",
                       "layoutGravityMargin": "", "position": {"margin": "0,0,0,0", **after},
@@ -55,7 +70,7 @@ ROWS = [("SIMPLE_HOUR_WIDGET_TYPE", "SIMPLE_MINUTE_WIDGET_TYPE")] if WIDE else \
     [("SIMPLE_HOUR_WIDGET_TYPE",), ("SIMPLE_MINUTE_WIDGET_TYPE",)]
 widgets, ids = [], []
 for row, wtypes in enumerate(ROWS):
-    for n, k in enumerate([-1] + [k for k in range(3) for _ in range(COPIES)]):
+    for n, k in enumerate([-1] + [k for k in range(LAYERS) for _ in range(COPIES)]):
         cid = str(100 + row * 50 + n)  # clear of the date (2, 21), app (3) and battery (4, 41, 42) ids
         ids.append(cid)
         widgets.append(layer(cid, wtypes, k, "0" if n == 0 else "-@ROW@"))

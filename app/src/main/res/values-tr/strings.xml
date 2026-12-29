@@ -359,6 +359,11 @@
     <string name="clock_style_large">Büyük</string>
     <string name="clock_style_compact">Tek satır</string>
     <string name="clock_style_metro">Metro</string>
+    <string name="clock_style_overlap">Üst üste</string>
+    <string name="clock_style_bubble">Balon</string>
+    <string name="clock_style_brush">El yazısı</string>
+    <string name="clock_style_serif">Serif</string>
+    <string name="clock_style_stencil">Şablon</string>
     <string name="clock_layout_label">Yön</string>
     <string name="clock_layout_vertical">Dikey</string>
     <string name="clock_layout_horizontal">Yatay</string>

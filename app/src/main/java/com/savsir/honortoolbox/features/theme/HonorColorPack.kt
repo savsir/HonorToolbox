@@ -77,7 +77,8 @@ object HonorColorPack {
     private const val CLOCK_DIR = "lockscreen/clock/"
 
     /** A [LockClock.font]'s file name in [CLOCK_DIR] for [tag] ([clockTag]). */
-    internal fun clockFontFile(tag: String) = "HonorToolboxMetro_$tag.ttf"
+    internal fun clockFontFile(tag: String, style: ClockStyle = ClockStyle.METRO) =
+        "HonorToolbox${style.id.replaceFirstChar { it.uppercaseChar() }}_$tag.ttf"
 
     /** `UserHandle.PER_USER_RANGE`: an app uid divided by it is the user id. */
     private const val PER_USER_RANGE = 100_000
@@ -275,8 +276,34 @@ object HonorColorPack {
     }
 
     /**
+     * The colours a [style]'s font layers are painted with, all from the theme accent: [metroTones]
+     * for [ClockStyle.METRO], one light tone for a one-layer style. A two-layer style has two for
+     * the hour, then two for the minute: the same pair, swapped between the rows. It is a light
+     * and a deeper tone for [ClockStyle.OVERLAP], a dark and a light one for [ClockStyle.BUBBLE].
+     */
+    fun clockTones(theme: ThemeSpec, style: ClockStyle): List<Long> {
+        val accent = Hct.fromInt((theme.color(ThemeRole.ACCENT, Variant.LIGHT) or 0xFF000000L).toInt())
+        fun tone(tone: Double, maxChroma: Double) =
+            Hct.from(accent.hue, accent.chroma.coerceAtMost(maxChroma), tone).toInt().toLong() and 0xFFFFFFFFL
+        return when {
+            style == ClockStyle.OVERLAP -> {
+                val light = tone(95.0, 14.0)
+                val deep = tone(80.0, 40.0)
+                listOf(light, deep, deep, light)
+            }
+            style == ClockStyle.BUBBLE -> {
+                val dark = tone(40.0, 48.0)
+                val light = tone(90.0, 24.0)
+                listOf(dark, light, light, dark)
+            }
+            style.isPixel -> listOf(tone(90.0, 24.0))
+            else -> metroTones(theme)
+        }
+    }
+
+    /**
      * A short id of what a clock draws: its [font] bytes, [tones], and the [clock]'s alignment,
-     * size, and grid mode (`"grid:4,2:v5"` for vertical [ClockStyle.METRO] to invalidate any cached
+     * size, style (for [ClockStyle.isPixel]) and grid mode (`"grid:4,2:v5"` for [LockClock.isGrid42] to invalidate any cached
      * `"5,4"` or earlier `"4,2"` style). SystemUI keeps the widgets of a clock style it has built, keyed by style
      * name, and the font by file path: applying a theme with the same names but a new font, new
      * tones or a new placement only resizes the old digits. So the style name and the font file
@@ -289,24 +316,25 @@ object HonorColorPack {
         // Centred and medium hash as before, so those clocks keep their tag
         clock.effectiveAlign.takeIf { it != ClockAlign.CENTER }?.let { crc.update(it.id.toByteArray()) }
         clock.effectiveSize.takeIf { it != ClockSize.MEDIUM }?.let { crc.update("size:${it.id}".toByteArray()) }
-        if (clock.style == ClockStyle.METRO && clock.layout == ClockLayout.VERTICAL) crc.update("grid:4,2:v5".toByteArray())
+        if (clock.style.isPixel) crc.update("style:${clock.style.id}".toByteArray())
+        if (clock.isGrid42) crc.update("grid:4,2:v5".toByteArray())
         return "%08x".format(crc.value)
     }
 
     /**
-     * [json] (a clock style asset) with its placeholders filled: `@TONE0@`…`@TONE2@` by [tones]
-     * as `#RRGGBB`, `@TAG@` (the style name's end) by [tag], `@FONT_FILE@` by [clockFontFile] and
+     * [json] (a clock style asset) with its placeholders filled: `@TONE0@`, `@TONE1@`… by [tones]
+     * as `#RRGGBB`, `@STYLE@` by the style's id, `@TAG@` (the style name's end) by [tag], `@FONT_FILE@` by [clockFontFile] and
      * `@FONT_PATH@` by where that file lands for [userId]; SystemUI opens that path itself
      * (`pathFlag` `product_fonts`). `@ALIGN@`, `@X_COORD@` and `@MARGIN_X@` place the [clock]
-     * (vertical [ClockStyle.METRO] uses `"4,2"` positioning via [ClockAlign.grid42X] with zero side
+     * ([LockClock.isGrid42] uses `"4,2"` positioning via [ClockAlign.grid42X] with zero side
      * margin); `@FONT_SIZE@`, `@ROW@`, `@GRID@`, `@WHOLE_GRID@` and `@BATTERY_TOP@` size it ([LockClock.metrics]).
      * Assets without placeholders come back unchanged.
      */
     internal fun fillClockJson(json: String, tones: List<Long>, tag: String, userId: Int, clock: LockClock): String {
-        val fontFile = clockFontFile(tag)
+        val fontFile = clockFontFile(tag, clock.style)
         val align = clock.effectiveAlign
         val m = clock.metrics
-        val isGrid42 = clock.style == ClockStyle.METRO && clock.layout == ClockLayout.VERTICAL
+        val isGrid42 = clock.isGrid42
         var out = json
             .replace("@ALIGN@", align.gravity)
             .replace("@X_COORD@", (if (isGrid42) align.grid42X else 0).toString())
@@ -318,6 +346,7 @@ object HonorColorPack {
             .replace("@GRID@", m.gridRows.toString())
             .replace("@FONT_PATH@", "/data/themes/$userId/$CLOCK_DIR$fontFile")
             .replace("@FONT_FILE@", fontFile)
+            .replace("@STYLE@", clock.style.id)
             .replace("@TAG@", tag)
         tones.forEachIndexed { i, argb -> out = out.replace("@TONE$i@", "#%06X".format(argb and 0xFFFFFF)) }
         return out
@@ -670,10 +699,10 @@ object HonorColorPack {
             zip.putDirectory("lockscreen/clock/")
             val clockJson = context.assets.open(clock.asset).use { it.readBytes() }.decodeToString()
             val clockFont = clock.font?.let { font -> context.assets.open(font).use { it.readBytes() } }
-            val tones = metroTones(theme)
+            val tones = clockTones(theme, clock.style)
             val tag = clockTag(clockFont, tones, clock)
             zip.putEntry(CLOCK_STYLE_ZIP_PATH, fillClockJson(clockJson, tones, tag, Process.myUid() / PER_USER_RANGE, clock).toByteArray())
-            if (clockFont != null) zip.putEntry("$CLOCK_DIR${clockFontFile(tag)}", clockFont)
+            if (clockFont != null) zip.putEntry("$CLOCK_DIR${clockFontFile(tag, clock.style)}", clockFont)
             statusIcons.asset?.let { asset ->
                 zip.putStoredEntry(STATUS_ICONS_MODULE, context.assets.open(asset).use { it.readBytes() })
             }

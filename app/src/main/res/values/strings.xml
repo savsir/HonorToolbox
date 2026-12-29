@@ -360,6 +360,11 @@
     <string name="clock_style_large">Large</string>
     <string name="clock_style_compact">One line</string>
     <string name="clock_style_metro">Metro</string>
+    <string name="clock_style_overlap">Overlap</string>
+    <string name="clock_style_bubble">Bubble</string>
+    <string name="clock_style_brush">Handwritten</string>
+    <string name="clock_style_serif">Serif</string>
+    <string name="clock_style_stencil">Stencil</string>
     <string name="clock_layout_label">Layout</string>
     <string name="clock_layout_vertical">Vertical</string>
     <string name="clock_layout_horizontal">Horizontal</string>

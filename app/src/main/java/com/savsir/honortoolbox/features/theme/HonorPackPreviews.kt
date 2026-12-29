@@ -17,6 +17,7 @@ import android.text.format.DateFormat
 import java.io.File
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The gallery Theme Manager shows on a theme's page, drawn with plain Canvas: the names and
@@ -125,9 +126,7 @@ internal object HonorPackPreviews {
         if (hasWall) c.drawBitmap(wall!!, frameOf(wall), Rect(0, 0, W, H), Paint(Paint.FILTER_BITMAP_FLAG))
         else c.drawColor(page)
         if (clock == null) return
-        if (clock.style == ClockStyle.METRO) {
-            return drawMetro(c, context, theme, clock)
-        }
+        if (clock.style.layers > 0) return drawLayeredClock(c, context, theme, clock)
         // The clock styles ask for blur (isSupportBlur): SystemUI draws the time as frosted glass
         val glass = Glass(if (hasWall) frosted(wall!!) else null, page)
         val now = Date()
@@ -145,7 +144,6 @@ internal object HonorPackPreviews {
                 val bounds = Rect().also { t.getTextBounds(time, 0, time.length, it) }
                 drawGlassText(c, time, cx, 450f - bounds.top, t, glass)
             }
-            ClockStyle.METRO -> Unit
             ClockStyle.COMPACT -> {
                 val t = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
                 val d = text(78f, ClockFonts.sans(700)).apply { textAlign = Paint.Align.LEFT }
@@ -155,27 +153,28 @@ internal object HonorPackPreviews {
                 drawGlassText(c, time, x, 330f, t, glass)
                 c.drawText(date, x + t.measureText(time) + gap, 330f, d)
             }
+            else -> Unit // drawn by drawLayeredClock
         }
     }
 
     /**
-     * [ClockStyle.METRO] as its JSON lays it out (190 sp digits in 140 dp rows, about 3 px a dp
-     * here): the hour above the minute, each drawn three times, one stylistic set and
-     * [HonorColorPack.metroTones] tone at a time, then the date. No glass: the style turns blur off.
-     * [ClockLayout.HORIZONTAL] draws hour and minute in one 88 dp row of 120 sp digits. Both are
-     * scaled by the clock's [LockClock.metrics]; its [ClockAlign] puts the digits and the date
-     * against the left or right edge, [ClockAlign.marginDp] in.
+     * A clock with its own font ([ClockStyle.layers]) as its JSON lays it out (190 sp digits in
+     * 140 dp rows, about 3 px a dp here): the hour above the minute, each drawn once per layer, one
+     * stylistic set and [HonorColorPack.clockTones] colour at a time, then the date. No glass: these
+     * styles turn blur off. [ClockLayout.HORIZONTAL] draws hour and minute in one 88 dp row of
+     * 120 sp digits. Both are scaled by the clock's [LockClock.metrics]; its [ClockAlign] puts the
+     * digits and the date against the left or right edge, [ClockAlign.marginDp] in.
      */
-    private fun drawMetro(c: Canvas, context: Context, theme: ThemeSpec, clock: LockClock) {
+    private fun drawLayeredClock(c: Canvas, context: Context, theme: ThemeSpec, clock: LockClock) {
         val wide = clock.layout == ClockLayout.HORIZONTAL
         val align = clock.align
+        val layers = clock.style.layers
         val metrics = clock.metrics
         val now = Date()
         val hour = DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH" else "hh", now).toString()
         val minute = DateFormat.format("mm", now).toString()
         val date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM"), now).toString()
-        val face = ClockFonts.metro(context)
-        val tones = HonorColorPack.metroTones(theme)
+        val tones = HonorColorPack.clockTones(theme, clock.style)
         val edge = align.marginDp * DP
         val (x, paintAlign) = when (align) {
             ClockAlign.START -> edge to Paint.Align.LEFT
@@ -183,18 +182,27 @@ internal object HonorPackPreviews {
             ClockAlign.END -> W - edge to Paint.Align.RIGHT
         }
         val row = metrics.rowDp * DP
-        val size = metrics.fontSp * DP
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = metrics.fontSp * DP
+            typeface = ClockFonts.asset(context, clock.style.font!!)
+        }
+        // A two-layer style's minute has its own tones, after the hour's
+        val minuteTones = if (tones.size > layers) layers else 0
         var baseline = 300f + row
-        for (digits in if (wide) listOf(hour + minute) else listOf(hour, minute)) {
-            tones.forEachIndexed { i, tone ->
-                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = size
-                    color = tone.toInt()
-                    textAlign = paintAlign
-                    typeface = face
-                    fontFeatureSettings = "'ss0${i + 1}'"
+        for (parts in if (wide) listOf(listOf(hour to 0, minute to minuteTones)) else listOf(listOf(hour to 0), listOf(minute to minuteTones))) {
+            val width = parts.sumOf { (digits, _) -> p.measureText(digits).toDouble() }.toFloat()
+            var left = when (align) {
+                ClockAlign.START -> x
+                ClockAlign.CENTER -> x - width / 2
+                ClockAlign.END -> x - width
+            }
+            for ((digits, firstTone) in parts) {
+                repeat(layers) { i ->
+                    p.color = tones[firstTone + i].toInt()
+                    p.fontFeatureSettings = "'ss0${i + 1}'"
+                    c.drawText(digits, left, baseline, p)
                 }
-                c.drawText(digits, x, baseline, p)
+                left += p.measureText(digits)
             }
             baseline += row
         }
@@ -347,8 +355,8 @@ internal object HonorPackPreviews {
 
 /**
  * The fonts of the clock layouts in `assets/keyguard_clock_style*.json`, read from the phone's
- * own `/system/fonts`; plain sans-serif where they are missing (non-Honor phones). Metro's
- * digits come from the app's assets.
+ * own `/system/fonts`; plain sans-serif where they are missing (non-Honor phones). The
+ * digits of [ClockStyle.font] come from the app's assets.
  */
 private object ClockFonts {
     private fun load(name: String): Typeface? =
@@ -359,11 +367,11 @@ private object ClockFonts {
         load("HonorDigits_Long.ttf") ?: Typeface.create("sans-serif-condensed", Typeface.BOLD)
     }
 
-    @Volatile private var metroFace: Typeface? = null
+    private val assetFaces = ConcurrentHashMap<String, Typeface>()
 
-    /** The app's own Metro digits (`assets/metro_clock.ttf`, [ClockStyle.METRO]). */
-    fun metro(context: Context): Typeface = metroFace
-        ?: Typeface.createFromAsset(context.applicationContext.assets, ClockStyle.METRO.font!!).also { metroFace = it }
+    /** One of the app's own digit fonts in `assets/` ([ClockStyle.font]). */
+    fun asset(context: Context, name: String): Typeface =
+        assetFaces.getOrPut(name) { Typeface.createFromAsset(context.applicationContext.assets, name) }
 
     private val sansBase: Typeface by lazy { load("HONORSansVFNormal.ttf") ?: Typeface.SANS_SERIF }
 

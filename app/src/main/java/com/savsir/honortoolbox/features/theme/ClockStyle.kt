@@ -16,9 +16,16 @@ import com.savsir.honortoolbox.R
  * Only [LARGE] uses them.
  *
  * [font] is an asset font the theme carries next to the layout, for clocks whose digits are not
- * a system font ([METRO]).
+ * a system font ([METRO] and the [isPixel] styles). [layers] is how many colour layers such a font
+ * has (`ss01`, `ss02`, …), each painted by its own [HonorColorPack.clockTones].
  */
-enum class ClockStyle(val id: String, @StringRes val label: Int, val font: String? = null, val hasOptions: Boolean = false) {
+enum class ClockStyle(
+    val id: String,
+    @StringRes val label: Int,
+    val font: String? = null,
+    val hasOptions: Boolean = false,
+    val layers: Int = 0,
+) {
     /** Honor's tall clock: the date above big narrow digits (HonorDigits_Long). */
     LARGE("large", R.string.clock_style_large),
 
@@ -45,7 +52,23 @@ enum class ClockStyle(val id: String, @StringRes val label: Int, val font: Strin
      * holding the hour and, after it, the minute; at 120 sp both fit the row, so SystemUI's
      * width-sum shrinking leaves them alone.
      */
-    METRO("metro", R.string.clock_style_metro, "metro_clock.ttf", hasOptions = true);
+    METRO("metro", R.string.clock_style_metro, "metro_clock.ttf", hasOptions = true, layers = 3),
+
+    /**
+     * The looks of Pixel's other digital clocks, in this project's own digits (`clock_*.ttf`, made
+     * by `tools/build_pixel_clock_fonts.py`). They are stacked and sized like [METRO], and share one
+     * layout template per number of [layers]. In the two-layer ones the font joins the two digits
+     * of the hour or minute into one glyph, so each digit has its own colour and hides what lies
+     * under it.
+     */
+    OVERLAP("overlap", R.string.clock_style_overlap, "clock_overlap.ttf", hasOptions = true, layers = 2),
+    BUBBLE("bubble", R.string.clock_style_bubble, "clock_bubble.ttf", hasOptions = true, layers = 2),
+    BRUSH("brush", R.string.clock_style_brush, "clock_brush.ttf", hasOptions = true, layers = 1),
+    SERIF("serif", R.string.clock_style_serif, "clock_serif.ttf", hasOptions = true, layers = 1),
+    STENCIL("stencil", R.string.clock_style_stencil, "clock_stencil.ttf", hasOptions = true, layers = 1);
+
+    /** One of the styles after [METRO], which share the `keyguard_clock_style_pixel_*` templates. */
+    val isPixel: Boolean get() = layers in 1..2
 
     companion object {
         /** Also reads the old `metro_wide` id, now [METRO] laid out [ClockLayout.HORIZONTAL]. */
@@ -96,7 +119,7 @@ enum class ClockSize(val id: String, @StringRes val label: Int, val scale: Float
 }
 
 /**
- * The numbers a Metro layout is filled with: digits of [fontSp], each stacked layer [rowDp] tall,
+ * The numbers a [ClockStyle.hasOptions] layout is filled with: digits of [fontSp], each stacked layer [rowDp] tall,
  * the clock and its date taking [gridRows] rows of SystemUI's lock screen grid, and
  * [batteryTopDp] offsetting the AOD battery/notification row from the grid container bottom.
  */
@@ -111,11 +134,18 @@ data class LockClock(
 ) {
     /** The layout template in `assets/`; [HonorColorPack.fillClockJson] fills its placeholders. */
     val asset: String
-        get() = when (style) {
-            ClockStyle.LARGE -> "keyguard_clock_style.json"
-            ClockStyle.COMPACT -> "keyguard_clock_style_compact.json"
-            ClockStyle.METRO -> if (layout == ClockLayout.HORIZONTAL) "keyguard_clock_style_metro_wide.json" else "keyguard_clock_style_metro.json"
+        get() {
+            val wide = if (layout == ClockLayout.HORIZONTAL) "_wide" else ""
+            return when (style) {
+                ClockStyle.LARGE -> "keyguard_clock_style.json"
+                ClockStyle.COMPACT -> "keyguard_clock_style_compact.json"
+                ClockStyle.METRO -> "keyguard_clock_style_metro$wide.json"
+                else -> "keyguard_clock_style_pixel_${if (style.layers == 2) "duo" else "mono"}$wide.json"
+            }
         }
+
+    /** Laid out in SystemUI's `"4,2"` grid, which it scales to 0.75x when notifications reach the clock. */
+    val isGrid42: Boolean get() = style.hasOptions && layout == ClockLayout.VERTICAL
 
     val font: String? get() = style.font
 
@@ -126,7 +156,7 @@ data class LockClock(
     val effectiveSize: ClockSize get() = if (style.hasOptions) size else ClockSize.MEDIUM
 
     /**
-     * The Metro digit size and rows for [layout] at [effectiveSize]. At [ClockSize.MEDIUM]: 190 sp
+     * The digit size and rows (tuned on Metro; the other fonts share its digit height) for [layout] at [effectiveSize]. At [ClockSize.MEDIUM]: 190 sp
      * digits in 140 dp rows stacked hour over minute, or 120 sp in one 88 dp row (2 grid rows).
      * Vertical Metro always uses `"4,2"` (4 grid rows) so SystemUI scales it uniformly to 0.75x
      * when notifications reach it; horizontal Metro stays on 4 columns and derives its row count
