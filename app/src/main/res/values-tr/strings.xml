@@ -836,7 +836,7 @@
     <string name="notif_light_quiet_note">Açıkken efekt gösterilmez</string>
     <string name="notif_light_aod">Her zaman açık ekran (AOD)</string>
     <string name="notif_light_aod_note">AOD görünürken gösterilir</string>
-    <string name="notif_light_screen_off">Ekran kapalıyken (deneysel)</string>
+    <string name="notif_light_screen_off">Ekran kapalıyken</string>
     <string name="notif_light_screen_off_note">Telefonu uyandırmadan yalnızca efekti gösterir. Biraz daha fazla pil harcar.</string>
     <string name="notif_light_section_chosen">Uygulamalar</string>
     <string name="notif_light_apps_note">Bir uygulama, bildirim kategorilerini oluşturduktan sonra listede görünür; bu genelde ilk açılışında olur.</string>

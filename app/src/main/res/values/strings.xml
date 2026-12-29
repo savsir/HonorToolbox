@@ -837,7 +837,7 @@
     <string name="notif_light_quiet_note">No effect while it is on</string>
     <string name="notif_light_aod">Always-on display</string>
     <string name="notif_light_aod_note">While the always-on display is showing</string>
-    <string name="notif_light_screen_off">Screen off (experimental)</string>
+    <string name="notif_light_screen_off">Screen off</string>
     <string name="notif_light_screen_off_note">Shows only the effect, without waking the phone. Uses some more battery.</string>
     <string name="notif_light_section_chosen">Apps</string>
     <string name="notif_light_apps_note">An app is listed once it has set up its notification categories, usually after it was first opened.</string>
