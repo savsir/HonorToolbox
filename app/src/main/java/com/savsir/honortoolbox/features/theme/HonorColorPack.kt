@@ -48,6 +48,7 @@ import java.util.zip.ZipOutputStream
  * - `lockscreen/clock/keyguard_clock_style.json`: the chosen [LockClock]'s asset, with [fillClockJson]
  *   placeholders filled; [LockClock.font], when set, beside it as [clockFontFile].
  * - [STATUS_ICONS_MODULE]: the [StatusBarIcons] asset, as is; left out for [StatusBarIcons.ORIGINAL].
+ * - [FONT_ZIP_PATH]: the [ThemeFont], left out (folder and all) for [ThemeFont.ORIGINAL].
  * - `icons` and `com.hihonor.android.launcher` when an icon bundle is supplied, or an empty
  *   `icons/` directory entry plus `<icon-show>false</icon-show>` when none is set so Theme
  *   Manager accepts the package without touching the user's current icons.
@@ -82,6 +83,12 @@ object HonorColorPack {
 
     /** `UserHandle.PER_USER_RANGE`: an app uid divided by it is the user id. */
     private const val PER_USER_RANGE = 100_000
+
+    /**
+     * The system font. Theme Manager looks for this name whatever the font is, checks the file
+     * ([fontProblem]) and applies it with the theme.
+     */
+    internal const val FONT_ZIP_PATH = "fonts/DroidSansChinese.ttf"
 
     /** The theme module SystemUI's status bar icons come from. */
     internal const val STATUS_ICONS_MODULE = "com.android.systemui.status"
@@ -664,7 +671,8 @@ object HonorColorPack {
      * Writes the theme to this app's external files folder, where the shell can read it.
      * [wallpaper] (JPEG) becomes the theme's home wallpaper in both modes; null leaves it out.
      * When [iconBundle] is provided, the themed icons and launcher module are packed inside too.
-     * [clock] is the lock screen clock layout, [statusIcons] the status bar icons. [title] is the name Theme Manager shows; it also
+     * [clock] is the lock screen clock layout, [statusIcons] the status bar icons,
+     * [font] the system font file (null leaves fonts out of the theme). [title] is the name Theme Manager shows; it also
      * picks the file ([fileNameFor]).
      */
     suspend fun build(
@@ -676,6 +684,7 @@ object HonorColorPack {
         clock: LockClock = LockClock.DEFAULT,
         title: String = DEFAULT_TITLE,
         statusIcons: StatusBarIcons = StatusBarIcons.ORIGINAL,
+        font: ByteArray? = null,
     ): File = withContext(Dispatchers.Default) {
         require(groups.isNotEmpty()) { str(R.string.pack_need_group) }
         val modules = template(context).modules
@@ -705,6 +714,10 @@ object HonorColorPack {
             if (clockFont != null) zip.putEntry("$CLOCK_DIR${clockFontFile(tag, clock.style)}", clockFont)
             statusIcons.asset?.let { asset ->
                 zip.putStoredEntry(STATUS_ICONS_MODULE, context.assets.open(asset).use { it.readBytes() })
+            }
+            if (font != null) {
+                zip.putDirectory("fonts/")
+                zip.putEntry(FONT_ZIP_PATH, font)
             }
             if (iconBundle != null) {
                 zip.putStoredEntry("icons", iconBundle.iconsZip)

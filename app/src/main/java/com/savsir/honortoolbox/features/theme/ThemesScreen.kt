@@ -275,7 +275,7 @@ fun LazyListScope.honorSectionContent(
 
     when (section) {
         // Pages of their own: HonorPreviewPage
-        HonorSection.WALLPAPER, HonorSection.CLOCK, HonorSection.STATUS_BAR -> Unit
+        HonorSection.WALLPAPER, HonorSection.CLOCK, HonorSection.FONT, HonorSection.STATUS_BAR -> Unit
 
         HonorSection.ICONS -> iconsTabContent(
             state = icons,
@@ -314,10 +314,11 @@ fun LazyListScope.honorSectionContent(
 
 /** Grid cards that open into a [HonorPreviewPage] (one big preview) instead of a list. */
 val HonorSection.hasPreviewPage: Boolean
-    get() = this == HonorSection.WALLPAPER || this == HonorSection.CLOCK || this == HonorSection.STATUS_BAR
+    get() = this == HonorSection.WALLPAPER || this == HonorSection.CLOCK ||
+        this == HonorSection.FONT || this == HonorSection.STATUS_BAR
 
 /**
- * The wallpaper, lock clock and status bar pages: the lock screen (or wallpaper), phone-shaped and as big as the screen
+ * The wallpaper, lock clock, font and status bar pages: the lock screen (or wallpaper, or sample text), phone-shaped and as big as the screen
  * allows, with its controls at the bottom of the screen.
  */
 @Composable
@@ -338,6 +339,7 @@ fun HonorPreviewPage(
         preview = {
             when (section) {
                 HonorSection.CLOCK -> LockScreenPreview(state.activeColor.state.toThemeSpec(), wallpaper, honor.clock, phone)
+                HonorSection.FONT -> FontPagePreview(honor.font, honor.customFont, phone)
                 HonorSection.STATUS_BAR -> StatusBarPreview(honor.statusIcons, wallpaper, phone, barHeight = 48.dp, iconSize = 22.dp)
                 else -> WallpaperImage(wallpaper, phone)
             }
@@ -347,6 +349,7 @@ fun HonorPreviewPage(
                 when (section) {
                     HonorSection.CLOCK ->
                         ClockStylePicker(state.activeColor.state.toThemeSpec(), wallpaper, honor.clock, honor::pickClock)
+                    HonorSection.FONT -> ThemeFontPicker(honor)
                     HonorSection.STATUS_BAR ->
                         ConnectedChoiceRow(StatusBarIcons.entries, honor.statusIcons, honor::pickStatusIcons) { stringResource(it.label) }
                     else -> {

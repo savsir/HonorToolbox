@@ -153,6 +153,14 @@ class HonorColorsAction internal constructor(
     var statusIcons by mutableStateOf(StatusBarIcons.of(HonorPackOptions.prefs(context).getString(KEY_STATUS_ICONS, null)))
         private set
 
+    /** The system font the theme carries; kept between visits. */
+    var font by mutableStateOf(ThemeFont.of(HonorPackOptions.prefs(context).getString(KEY_FONT, null)))
+        private set
+
+    /** The font file picked for [ThemeFont.CUSTOM], or null when there is none (any more). */
+    var customFont by mutableStateOf(loadCustomFont())
+        private set
+
     /** The name the last theme was built under, suggested for the next one; kept between visits. */
     var themeName by mutableStateOf(
         HonorPackOptions.prefs(context).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() } ?: HonorColorPack.DEFAULT_TITLE
@@ -209,6 +217,30 @@ class HonorColorsAction internal constructor(
         HonorPackOptions.prefs(context).edit { putString(KEY_STATUS_ICONS, icons.id) }
     }
 
+    fun pickFont(choice: ThemeFont) {
+        font = choice
+        HonorPackOptions.prefs(context).edit { putString(KEY_FONT, choice.id) }
+    }
+
+    /** Takes the font file at [uri] and chooses it, or says why it can't be used. */
+    fun importFont(uri: Uri) {
+        scope.launch {
+            runCatching { ThemeFont.importFile(context, uri) }
+                .onSuccess { name ->
+                    HonorPackOptions.prefs(context).edit { putString(KEY_FONT_NAME, name) }
+                    customFont = loadCustomFont()
+                    pickFont(ThemeFont.CUSTOM)
+                }
+                .onFailure { messenger.show(str(R.string.font_import_failed, it.message.orEmpty())) }
+        }
+    }
+
+    private fun loadCustomFont(): CustomFont? {
+        val file = ThemeFont.customFile(context).takeIf { it.isFile } ?: return null
+        val name = HonorPackOptions.prefs(context).getString(KEY_FONT_NAME, null) ?: str(R.string.font_custom_unnamed)
+        return CustomFont(name, file.lastModified())
+    }
+
     private fun loadGroups(): Set<ThemeRegion> {
         val excluded = HonorPackOptions.prefs(context).getStringSet(KEY_EXCLUDED, emptySet()).orEmpty()
         return HonorColorPack.ALL_REGIONS.filterTo(mutableSetOf()) { it.id !in excluded }
@@ -233,6 +265,11 @@ class HonorColorsAction internal constructor(
             messenger.show(str(R.string.hnt_no_groups))
             return
         }
+        if (font == ThemeFont.CUSTOM && !ThemeFont.customFile(context).isFile) {
+            customFont = null
+            messenger.show(str(R.string.font_missing))
+            return
+        }
         naming = BuildRequest(theme, iconStyle, sharedColor)
     }
 
@@ -248,6 +285,7 @@ class HonorColorsAction internal constructor(
         val regions = groups
         val clockStyle = clock
         val statusBarIcons = statusIcons
+        val themeFont = font
         building = true
         scope.launch {
             var iconBundle: IconPack.IconsBundle? = null
@@ -276,7 +314,10 @@ class HonorColorsAction internal constructor(
                         } else CurrentWallpaper.readJpeg(context)
                     }
                     wallpaperMissing = jpeg == null
-                    ThemeManagerFiles.install(HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle, title, statusBarIcons))
+                    val fontBytes = withContext(Dispatchers.IO) { themeFont.read(context) }
+                    ThemeManagerFiles.install(
+                        HonorColorPack.build(context, theme, regions, jpeg, iconBundle, clockStyle, title, statusBarIcons, fontBytes)
+                    )
                 }
                     .onSuccess { r ->
                         if (r.isSuccess) {
@@ -351,6 +392,8 @@ class HonorColorsAction internal constructor(
         const val KEY_CLOCK_ALIGN = "clock_align"
         const val KEY_CLOCK_SIZE = "clock_size"
         const val KEY_STATUS_ICONS = "status_icons"
+        const val KEY_FONT = "theme_font"
+        const val KEY_FONT_NAME = "theme_font_name"
         const val KEY_NAME = "theme_name"
     }
 }

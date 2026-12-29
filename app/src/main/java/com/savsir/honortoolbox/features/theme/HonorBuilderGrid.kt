@@ -68,6 +68,7 @@ enum class HonorSection(@StringRes val label: Int) {
     ICONS(R.string.theme_tab_icons),
     COLOR(R.string.honor_card_color),
     REGIONS(R.string.honor_card_regions),
+    FONT(R.string.honor_card_font),
     STATUS_BAR(R.string.honor_card_status_bar),
 }
 
@@ -77,12 +78,13 @@ val HonorCardShape = RoundedCornerShape(28.dp)
 private val GAP = 12.dp
 private val CLOCK_HEIGHT = 168.dp
 private val ICONS_HEIGHT = 184.dp
+private val FONT_HEIGHT = 128.dp
 private val STATUS_BAR_HEIGHT = 112.dp
 
 /**
  * The Honor theme as a grid of live previews: the wallpaper, the lock screen clock on it, the
  * icons, the colour with the harmony spreading it, how it lands on Settings and Control
- * Center, and the status bar icons. Tapping a card calls [onOpen]; [cardBounds] ties each card to the page it grows into.
+ * Center, the system font and the status bar icons. Tapping a card calls [onOpen]; [cardBounds] ties each card to the page it grows into.
  */
 @Composable
 fun HonorGrid(
@@ -134,6 +136,11 @@ fun HonorGrid(
                 modifier = cardBounds(HonorSection.REGIONS).weight(1f).height(196.dp),
             ) { RegionsPreview(theme) }
         }
+        PreviewCard(
+            section = HonorSection.FONT,
+            onOpen = onOpen,
+            modifier = cardBounds(HonorSection.FONT).fillMaxWidth().height(FONT_HEIGHT),
+        ) { FontCardPreview(state.honor.font, state.honor.customFont) }
         PreviewCard(
             section = HonorSection.STATUS_BAR,
             onOpen = onOpen,

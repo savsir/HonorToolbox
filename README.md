@@ -121,6 +121,9 @@ The scripts in `tools/` generate the Honor theme's files in `app/src/main/assets
 - `build_metro_font.py` and `build_metro_clock_json.py`: the Metro clock's font and layouts; the second
   also makes the layouts the other Pixel-style clocks share
 - `build_pixel_clock_fonts.py`: the digits of those clocks (`clock_*.ttf`), drawn for this project
+- `build_pixel_font.py`: the Pixel system font (`font_pixel.ttf`), a changed version of
+  [Google Sans Flex](https://github.com/google/fonts/tree/main/ofl/googlesansflex) under the SIL Open
+  Font License 1.1 (`font_pixel_OFL.txt`); it is not covered by this project's MIT licence
 
 ## Building
 
