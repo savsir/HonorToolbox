@@ -375,7 +375,7 @@
     <string name="clock_size_small">Küçük</string>
     <string name="clock_size_medium">Orta</string>
     <string name="clock_size_large">Büyük</string>
-    <string name="honor_card_status_bar">Durum çubuğu simgeleri</string>
+    <string name="honor_card_status_bar">Durum çubuğu</string>
     <string name="status_icons_original">Orijinal</string>
     <string name="status_icons_pixel">Pixel</string>
     <string name="honor_card_font">Yazı tipi</string>
@@ -390,6 +390,7 @@
     <string name="font_only_ttf">yalnızca TrueType (.ttf) yazı tipleri çalışır; .otf ve .ttc çalışmaz</string>
     <string name="font_broken">yazı tipi dosyası bozuk ya da eksik</string>
     <string name="font_import_failed">Yazı tipi kullanılamadı: %1$s</string>
+    <string name="font_sample_card">Merhaba</string>
     <string name="font_sample_letters">Aa Ğğ İı Şş 123</string>
     <string name="font_sample_title">Pijamalı hasta yağız şoföre çabucak güvendi</string>
     <string name="font_sample_body">Menülerde, mesajlarda ve bildirimlerde yazılar böyle görünür.</string>

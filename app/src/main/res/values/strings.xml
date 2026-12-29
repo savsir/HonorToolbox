@@ -376,7 +376,7 @@
     <string name="clock_size_small">Small</string>
     <string name="clock_size_medium">Medium</string>
     <string name="clock_size_large">Large</string>
-    <string name="honor_card_status_bar">Status bar icons</string>
+    <string name="honor_card_status_bar">Status bar</string>
     <string name="status_icons_original">Original</string>
     <string name="status_icons_pixel">Pixel</string>
     <string name="honor_card_font">Font</string>
@@ -391,6 +391,7 @@
     <string name="font_only_ttf">only TrueType (.ttf) fonts work; .otf and .ttc don\'t</string>
     <string name="font_broken">the font file is damaged or incomplete</string>
     <string name="font_import_failed">Could not use the font: %1$s</string>
+    <string name="font_sample_card">Hello</string>
     <string name="font_sample_letters">Aa Bb Gg Qq 123</string>
     <string name="font_sample_title">The quick brown fox jumps over the lazy dog</string>
     <string name="font_sample_body">This is how text looks in menus, messages and notifications.</string>

@@ -95,6 +95,7 @@ fun StatusBarPreview(
                 color = Color.White,
                 fontSize = (iconSize.value * 0.85f).sp,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
             Crossfade(samples, label = "statusIcons") { list ->

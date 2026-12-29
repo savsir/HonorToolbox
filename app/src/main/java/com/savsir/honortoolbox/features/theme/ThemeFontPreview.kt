@@ -67,13 +67,13 @@ private fun loadSampleFont(context: Context, font: ThemeFont): SampleFont? {
     return SampleFont(FontFamily(regular), FontFamily(bold ?: Typeface.create(regular, Typeface.BOLD)))
 }
 
-/** The font card: one line of letters and digits in the chosen font. */
+/** The font card: a greeting and the font's name, in the chosen font. */
 @Composable
 fun FontCardPreview(font: ThemeFont, custom: CustomFont?) {
     val sample = rememberSampleFont(font, custom)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            stringResource(R.string.font_sample_letters),
+            stringResource(R.string.font_sample_card),
             style = MaterialTheme.typography.headlineMedium,
             fontFamily = sample.bold,
             maxLines = 1,

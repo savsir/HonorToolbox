@@ -78,8 +78,7 @@ val HonorCardShape = RoundedCornerShape(28.dp)
 private val GAP = 12.dp
 private val CLOCK_HEIGHT = 168.dp
 private val ICONS_HEIGHT = 184.dp
-private val FONT_HEIGHT = 128.dp
-private val STATUS_BAR_HEIGHT = 112.dp
+private val SMALL_HEIGHT = 128.dp
 
 /**
  * The Honor theme as a grid of live previews: the wallpaper, the lock screen clock on it, the
@@ -136,17 +135,19 @@ fun HonorGrid(
                 modifier = cardBounds(HonorSection.REGIONS).weight(1f).height(196.dp),
             ) { RegionsPreview(theme) }
         }
-        PreviewCard(
-            section = HonorSection.FONT,
-            onOpen = onOpen,
-            modifier = cardBounds(HonorSection.FONT).fillMaxWidth().height(FONT_HEIGHT),
-        ) { FontCardPreview(state.honor.font, state.honor.customFont) }
-        PreviewCard(
-            section = HonorSection.STATUS_BAR,
-            onOpen = onOpen,
-            overlay = true,
-            modifier = cardBounds(HonorSection.STATUS_BAR).fillMaxWidth().height(STATUS_BAR_HEIGHT),
-        ) { StatusBarPreview(state.honor.statusIcons, wallpaper, Modifier.fillMaxSize()) }
+        Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            PreviewCard(
+                section = HonorSection.FONT,
+                onOpen = onOpen,
+                modifier = cardBounds(HonorSection.FONT).weight(1f).height(SMALL_HEIGHT),
+            ) { FontCardPreview(state.honor.font, state.honor.customFont) }
+            PreviewCard(
+                section = HonorSection.STATUS_BAR,
+                onOpen = onOpen,
+                overlay = true,
+                modifier = cardBounds(HonorSection.STATUS_BAR).weight(1f).height(SMALL_HEIGHT),
+            ) { StatusBarPreview(state.honor.statusIcons, wallpaper, Modifier.fillMaxSize(), iconSize = 16.dp) }
+        }
     }
 }
 
