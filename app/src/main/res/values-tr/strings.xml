@@ -861,8 +861,8 @@
     <string name="theme_schedule_channel">Gündüz ve gece teması</string>
     <string name="theme_schedule_switching">Tema değiştiriliyor…</string>
     <string name="theme_schedule_failed_title">Tema değiştirilemedi</string>
-    <string name="home_profile_sub">Play\'den olsun olmasın, uygulamaların ayrı kopyalarını kullanın</string>
-    <string name="profile_title">İş profili</string>
+    <string name="home_profile_sub">Uygulamaların ikinci kopyasını ayrı veri ve hesapla kullanın</string>
+    <string name="profile_title">İş profili (deneysel)</string>
     <string name="profile_subtitle">Uygulamalarınızın ayrı kopyaları</string>
     <string name="profile_help">İş profilindeki uygulamalar, kendi verileri ve oturumları olan ayrı kopyalardır. Açmak için üzerine dokunun; yanındaki menü düğmesi ayrıntılarını gösterir ve kaldırmanızı sağlar.\n\nİki kopya aynı uygulama dosyasını kullanır, bu yüzden bir tarafta yapılan güncelleme diğerini de günceller.\n\nProfildeki uygulamalar dışarıdaki uygulamaları görmez, ancak USB hata ayıklamanın açık olup olmadığı gibi bazı telefon ayarlarını okuyabilir.</string>
     <string name="profile_missing_title">Henüz iş profili yok</string>

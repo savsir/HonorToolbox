@@ -862,8 +862,8 @@
     <string name="theme_schedule_channel">Day and night theme</string>
     <string name="theme_schedule_switching">Switching the theme…</string>
     <string name="theme_schedule_failed_title">The theme could not be switched</string>
-    <string name="home_profile_sub">Run separate copies of apps, from Google Play or not</string>
-    <string name="profile_title">Work profile</string>
+    <string name="home_profile_sub">Use a second copy of an app with its own data and account</string>
+    <string name="profile_title">Work profile (experimental)</string>
     <string name="profile_subtitle">Separate copies of your apps</string>
     <string name="profile_help">Apps in the work profile are separate copies with their own data and sign-ins. Tap one to open it; the menu button next to it shows its details and removes it.\n\nBoth copies share the same app file, so an update on one side updates the other too.\n\nApps in the profile do not see the apps outside it, but they can still read some phone settings, such as whether USB debugging is on.</string>
     <string name="profile_missing_title">No work profile yet</string>
