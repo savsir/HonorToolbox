@@ -40,8 +40,15 @@ KIT = "androidhnext"
 # Glyphs wider than this part of the plate are shrunk to the usual size (stock pads those itself)
 MAX_GLYPH, USUAL_GLYPH = 0.78, 0.64
 
-# List icons the names in hnt_icons.json miss: mobile data is an entry System Manager adds
-EXTRA_NAMES = {"com.hihonor.systemmanager": ["ic_settings_data_usage"]}
+# List icons the names in hnt_icons.json miss. System Manager adds the mobile data, battery and
+# notification entries; since the December 2026 update Settings takes their `_v2` icons (meta-data
+# `com.android.settings.icon.magicos11`), and draws the home screen entry with an icon of its own.
+EXTRA_NAMES = {
+    SETTINGS: ["ic_home_personalization", "ic_settings_notification_and_status"],
+    "com.hihonor.systemmanager": [
+        "ic_settings_data_usage", "ic_settings_data_usage_v2", "ic_settings_battery_v2", "ic_settings_notification_v2",
+    ],
+}
 
 
 def aapt2():
@@ -246,9 +253,9 @@ class Extractor:
     def layer(self, apk, item):
         """The vector of a glyph layer with the APK it lives in and the width it is drawn at."""
         size = self.number(apk, item.attrs.get("width"), None)
-        if "drawable" in item.attrs:
-            return (*self.drawable(apk, item.attrs["drawable"]), size)
         child = item.children[0] if item.children else None
+        if "drawable" in item.attrs:
+            apk, child = self.drawable(apk, item.attrs["drawable"])
         if child is not None and "iconSrc" in child.attrs:
             size = size or self.number(apk, child.attrs.get("width"), None)
             return (*self.drawable(apk, child.attrs["iconSrc"]), size)
