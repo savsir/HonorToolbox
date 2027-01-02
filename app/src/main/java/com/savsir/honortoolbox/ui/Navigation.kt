@@ -17,6 +17,7 @@ enum class Screen {
     THEMES,
     THEME_EDITOR,
     TRANSPARENCY,
+    AOD,
     PRIVACY,
     ADVANCED,
     BACKUP,

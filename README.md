@@ -57,6 +57,9 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
   volume down for the previous one; a short press still changes the volume. A helper run with
   `app_process` reads the volume keys, and the long-press time is adjustable
 - Glass transparency (`system/transparency_value`) from 0 to 127; the system's own slider stops at 100
+- All-day always-on display (`secure/aod_display_mode` = 2), also on phones where Honor hides the option
+  (bit 8 of `msc.aod.aod_support_feature`). Those phones go back to "tap to show" at every boot; the app
+  sets it again once Shizuku runs
 - Island light: a coloured wave around Honor's own live island when it appears and when
   it opens. A helper run with `app_process` follows the island through a few SystemUI log tags and draws
   an AGSL light on a surface of its own; the colours can come from the island itself (music cover,

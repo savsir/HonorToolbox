@@ -57,6 +57,7 @@ import com.savsir.honortoolbox.features.china.NetworkScreen
 import com.savsir.honortoolbox.features.backup.BackupScreen
 import com.savsir.honortoolbox.features.debloat.DebloatScreen
 import com.savsir.honortoolbox.features.debloat.UpdateBlockerScreen
+import com.savsir.honortoolbox.features.aod.AodScreen
 import com.savsir.honortoolbox.features.keys.AdvancedScreen
 import com.savsir.honortoolbox.features.keys.PrivacyScreen
 import com.savsir.honortoolbox.features.notiflight.NotificationLightScreen
@@ -249,6 +250,7 @@ private fun ScreenContent(route: Route, nav: Navigator) {
         Screen.THEMES -> ThemeHubScreen(nav, route.arg)
         Screen.THEME_EDITOR -> ThemeEditorScreen(nav, route.arg)
         Screen.TRANSPARENCY -> TransparencyScreen(nav)
+        Screen.AOD -> AodScreen(nav)
         Screen.PRIVACY -> PrivacyScreen(nav)
         Screen.ADVANCED -> AdvancedScreen(nav, route.arg)
         Screen.VOLUME_SKIP -> VolumeSkipScreen(nav)

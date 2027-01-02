@@ -27,6 +27,18 @@
       "off": "60"
     },
     {
+      "id": "ui.aod_all_day",
+      "kind": "setting",
+      "category": "ui",
+      "confidence": "community",
+      "title": "Her zaman açık ekran: tüm gün (aod_display_mode)",
+      "description": "AOD'nin ne zaman görüneceği. 0: dokununca, 1: zamanlanmış, 2: tüm gün. Bazı telefonlarda Honor bu seçeneği gizler ve her açılışta 0'a döndürür.",
+      "table": "secure",
+      "key": "aod_display_mode",
+      "on": "2",
+      "off": "0"
+    },
+    {
       "id": "telemetry.user_experience",
       "kind": "setting",
       "category": "telemetry",

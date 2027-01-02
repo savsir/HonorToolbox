@@ -11,6 +11,11 @@ object KnownKeys {
     /** Read only: 1 while the transparency effect is on. The system applies it through its own service. */
     val GLASS_MODE = SettingRef(SettingsTable.SYSTEM, "system_current_transparent_mode")
 
+    /** 0 tap to show, 1 scheduled, 2 all day. */
+    val AOD_DISPLAY_MODE = SettingRef(SettingsTable.SECURE, "aod_display_mode")
+    /** Read only: the always-on display's main switch. */
+    val AOD_SWITCH = SettingRef(SettingsTable.SECURE, "aod_switch")
+
     val VOLTE = SettingRef(SettingsTable.GLOBAL, "volte_vt_enabled")
     val ASSISTED_GPS = SettingRef(SettingsTable.GLOBAL, "assisted_gps_enabled")
     /** Read only: the preferred network type is changed through the hidden phone info screen. */

@@ -15,6 +15,7 @@ import com.savsir.honortoolbox.core.CommandLog
 import com.savsir.honortoolbox.core.DeviceInfo
 import com.savsir.honortoolbox.core.ShizukuManager
 import com.savsir.honortoolbox.data.KeyDatabase
+import com.savsir.honortoolbox.features.aod.AodAllDay
 import com.savsir.honortoolbox.features.backup.AutoReapply
 import com.savsir.honortoolbox.features.theme.ThemeRepository
 import com.savsir.honortoolbox.features.theme.schedule.ThemeSchedule
@@ -52,6 +53,7 @@ class HonorToolboxApp : Application() {
         ChangeJournal.init(this)
         ShizukuManager.init(this)
         AutoReapply.init(this)
+        AodAllDay.init()
         WallpaperWatch.init(this)
         VolumeSkip.startIfEnabled(this)
         IslandLight.startIfEnabled(this)

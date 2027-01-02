@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
@@ -85,6 +86,7 @@ private val sections = listOf(
     Section(
         R.string.home_section_system, MaterialShapes.Cookie6Sided, SectionTone.PRIMARY, listOf(
             Entry(Screen.TRANSPARENCY, Icons.Rounded.BlurOn, R.string.glass_title, R.string.home_glass_sub),
+            Entry(Screen.AOD, Icons.Rounded.AccessTime, R.string.aod_title, R.string.home_aod_sub),
             Entry(Screen.ISLAND_LIGHT, Icons.Rounded.AutoAwesome, R.string.island_title, R.string.home_island_sub),
             Entry(Screen.NOTIFICATION_LIGHT, Icons.Rounded.NotificationsActive, R.string.notif_light_title, R.string.home_notif_light_sub),
             Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, R.string.home_network, R.string.home_network_sub),
