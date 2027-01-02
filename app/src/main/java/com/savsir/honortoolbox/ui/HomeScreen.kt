@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -82,15 +83,21 @@ private data class Section(
     val entries: List<Entry>,
 )
 
+/** Listed under the theme and wallpaper cards. */
+private val lookSection = Section(
+    R.string.home_section_look, MaterialShapes.Flower, SectionTone.PRIMARY, listOf(
+        Entry(Screen.TRANSPARENCY, Icons.Rounded.BlurOn, R.string.glass_title, R.string.home_glass_sub),
+        Entry(Screen.AOD, Icons.Rounded.AccessTime, R.string.aod_title, R.string.home_aod_sub),
+        Entry(Screen.ISLAND_LIGHT, Icons.Rounded.AutoAwesome, R.string.island_title, R.string.home_island_sub),
+        Entry(Screen.NOTIFICATION_LIGHT, Icons.Rounded.NotificationsActive, R.string.notif_light_title, R.string.home_notif_light_sub),
+        Entry(Screen.THEME_SCHEDULE, Icons.Rounded.Brightness4, R.string.theme_schedule_title, R.string.home_theme_schedule_sub),
+    )
+)
+
 private val sections = listOf(
     Section(
         R.string.home_section_system, MaterialShapes.Cookie6Sided, SectionTone.PRIMARY, listOf(
-            Entry(Screen.TRANSPARENCY, Icons.Rounded.BlurOn, R.string.glass_title, R.string.home_glass_sub),
-            Entry(Screen.AOD, Icons.Rounded.AccessTime, R.string.aod_title, R.string.home_aod_sub),
-            Entry(Screen.ISLAND_LIGHT, Icons.Rounded.AutoAwesome, R.string.island_title, R.string.home_island_sub),
-            Entry(Screen.NOTIFICATION_LIGHT, Icons.Rounded.NotificationsActive, R.string.notif_light_title, R.string.home_notif_light_sub),
             Entry(Screen.NETWORK, Icons.Rounded.SettingsInputAntenna, R.string.home_network, R.string.home_network_sub),
-            Entry(Screen.THEME_SCHEDULE, Icons.Rounded.Brightness4, R.string.theme_schedule_title, R.string.home_theme_schedule_sub),
             Entry(Screen.VOLUME_SKIP, Icons.Rounded.MusicNote, R.string.volume_skip_title, R.string.home_volume_skip_sub),
             Entry(Screen.QUICK_TILES, Icons.Rounded.DashboardCustomize, R.string.quick_tiles_title, R.string.home_quick_tiles_sub),
             Entry(Screen.UPDATE_BLOCKER, Icons.Rounded.Block, R.string.home_update_blocker, R.string.home_update_blocker_sub),
@@ -135,10 +142,10 @@ fun HomeScreen(nav: Navigator) {
         journalProblem?.let { p -> item(key = "journal-problem") { JournalProblemCard(p) } }
         if (drift.changes.isNotEmpty()) item(key = "drift") { DriftCard(drift, onDetails = { nav.go(Screen.BACKUP) }) }
 
-        item(key = "look-header") { SectionHeader(stringResource(R.string.home_section_look)) }
+        item(key = "look-header") { SectionHeader(stringResource(lookSection.title)) }
         item(key = "look-bento") {
             Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 4.dp),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 HeroToolCard(
@@ -168,36 +175,43 @@ fun HomeScreen(nav: Navigator) {
             }
         }
 
+        sectionEntries(lookSection, nav)
+
         sections.forEach { section ->
             item(key = section.title) { SectionHeader(stringResource(section.title)) }
-            section.entries.forEachIndexed { i, e ->
-                item(key = e.screen.name + (e.arg ?: "")) {
-                    val (iconBg, iconFg) = when (section.tone) {
-                        SectionTone.PRIMARY -> cs.primaryContainer to cs.onPrimaryContainer
-                        SectionTone.SECONDARY -> cs.secondaryContainer to cs.onSecondaryContainer
-                        SectionTone.TERTIARY -> cs.tertiaryContainer to cs.onTertiaryContainer
-                    }
-                    SegmentedListItem(
-                        onClick = { nav.go(e.screen, e.arg) },
-                        shapes = ListItemDefaults.segmentedShapes(i, section.entries.size),
-                        colors = segmentColors(),
-                        leadingContent = {
-                            ShapedIcon(
-                                e.icon,
-                                polygon = section.polygon,
-                                container = iconBg,
-                                content = iconFg,
-                                size = 44.dp,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(24.dp))
-                        },
-                        supportingContent = { Text(stringResource(e.subtitle), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    ) {
-                        Text(stringResource(e.title))
-                    }
-                }
+            sectionEntries(section, nav)
+        }
+    }
+}
+
+private fun LazyListScope.sectionEntries(section: Section, nav: Navigator) {
+    section.entries.forEachIndexed { i, e ->
+        item(key = e.screen.name + (e.arg ?: "")) {
+            val cs = MaterialTheme.colorScheme
+            val (iconBg, iconFg) = when (section.tone) {
+                SectionTone.PRIMARY -> cs.primaryContainer to cs.onPrimaryContainer
+                SectionTone.SECONDARY -> cs.secondaryContainer to cs.onSecondaryContainer
+                SectionTone.TERTIARY -> cs.tertiaryContainer to cs.onTertiaryContainer
+            }
+            SegmentedListItem(
+                onClick = { nav.go(e.screen, e.arg) },
+                shapes = ListItemDefaults.segmentedShapes(i, section.entries.size),
+                colors = segmentColors(),
+                leadingContent = {
+                    ShapedIcon(
+                        e.icon,
+                        polygon = section.polygon,
+                        container = iconBg,
+                        content = iconFg,
+                        size = 44.dp,
+                    )
+                },
+                trailingContent = {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(24.dp))
+                },
+                supportingContent = { Text(stringResource(e.subtitle), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            ) {
+                Text(stringResource(e.title))
             }
         }
     }
