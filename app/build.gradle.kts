@@ -42,8 +42,8 @@ android {
         applicationId = "com.savsir.honortoolbox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 102
-        versionName = "1.0.2"
+        versionCode = 103
+        versionName = "1.0.3"
 
         // In-app updater reads releases of this GitHub repository
         buildConfigField("String", "GITHUB_REPO", "\"savsir/HonorToolbox\"")
