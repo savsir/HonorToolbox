@@ -160,6 +160,24 @@ object HonorColorPack {
         return if (n.endsWith("_dark") || n.endsWith("_translucent")) Variant.DARK else fileVariant
     }
 
+    /**
+     * The name that carries the kit colour [name] in apps built with the newer MagicUI kit (Gallery,
+     * Calendar, Honor ID), or null when [name] is not a kit colour. On Android 17 those apps declare
+     * the colour as a selector (`res/color-v37/<name>.xml`) around `<name>_internal`. The theme
+     * engine ignores the selector's own name but themes the plain colour inside it, so without this
+     * name the app stays blue (the Gallery's selected bottom tab). Apps with the older kit have no
+     * such colour and skip it.
+     */
+    internal fun kitInternalName(name: String): String? =
+        if (name.startsWith("magic_") || name in KIT_WRAPPED) "${name}_internal" else null
+
+    /** Colours the newer kit wraps besides its `magic_` ones, see [kitInternalName]. */
+    private val KIT_WRAPPED = setOf(
+        "hwbottomnavigationview_item_content_select_color",
+        "hwbottomnavigationview_item_content_select_color_dark",
+        "hnsnackbar_btn_color",
+    )
+
     /** The app's own colour files, as opposed to the MagicUI kit ones under `framework-res-hnext/`. */
     private val MAIN_FILES = setOf("theme.xml", "night/theme.xml")
 
@@ -820,13 +838,14 @@ object HonorColorPack {
                 val onTile = qsGlyphColor(theme)
                 ZEN_ICON_COLORS.forEach { forced[it] = "" to onTile }
             }
-            val lines = files[path].orEmpty().mapNotNull { (name, alpha) ->
-                forced[name]?.let { (a, c) -> emitted += name; return@mapNotNull colorLine(name, a, c) }
-                val region = classify(module, name)?.takeIf { it in groups && it != ThemeRegion.SETTINGS_ICONS } ?: return@mapNotNull null
+            val lines = files[path].orEmpty().flatMap { (name, alpha) ->
+                forced[name]?.let { (a, c) -> emitted += name; return@flatMap listOf(colorLine(name, a, c)) }
+                val region = classify(module, name)?.takeIf { it in groups && it != ThemeRegion.SETTINGS_ICONS } ?: return@flatMap emptyList()
                 emitted += name
                 val color = if (name in MODE_SHARED) sharedTone(region.color(theme, Variant.LIGHT))
                 else region.color(theme, variantFor(name, variant))
-                colorLine(name, alpha, color)
+                val internalName = kitInternalName(name)?.takeIf { path in MAIN_FILES && emitted.add(it) }
+                listOfNotNull(name, internalName).map { colorLine(it, alpha, color) }
             }.toMutableList()
             forced.forEach { (name, v) -> if (emitted.add(name)) lines += colorLine(name, v.first, v.second) }
             if (path in MAIN_FILES) {

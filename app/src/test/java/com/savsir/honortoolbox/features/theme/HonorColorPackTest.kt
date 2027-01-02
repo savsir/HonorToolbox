@@ -25,6 +25,16 @@ class HonorColorPackTest {
     }
 
     @Test
+    fun `kit colours also get the name the newer kit reads`() {
+        assertEquals("magic_accent_dark_internal", HonorColorPack.kitInternalName("magic_accent_dark"))
+        assertEquals(
+            "hwbottomnavigationview_item_content_select_color_internal",
+            HonorColorPack.kitInternalName("hwbottomnavigationview_item_content_select_color"),
+        )
+        assertEquals(null, HonorColorPack.kitInternalName("link_text_color"))
+    }
+
+    @Test
     fun `putDirectory icons satisfies ZipFile getEntry without writing a file`() {
         val tempZip = Files.createTempFile("honor-pack-icons", ".hnt").toFile()
         try {
