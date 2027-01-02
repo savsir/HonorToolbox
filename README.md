@@ -71,6 +71,7 @@ Support and bug reports: [t.me/honortoolbox](https://t.me/honortoolbox) on Teleg
   `dumpsys notification --proto`, neither of which holds the text; no notification access. Optionally also on the always-on display and, as an experiment, while the
   screen is off, without waking the phone
 - Network and location: VoLTE / IMS, preferred network type (5G) and A-GPS / SUPL
+- Wi-Fi scan throttling switch, which MagicOS removed from developer options
 - Hide the HD+ (VoLTE / Wi-Fi calling) status bar icon. Needs root, but only while
   changing it: a helper run as the system user stores a carrier config override that survives a reboot
 - System update blocker: `pm disable-user` on `com.hihonor.ouc`, undone with

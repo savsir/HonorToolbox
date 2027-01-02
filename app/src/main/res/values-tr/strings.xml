@@ -586,6 +586,11 @@
     <string name="common_reset">Sıfırla</string>
     <string name="net_5g_body">5G\'yi açmanın güvenli yolu telefonun gizli \"Telefon bilgisi\" ekranıdır. Aşağıdaki düğmeyle açın, \"Tercih edilen ağ türü\" listesinden içinde \"NR\" geçen seçeneği seçin (NR = 5G).</string>
     <string name="net_open_phone_info">Telefon bilgisini aç</string>
+    <string name="net_scan_throttle">Wi-Fi taramalarını sınırla</string>
+    <string name="net_scan_throttle_on">Wi-Fi taramaları sınırlandı</string>
+    <string name="net_scan_throttle_off">Wi-Fi tarama sınırı kapatıldı</string>
+    <string name="net_scan_throttle_failed">Wi-Fi tarama sınırı değiştirilemedi: %1$s</string>
+    <string name="net_scan_throttle_body">Android, uygulamaların Wi-Fi ağlarını ne sıklıkta tarayabileceğini sınırlar. Wi-Fi analiz veya bina içi konum uygulamaları geç güncelleniyorsa kapatın; pil tüketimi artabilir. Honor bu geliştirici seçeneğini Ayarlar\'dan kaldırdı.</string>
     <string name="net_location_header">Konum (GPS)</string>
     <string name="net_agps">Hızlı konum bulma (A-GPS)</string>
     <string name="net_agps_on">Hızlı konum bulma açıldı</string>

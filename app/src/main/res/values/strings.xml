@@ -587,6 +587,11 @@
     <string name="common_reset">Reset</string>
     <string name="net_5g_body">The safe way to turn on 5G is the phone\'s hidden \"Phone info\" screen. Open it with the button below and pick an option containing \"NR\" in \"Set preferred network type\" (NR = 5G).</string>
     <string name="net_open_phone_info">Open Phone info</string>
+    <string name="net_scan_throttle">Limit Wi-Fi scans</string>
+    <string name="net_scan_throttle_on">Wi-Fi scans limited</string>
+    <string name="net_scan_throttle_off">Wi-Fi scan limit off</string>
+    <string name="net_scan_throttle_failed">Could not change the Wi-Fi scan limit: %1$s</string>
+    <string name="net_scan_throttle_body">Android limits how often apps can scan for Wi-Fi networks. Turn this off if a Wi-Fi analyzer or indoor location app updates slowly; it may use more battery. Honor removed this developer option from Settings.</string>
     <string name="net_location_header">Location (GPS)</string>
     <string name="net_agps">Fast location fix (A-GPS)</string>
     <string name="net_agps_on">Fast location fix on</string>

@@ -74,6 +74,7 @@ fun NetworkScreen(nav: Navigator) {
     var mode by remember { mutableStateOf<String?>(null) }
     var hdIcon by remember { mutableStateOf<HdIcon.State?>(null) }
     var hdIconBusy by remember { mutableStateOf(false) }
+    var scanThrottle by remember { mutableStateOf<Boolean?>(null) }
     var output by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
@@ -84,6 +85,7 @@ fun NetworkScreen(nav: Navigator) {
     LaunchedEffect(status) {
         if (status.isReady) {
             reload()
+            scanThrottle = WifiScanThrottle.read()
             hdIcon = HdIcon.read()
         }
     }
@@ -167,6 +169,27 @@ fun NetworkScreen(nav: Navigator) {
                     },
                     enabled = status.isReady,
                 )
+            }
+        }
+
+        item { SectionHeader("Wi-Fi") }
+        item {
+            SegmentCard {
+                SwitchLine(
+                    stringResource(R.string.net_scan_throttle),
+                    scanThrottle?.let { if (it) "1" else "0" },
+                    status.isReady && scanThrottle != null,
+                ) { on ->
+                    scope.launch {
+                        val r = WifiScanThrottle.set(on)
+                        messenger.show(
+                            if (r.isSuccess) str(if (on) R.string.net_scan_throttle_on else R.string.net_scan_throttle_off)
+                            else str(R.string.net_scan_throttle_failed, r.output),
+                        )
+                        scanThrottle = WifiScanThrottle.read()
+                    }
+                }
+                CardNote(stringResource(R.string.net_scan_throttle_body))
             }
         }
 
