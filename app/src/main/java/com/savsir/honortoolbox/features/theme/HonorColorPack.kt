@@ -214,12 +214,34 @@ object HonorColorPack {
      * (`HnVolumePanelDialog.mInactiveTint`): the selector `volume_dialog_icon_color` over stock
      * black `icon_volume_dialog_color`, tinted via [volumePanelGlyph].
      *
-     * Not themable: with transparent mode on, the icon colour is written in code
+     * Since MagicOS 11.0.0.139 only streams without a colour of their own ([STREAM_ICONS])
+     * take it. Not themable for those: with transparent mode on, the colour is written in code
      * (`TransparentModeConst.getVolumeIconColor`, #F2F2F2 fading to #8C8C8C as the fill covers it)
      * and laid over the icon with `setImageTintList`, so neither a colour name nor an image
      * reaches it. That grey is meant for the stock near-white fill, hence [volumePanelFill].
      */
     private val VOLUME_PANEL_ICONS = listOf("volume_dialog_icon_color", "icon_volume_dialog_color")
+
+    /**
+     * Per-stream icon colours of the volume panel (`StreamIconColorProvider`), read by name in
+     * transparent mode too; stock gives each stream its own, here all take [volumePanelGlyph]. Ring,
+     * alarm and voice are also read by the Control Center's volume slider (`QsVolumeContainer`). The
+     * code names white `icon_notification_vibrate_color` for zero volume, silent and vibrate; it is
+     * left alone, though a muted notification row was seen in its stream colour on the phone.
+     */
+    private val STREAM_ICONS = listOf(
+        "icon_music_color",
+        "icon_ring_color",
+        "icon_alarm_color",
+        "icon_notification_color",
+        "icon_voice_color",
+        "icon_voice_bluetooth_color",
+        "icon_voice_tts_color",
+        "icon_voice_accessibility_color",
+    )
+
+    /** Rough stand-in for the panel's dark glass track, whose real colour follows what is behind it. */
+    private const val VOLUME_TRACK_GLASS = 0xFF404040L
 
     /** Volume panel colour named `volume_image_color`, kept in step with [volumePanelFill]. */
     private const val VOLUME_PANEL_FILL = "volume_image_color"
@@ -252,10 +274,25 @@ object HonorColorPack {
     /** Icon colour on the Control Center slider fill. */
     fun sliderGlyphColor(theme: ThemeSpec): Long = controlCenterGlyph(theme, ThemeRegion.QS_SLIDERS)
 
-    /** Icon colour on [volumePanelFill]: the slider's own on the light tones, whose deep glyph reads on it. */
-    private fun volumePanelGlyph(theme: ThemeSpec): Long =
-        ThemeRegion.QS_SLIDERS.iconGlyph(theme)?.takeIf { theme.controlCenterTone.light }
-            ?: qsContentColor(volumePanelFill(theme))
+    /**
+     * Icon colour of the volume panel, one for every stream: a mid tone readable on
+     * [volumePanelFill], on the Control Center slider's fill and, at a low level, on the bare track.
+     */
+    private fun volumePanelGlyph(theme: ThemeSpec): Long = toneReadableOn(
+        theme, volumePanelFill(theme), ThemeRegion.QS_SLIDERS.color(theme, Variant.LIGHT), VOLUME_TRACK_GLASS,
+    )
+
+    /** The slider colour's hue at the HCT tone whose lowest contrast against [backgrounds] is highest. */
+    private fun toneReadableOn(theme: ThemeSpec, vararg backgrounds: Long): Long {
+        val hct = Hct.fromInt((ThemeRegion.QS_SLIDERS.color(theme, Variant.LIGHT) or 0xFF000000L).toInt())
+        val lums = backgrounds.map { luminance(it) }
+        return (10..98 step 2)
+            .map { Hct.from(hct.hue, hct.chroma.coerceAtMost(48.0), it.toDouble()).toInt().toLong() and 0xFFFFFFFFL }
+            .maxBy { c ->
+                val lum = luminance(c)
+                lums.minOf { (maxOf(lum, it) + 0.05) / (minOf(lum, it) + 0.05) }
+            }
+    }
 
     private fun controlCenterGlyph(theme: ThemeSpec, region: ThemeRegion): Long =
         region.iconGlyph(theme) ?: qsContentColor(region.color(theme, Variant.LIGHT))
@@ -777,7 +814,7 @@ object HonorColorPack {
                 val volumeFill = volumePanelFill(theme)
                 forced[VOLUME_PANEL_FILL] = "" to volumeFill
                 val onVolumeFill = volumePanelGlyph(theme)
-                VOLUME_PANEL_ICONS.forEach { forced[it] = "" to onVolumeFill }
+                (VOLUME_PANEL_ICONS + STREAM_ICONS).forEach { forced[it] = "" to onVolumeFill }
             }
             if (qsTiles && path in SYSTEM_UI_HNEXT_FILES) {
                 val onTile = qsGlyphColor(theme)
